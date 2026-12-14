@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import unittest
 from typing import Iterable
+from unittest import mock
 
 import data.genre as G
 from data import fantasy as F
@@ -17,6 +18,8 @@ from data import scifi as S
 from data.fantasy import FANTASY_PACK
 from data.horror import HORROR_PACK
 from data.scifi import SCIFI_PACK
+from engine import foreign
+from engine import scene as scene_module
 from engine.scene import generate_scene
 
 SEEDS = range(250)
@@ -440,6 +443,120 @@ class RoundXXIXTests(unittest.TestCase):
         for place, value in (("stormy sky above a mountain range", "test zeppelin"),
                              ("rolling highland hills", "test cairn")):
             self.assertIn(value, G.pool_for(merged, "context", {"environment": place}), place)
+
+
+class RoundXXXIITests(unittest.TestCase):
+    """The audit round: new places and subjects, relations, and two engine passes."""
+
+    PLACES = (
+        (FANTASY_PACK, (
+            "towering bamboo forest", "terraced hillside vineyard", "plunging waterfall gorge",
+            "bustling night market", "canal city of arched bridges", "weathered ship deck at sea",
+            "grand palace ballroom", "domed star observatory", "castle kitchen")),
+        (HORROR_PACK, (
+            "deserted forest campsite", "overgrown playground", "abandoned school corridor",
+            "derelict subway platform", "mildewed old library", "derelict nursery",
+            "abandoned train carriage", "church belfry", "endless staircase over a black void",
+            "upside-down manor hall", "flooded hall of endless doors")),
+        (SCIFI_PACK, (
+            "megacity thoroughfare", "megacity tower rooftop", "crowded alien bazaar",
+            "prison colony yard", "giant frond thicket", "ruined alien temple complex",
+            "starship breaking yard", "dockside spacer cantina")),
+    )
+    SUBJECTS = (
+        (FANTASY_PACK, (
+            "giant eagle", "giant toad", "lamia", "werewolf", "lizardfolk warrior", "spider-folk weaver",
+            "queen", "court jester", "fisher", "farmer", "djinn", "celestial guardian", "river ferry",
+            "hot-air balloon", "dog sled", "reindeer sleigh")),
+        (HORROR_PACK, (
+            "fungus-ridden corpse", "drowned bride", "headless horseman", "horned demon", "cackling imp",
+            "gargoyle", "doppelganger", "man-eating vine", "hanging marionette", "rotary telephone",
+            "ceremonial dagger", "television set", "antique wedding dress", "antique hearse", "ghost train",
+            "derelict ferry", "writhing mass of leeches", "murder of crows", "swarm of moths",
+            "swarm of wasps")),
+        (SCIFI_PACK, (
+            "broken ringworld", "stellar collector array", "hollowed moon fortress", "hound unit",
+            "serpent unit", "scarab unit", "void combat mech", "hull-crawler robot",
+            "salvage construction mech", "hover skiff", "maglev train", "membrane-winged hunter",
+            "cloud-grazing soarer", "abyssal hunter", "shell-backed reef grazer")),
+    )
+
+    def test_each_place_is_kept_and_has_its_own_contexts(self) -> None:
+        for pack, places in self.PLACES:
+            for place in places:
+                with self.subTest(place=place):
+                    self.assertTrue(G.pool_for(pack, "context", {"environment": place}))
+                    for _text, doc in _scenes(pack, {"environment": place}, range(10)):
+                        self.assertEqual(doc["environment"], place)
+                        self.assertIsNotNone(doc["entities"][0]["situation"])
+
+    def test_each_subject_is_drawn_whole(self) -> None:
+        for pack, subjects in self.SUBJECTS:
+            kind_of = {t: k for k in pack.kinds for t in pack.pools["subkind"].get(k, ())}
+            for subject in subjects:
+                with self.subTest(subject=subject):
+                    widgets = {"entity1_kind": kind_of[subject], "entity1_subkind": subject}
+                    for text, doc in _scenes(pack, widgets, range(10)):
+                        record = doc["entities"][0]
+                        self.assertEqual(record["subkind"], subject)
+                        self.assertIsNotNone(record["situation"], text)
+                        self.assertIsNotNone(record["form"], text)
+
+    def test_an_act_that_names_a_feature_is_only_feasible_where_it_is(self) -> None:
+        for pack, words in (
+            (SCIFI_PACK, {"corridor": "corridor", "canyon": "canyon", "bulkhead": "bulkhead"}),
+            (FANTASY_PACK, {"stone coffin": "tomb", "iron bars": "bars"}),
+            (HORROR_PACK, {"hallway": "hall", "staircase": "stairs", "doorway": "door", "boarded-up window": "window"}),
+        ):
+            acts = {v for pool in pack.pools["situation"].values() for v in pool}
+            for word, token in words.items():
+                named = [a for a in acts if word in a]
+                self.assertTrue(named, word)
+                for act in named:
+                    with self.subTest(pack=pack.slug, act=act):
+                        self.assertIn(token, G.resolved_needs(pack, "situation", act))
+
+    def test_a_repeated_head_noun_never_empties_a_field(self) -> None:
+        original = scene_module._silence_head_noun_repeats
+        emptied = []
+
+        def spy(pack, state, *args, **kwargs):
+            before = dict(state)
+            original(pack, state, *args, **kwargs)
+            emptied.extend(k for k, v in before.items() if v is not None and state[k] is None)
+
+        with mock.patch.object(scene_module, "_silence_head_noun_repeats", spy):
+            for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
+                for seed in SEEDS:
+                    generate_scene(seed, pack)
+        self.assertEqual(emptied, [])
+
+    def test_the_homes_cache_is_keyed_on_identity_alone(self) -> None:
+        fields = {"kind": "dragon", "subkind": None, "form": None, "scale": None}
+        with mock.patch.dict(foreign._HOMES_CACHE, clear=True):
+            for colour in ("jet black", "bone white"):
+                foreign.homes(FANTASY_PACK, {**fields, "primary_color": colour})
+            self.assertEqual(len(foreign._HOMES_CACHE), 1)
+
+    def test_a_new_relation_is_drawn_between_the_right_kinds(self) -> None:
+        rider = {"entity1_kind": "spacefarer", "entity2_kind": "surface vehicle"}
+        for pack, module, names, kinds in (
+            (SCIFI_PACK, S, ("guarding", "repairing", "rescuing"), {}),
+            (SCIFI_PACK, S, ("riding",), rider),
+            (HORROR_PACK, H, ("mimicking", "summoning", "warding off"), {}),
+        ):
+            seen = set()
+            for seed in range(1500):
+                _text, doc = generate_scene(
+                    seed, pack, widgets={"relation_1_2": "Random", **kinds}, entity_count=2)
+                for relation in doc["relations"]:
+                    if relation["value"] not in names:
+                        continue
+                    seen.add(relation["value"])
+                    ends = (doc["entities"][i - 1]["kind"] for i in relation["endpoints"])
+                    for role, kind in zip(module.RELATION_ROLES[relation["value"]], ends):
+                        self.assertLessEqual(role, module.KIND_CAPABILITIES[kind], (relation, kind))
+            self.assertEqual(seen, set(names))
 
 
 if __name__ == "__main__":

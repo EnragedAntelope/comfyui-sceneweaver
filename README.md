@@ -35,22 +35,28 @@ Most prompt randomizers hand you a comma-pile: `starship, red, damaged, space,
 detailed, 8k`. SceneWeaver writes **prose**, and it knows what it is describing.
 
 ```
-A science fiction scene set in a spacecraft hangar deck. A juvenile branching
-crystalline lattice, an alien creature, is stalking prey through the corridors.
-It is a plant-form, covered in plum-violet fungal tissue. It has a single filter
-stalk and four spore vent fronds.
+A science fiction scene set in a grove of glass-bladed spires, littered with the
+wreckage of a crashed starship. At the foot of a jagged rock spire, a tiny
+ancient hexapodal frame, an alien creature, is brooding over a clutch of luminous
+cysts. It is an insectoid, covered in charcoal silicate shell. It shows moulting
+flake patches. It has a pair of jointed limbs, a single serrated mandible and a
+pair of compound eyes. It bears a segmented maw. Beyond it, a column of dust on
+the horizon is visible.
 ```
 
 ```
-A science fiction scene set in a twin sun binary. A rebuilt corvette starship is
-fleeing through an asteroid field. It has a cylindrical drum hull, clad in
-rust-brown ceramic ablative shell. It shows four ice-blue reactor exhaust ports.
+A fantasy scene set in a red sandstone canyon, in swirling snow. At the foot of a
+rocky outcrop, a battle-scarred moon-blessed unicorn is rearing high on its hind
+legs. It has a powerful warhorse body, covered in moon-dappled coat. It features
+a single flowing tail and a pair of large dark eyes. It bears a single pale-cyan
+star-flecked mane and flaring nostrils. In the distance, a toppled colossal stone
+statue is visible.
 ```
 
 A starship is *clad in* its material. A creature is *covered in* one. A
 spacefarer *wears* one. A nebula, having no surface at all, is never given one to
-describe. That grammar is data, not a template - which is why a second genre will
-be a data module rather than a rewrite.
+describe. That grammar is data, not a template - which is why each genre is a data
+module rather than a rewrite.
 
 And it is **deep**. Every entity is drawn across a whole morphology - silhouette,
 material, primary and accent colour, markings, surface detail, appendages *and
@@ -70,11 +76,13 @@ order priests, cyborg operatives, and non-human crew like tendril-faced navigato
 four-armed quartermasters, tusked mercenaries and crested pilots.
 
 **Mechs and robots** - siege mechs, scout walkers, terraforming walkers, exosuit
-walkers, welding drones, medical automatons, swarm drones.
+walkers, welding drones, medical automatons, swarm drones, robot hounds and
+serpents, and combat mechs built to fight in open space.
 
 **Ships, stations, wrecks, worlds and artifacts** - from strike carriers and
-generation ships to gate rings, monoliths, resonant lattice spires, collapsing
-stars and stripped-out hulks.
+generation ships to gate rings, shattered ringworlds, hollowed-out moon
+fortresses, monoliths, resonant lattice spires, collapsing stars and
+stripped-out hulks.
 
 **And a situation for each one.** Entities are never just *standing there*. They
 are towing a crippled courier starship in a tractor beam, going down under a mass of
@@ -89,13 +97,13 @@ lashing out with a hooked limb. An action in progress is what makes a still fram
 
 **Dragons** of every build - wyverns, fire drakes, sea serpents, lindworms and
 hydras - and **mythic beasts**: unicorns, griffins, phoenixes, manticores,
-kelpies, krakens, basilisks and treants. **Giant-kin** from cave trolls to frost
+kelpies, krakens, basilisks, giant eagles and treants. **Giant-kin** from cave trolls to frost
 giants and ettins; **small folk** from goblin shamans to pixies; **hybrid folk**
-like centaurs, gorgons, naga, minotaurs, merfolk and dryads. **People** with a
-calling - knights, rangers, necromancers, bards, dwarf runesmiths, wood elf
-archers, orc warchiefs. **Elementals and spirits**, **the undead**, **golems,
-gargoyles and brass beasts**, **castles and wizard towers**, **galleons and airships**, and
-**enchanted relics**.
+like centaurs, gorgons, naga, minotaurs, merfolk, dryads, lamias, werewolves and
+lizardfolk. **People** with a calling - knights, rangers, necromancers, queens,
+bards, dwarf runesmiths, wood elf archers, orc warchiefs. **Elementals, djinn and
+spirits**, **the undead**, **golems, gargoyles and brass beasts**, **castles and
+wizard towers**, **galleons, airships and dog sleds**, and **enchanted relics**.
 
 The same coherence rules hold: a sleeping dragon is asleep, a petrified troll
 does not move, a hill giant is twenty feet tall and a pixie six inches, a longship
@@ -108,9 +116,11 @@ and nothing burns under the sea.
 
 **The dead** - ghouls, vampires, bog bodies, drowned revenants. **Spirits** -
 banshees, poltergeists, weeping apparitions. **Cryptids** from werewolves to
-antlered stalkers and living scarecrows, **eldritch horrors**, **cultists,
-stalkers and survivors**, **cursed objects** from porcelain dolls to spirit
-boards, and **haunted places**. Dread is staged, not splattered: stillness is a
+antlered stalkers, gargoyles and living scarecrows, a **headless horseman**,
+**demons and eldritch horrors**, **swarms** of crows, wasps and leeches,
+**cultists, stalkers and survivors**, **cursed objects** from porcelain dolls to
+spirit boards, and **haunted places** - some of which, like a ghost train, come to
+you. Dread is staged, not splattered: stillness is a
 situation here, and gore is a filter. The Horror node starts on **No gore**;
 switch it to **Any** or **Gore only** when you want it.
 

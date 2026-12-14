@@ -33,6 +33,7 @@ buckets that declare tier, tag, needs, stances and liveness once.
 from __future__ import annotations
 
 from collections import OrderedDict
+from dataclasses import replace
 
 try:
     from .genre import (
@@ -312,6 +313,8 @@ _ENV_WILDS = (
     "rocky ravine",
     "hedge maze",
     "barricaded farmyard",
+    "deserted forest campsite",
+    "overgrown playground",
 )
 _ENV_GRAVES = (
     "overgrown cemetery",
@@ -360,6 +363,12 @@ _ENV_INTERIOR = (
     "wax museum gallery",
     "lighthouse lamp room",
     "looted supermarket aisle",
+    "abandoned school corridor",
+    "derelict subway platform",
+    "mildewed old library",
+    "derelict nursery",
+    "abandoned train carriage",
+    "church belfry",
 )
 _ENV_UNDERGROUND = (
     "catacomb ossuary",
@@ -373,6 +382,9 @@ _ENV_OTHERWORLD = (
     "endless crimson hallway",
     "void of drifting furniture",
     "flesh-walled chamber",
+    "endless staircase over a black void",
+    "upside-down manor hall",
+    "flooded hall of endless doors",
 )
 
 ENVIRONMENT_POOL: tuple[str, ...] = (
@@ -393,6 +405,40 @@ ENVIRONMENT_BANDS: dict[str, tuple[str, ...]] = {
 
 #: What else is in the shot, keyed by band or by place (a place key wins).
 CONTEXT_POOLS: dict[str, tuple[str, ...]] = {
+    # Round XXXII
+    "deserted forest campsite": (
+        "torn canvas tent", "ring of blackened stones around cold ashes", "overturned camping stove",
+        "hammock strung between two trees", "hiking backpack spilled open on the ground",
+    ),
+    "overgrown playground": (
+        "rusted swing set", "tilted merry-go-round", "leaning metal slide", "weed-choked seesaw",
+        "sandbox choked with dead leaves",
+    ),
+    "abandoned school corridor": (
+        "row of dented steel lockers", "overturned classroom desk", "trophy cabinet with cracked glass",
+        "stack of mildewed textbooks", "dried-up drinking fountain",
+    ),
+    "derelict subway platform": (
+        "stalled train with its doors jammed open", "row of tiled pillars", "dead escalator",
+        "rusted turnstile", "wooden bench heaped with rags",
+    ),
+    "mildewed old library": (
+        "towering bookcase of rotting volumes", "rolling ladder beside a crammed shelf",
+        "reading desk heaped with open books", "drift of torn pages across the floor",
+        "cracked globe on a brass stand",
+    ),
+    "derelict nursery": (
+        "paint-chipped rocking horse", "old wooden crib", "dangling mobile of paper stars",
+        "heap of threadbare teddy bears", "toy chest with its lid ajar",
+    ),
+    "abandoned train carriage": (
+        "row of torn leather seats", "luggage rack of battered suitcases", "row of dangling strap handles",
+        "sliding door jammed half open", "dining trolley on its side",
+    ),
+    "church belfry": (
+        "great cracked bronze bell", "tangle of frayed bell ropes", "row of small tarnished bells",
+        "steep wooden ladder", "louvred stone arch",
+    ),
     "wilds": (
         "abandoned car rusting in the weeds", "ring of stacked stones",
         "scarecrow on a leaning post", "hunting cabin with a sagging roof",
@@ -536,10 +582,10 @@ KIND_POOLS: dict[str, tuple[str, ...]] = {
 
 SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     # undead
-    "rotting dead": ("zombie", "ghoul", "plague corpse", "bog body", "mummy"),
+    "rotting dead": ("zombie", "ghoul", "plague corpse", "bog body", "mummy", "fungus-ridden corpse"),
     "bloodsucker": ("vampire", "vampire thrall"),
     "skeletal dead": ("walking skeleton", "bone revenant"),
-    "drowned dead": ("drowned revenant", "waterlogged corpse"),
+    "drowned dead": ("drowned revenant", "waterlogged corpse", "drowned bride"),
     # spirit
     "apparition": ("ghost", "spectral bride", "weeping apparition", "blank-faced apparition"),
     "wrathful spirit": ("wraith", "banshee", "poltergeist", "shade spirit"),
@@ -548,6 +594,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "watcher": ("antlered stalker", "moth-winged watcher", "hollow-eyed stag"),
     "crawler": ("pale crawler", "blind cave thing"),
     "effigy": ("living scarecrow", "stitched straw man"),
+    "infernal": ("horned demon", "cackling imp"),
     # eldritch horror
     "tentacled horror": ("tentacled abomination", "thing beneath the ice"),
     "many-eyed horror": ("many-eyed abomination", "pulsing flesh mass"),
@@ -560,9 +607,10 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
                  "village priest"),
     # cursed object
     "keepsake": ("porcelain doll", "music box", "spirit board", "puzzle box",
-                 "ventriloquist dummy"),
+                 "ventriloquist dummy", "hanging marionette", "rotary telephone", "ceremonial dagger"),
     "furnishing": ("cracked mirror", "haunted family picture", "antique rocking chair",
-                   "grandfather clock", "dressmaker's mannequin"),
+                   "grandfather clock", "dressmaker's mannequin", "television set",
+                   "antique wedding dress"),
     # haunted place
     "dwelling": ("abandoned farmhouse", "gothic manor", "isolated cabin", "derelict motel"),
     "sacred ruin": ("ruined chapel", "family mausoleum", "boarded-up church"),
@@ -571,28 +619,33 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     # Round XXVI variety: the places the sick were taken, never their patients
     # as monsters (docs/genre-roadmap.md content guidelines).
     "institution": ("condemned hospital", "shuttered sanatorium"),
+    # Round XXXII: a haunted place can come to you.
+    "phantom vehicle": ("antique hearse", "ghost train", "derelict ferry"),
     # swarm -- vermin in their thousands, coming for the viewer or already on
     # somebody else.
     "vermin": ("swarm of cockroaches", "swarm of spiders", "swarm of rats", "writhing mass of snakes",
-               "swarm of centipedes", "swarm of beetles"),
+               "swarm of centipedes", "swarm of beetles", "writhing mass of leeches"),
+    "flying vermin": ("murder of crows", "swarm of moths", "swarm of wasps"),
     # mortal -- the sick, whose horror is their own bodies.
     "afflicted": ("plague-stricken villager", "pox-ridden wanderer"),
 }
 
 SUBKIND_POOLS: dict[str, tuple[str, ...]] = {
     "undead": SUBKIND_GROUPS["rotting dead"] + SUBKIND_GROUPS["bloodsucker"]
-    + SUBKIND_GROUPS["skeletal dead"] + SUBKIND_GROUPS["drowned dead"],
+    + SUBKIND_GROUPS["skeletal dead"] + SUBKIND_GROUPS["drowned dead"] + ("headless horseman",),
     "spirit": SUBKIND_GROUPS["apparition"] + SUBKIND_GROUPS["wrathful spirit"],
     "cryptid": SUBKIND_GROUPS["cursed beast"] + SUBKIND_GROUPS["watcher"]
-    + SUBKIND_GROUPS["crawler"] + SUBKIND_GROUPS["effigy"],
+    + SUBKIND_GROUPS["crawler"] + SUBKIND_GROUPS["effigy"] + SUBKIND_GROUPS["infernal"]
+    + ("gargoyle", "doppelganger"),
     "eldritch horror": SUBKIND_GROUPS["tentacled horror"] + SUBKIND_GROUPS["many-eyed horror"]
-    + SUBKIND_GROUPS["amalgam"],
+    + SUBKIND_GROUPS["amalgam"] + ("man-eating vine",),
     "mortal": SUBKIND_GROUPS["cult"] + SUBKIND_GROUPS["stalker"] + SUBKIND_GROUPS["occultist"]
     + SUBKIND_GROUPS["survivor"] + SUBKIND_GROUPS["afflicted"],
     "cursed object": SUBKIND_GROUPS["keepsake"] + SUBKIND_GROUPS["furnishing"],
     "haunted place": SUBKIND_GROUPS["dwelling"] + SUBKIND_GROUPS["sacred ruin"]
-    + SUBKIND_GROUPS["attraction"] + SUBKIND_GROUPS["landmark"] + SUBKIND_GROUPS["institution"],
-    "swarm": SUBKIND_GROUPS["vermin"],
+    + SUBKIND_GROUPS["attraction"] + SUBKIND_GROUPS["landmark"] + SUBKIND_GROUPS["institution"]
+    + SUBKIND_GROUPS["phantom vehicle"],
+    "swarm": SUBKIND_GROUPS["vermin"] + SUBKIND_GROUPS["flying vermin"],
 }
 
 
@@ -656,6 +709,26 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "writhing mass of snakes": ("swamp-bred", "den-woken", "temple-kept"),
     "swarm of centipedes": ("cave-dwelling", "tropical", "rot-feeding"),
     "swarm of beetles": ("carrion", "tomb", "dung-rolling"),
+    # Round XXXII
+    "headless horseman": ("war-dead", "gallows-taken", "churchyard"),
+    "drowned bride": ("river-taken", "shipwrecked", "jilted"),
+    "fungus-ridden corpse": ("forest-claimed", "cellar-grown", "marsh-grown"),
+    "infernal": ("ash-born", "furnace-bred", "crypt-bound"),
+    "gargoyle": ("cathedral", "graveyard", "castle"),
+    "doppelganger": ("mirror-born", "funeral-dressed", "wax-skinned"),
+    "man-eating vine": ("swamp-bred", "grave-fed", "hothouse"),
+    "hanging marionette": ("travelling", "attic-kept", "theatre"),
+    "rotary telephone": ("hotel", "farmhouse", "parlour"),
+    "ceremonial dagger": ("temple-looted", "cult-forged", "museum"),
+    "television set": ("motel", "farmhouse", "hospital"),
+    "antique wedding dress": ("attic", "heirloom", "funeral-parlour"),
+    "antique hearse": ("victorian", "roadside", "flood-damaged"),
+    "ghost train": ("wartime", "prairie", "burnt-out"),
+    "derelict ferry": ("shipwrecked", "river-taken", "plague-era"),
+    "writhing mass of leeches": ("swamp-bred", "glutted", "sewer-bred"),
+    "murder of crows": ("battlefield", "granary-fat", "storm-blown"),
+    "swarm of moths": ("attic-kept", "grave-born", "tropical"),
+    "swarm of wasps": ("cellar-born", "orchard-fed", "carrion"),
 }
 _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "rotting dead": ("sweat-stained nightshirt", "mouldering funeral suit", "sun-bleached farm overalls",
@@ -748,6 +821,63 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     ),
     "swarm of beetles": (
         "carrion-slick wing cases", "dust-dulled wing cases", "dung-caked wing cases",
+    ),
+    "headless horseman": (
+        "mud-spattered hussar coat with tarnished braid", "rope-burned black greatcoat", "grave-soiled riding cloak",
+    ),
+    "drowned bride": (
+        "mud-slick wedding dress", "salt-stiff wedding gown", "lace wedding gown torn at the hem",
+    ),
+    "fungus-ridden corpse": (
+        "moss-furred hiking jacket", "mould-caked work overalls", "peat-soaked oilskins",
+    ),
+    "infernal": (
+        "ash-caked leathery hide", "blistered soot-dark hide", "grave-mud caked hide",
+    ),
+    "gargoyle": (
+        "rain-worn limestone", "lichen-crusted granite", "smoke-stained basalt",
+    ),
+    "doppelganger": (
+        "neat suit buttoned in reverse", "borrowed funeral suit", "stiff collared shirt over waxy skin",
+    ),
+    "man-eating vine": (
+        "slime-slick bark", "corpse-pale bark", "glossy waxy leaves",
+    ),
+    "hanging marionette": (
+        "flaking circus paint over pine", "dust-furred wood and frayed string", "faded velvet over carved limewood",
+    ),
+    "rotary telephone": (
+        "chipped bakelite with a brass dial", "grease-smeared plastic", "brass-trimmed walnut",
+    ),
+    "ceremonial dagger": (
+        "gold-chased bronze", "soot-dark iron", "dulled steel with a brass tag",
+    ),
+    "television set": (
+        "peeling wood veneer", "varnished walnut cabinetwork", "yellowed plastic casing",
+    ),
+    "antique wedding dress": (
+        "moth-holed ivory lace", "pearl-beaded satin", "dust-greyed silk",
+    ),
+    "antique hearse": (
+        "lacquered wood with silver lamps", "dented chrome and steel", "silt-stained panelling",
+    ),
+    "ghost train": (
+        "riveted bullet-scarred iron", "sun-cracked wood and iron", "fire-buckled steel",
+    ),
+    "derelict ferry": (
+        "salt-bleached planking", "mud-streaked timber", "tar-blackened timber",
+    ),
+    "writhing mass of leeches": (
+        "mud-slick ridged skin", "swollen glossy skin", "sewage-slick skin",
+    ),
+    "murder of crows": (
+        "ragged soot-black feathers", "glossy black plumage", "rain-draggled black feathers",
+    ),
+    "swarm of moths": (
+        "dusty velvet down", "pale powdery down", "banded tropical down",
+    ),
+    "swarm of wasps": (
+        "paper-dusted yellow-and-black shells", "sap-sticky yellow-and-black shells", "grease-dulled yellow-and-black shells",
     ),
 }
 #: ``{field: {value: variants that own it}}``, read off the table above in order.
@@ -853,6 +983,87 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "writhing mass of snakes": ("writhing knot of dozens of slender snakes",
                                 "rippling tide of dozens of slender snakes") + ("coiling heap of dozens of slender snakes", "slithering stream of dozens of slender snakes",),
     "afflicted": ("stooped trembling build", "emaciated shivering build") + ("hunched coughing build", "gaunt sore-covered build",),
+    # Round XXXII
+    "headless horseman": ("cloaked headless body astride a gaunt black horse",
+        "broad headless body astride a towering black stallion",
+        "armoured headless body astride a skeletal horse",
+        "lean headless body astride a ragged grey horse"),
+    "drowned bride": ("slender dripping frame with long lank hair",
+        "veiled dripping frame",
+        "stooped weed-tangled frame",
+        "swollen pale frame"),
+    "fungus-ridden corpse": ("shambling frame crusted with shelf fungus",
+        "hunched frame with a mushroom-capped skull",
+        "swaying frame threaded with pale roots",
+        "bloated frame crusted with grey toadstools"),
+    "horned demon": ("hulking ram-horned body with cloven hooves",
+        "gaunt long-horned body with backward-bent legs",
+        "tall goat-legged body with sweeping horns",
+        "broad bull-horned body with a barbed tail"),
+    "cackling imp": ("wiry knee-high body with stubby horns",
+        "pot-bellied little body with a whipping tail",
+        "hunched bat-eared little body",
+        "spindly little body with oversized claws"),
+    "gargoyle": ("squat stone body with folded bat wings",
+        "lean stone body with outspread bat wings",
+        "crouching lion-bodied stone figure",
+        "hunched stone body with curling horns"),
+    "doppelganger": ("tall build with limbs slightly too long",
+        "slim build with a stiff borrowed posture",
+        "slight build with a crooked neck",
+        "narrow build with joints bent the wrong way"),
+    "man-eating vine": ("sprawling tangle of thorned creepers",
+        "towering stalk ringed with gaping pods",
+        "knotted mass of strangling roots",
+        "creeping carpet of barbed runners"),
+    "hanging marionette": ("jointed figure dangling from tangled strings",
+        "limp figure hung from a wooden crossbar",
+        "grinning figure in a jester's motley",
+        "long-limbed figure with a nutcracker jaw"),
+    "rotary telephone": ("squat desk set with a heavy receiver",
+        "tall candlestick handset",
+        "wall-mounted case with a crank",
+        "round-shouldered set with a frayed cord"),
+    "ceremonial dagger": ("wavy blade with a carved hilt",
+        "long thin blade with a skull pommel",
+        "curved blade with a wrapped grip",
+        "broad blade etched with sigils"),
+    "television set": ("boxy cabinet with a bulging screen",
+        "small portable case with bent antennas",
+        "tall console with cloth speakers",
+        "round-cornered case on thin legs"),
+    "antique wedding dress": ("long-trained gown on an iron stand",
+        "high-necked gown hanging from a hook",
+        "full-skirted gown under a glass dome",
+        "veiled gown draped over a chair"),
+    "antique hearse": ("glass-sided carriage with plumed lamps",
+        "long low motor car with curtained glass",
+        "boxy motor wagon with a coffin rack",
+        "high-wheeled coffin carriage"),
+    "ghost train": ("steam locomotive with rotting carriages",
+        "armoured engine with a jutting cowcatcher",
+        "battered engine and a single coach",
+        "long line of windowless carriages"),
+    "derelict ferry": ("two-decked paddle steamer",
+        "flat-decked river barge",
+        "narrow steam launch with a tall funnel",
+        "listing passenger boat with a broken rail"),
+    "writhing mass of leeches": ("glistening carpet of hundreds of finger-length leeches",
+        "squirming heap of hundreds of finger-length leeches",
+        "oozing tide of hundreds of finger-length leeches",
+        "dripping stream of hundreds of finger-length leeches"),
+    "murder of crows": ("wheeling cloud of hundreds of crows",
+        "ragged funnel of hundreds of crows",
+        "boiling wave of hundreds of crows",
+        "dense curtain of hundreds of crows"),
+    "swarm of moths": ("fluttering cloud of thousands of moths",
+        "swirling column of thousands of moths",
+        "rippling curtain of thousands of moths",
+        "drifting veil of thousands of moths"),
+    "swarm of wasps": ("droning cloud of thousands of wasps",
+        "twisting funnel of thousands of wasps",
+        "boiling knot of thousands of wasps",
+        "spreading swirl of thousands of wasps"),
 }
 
 MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
@@ -919,6 +1130,44 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "swarm of centipedes": ("segmented chitin plates",) + _VARIANT_MATERIAL["swarm of centipedes"],
     "swarm of beetles": ("glossy wing cases",) + _VARIANT_MATERIAL["swarm of beetles"],
     "afflicted": ("filthy nightshirt", "threadbare sackcloth smock", "sweat-stained linen shift") + _VARIANT_MATERIAL["afflicted"],
+    "headless horseman": ("tattered black cloak", "rusted breastplate over a rotted coat")
+    + _VARIANT_MATERIAL["headless horseman"],
+    "drowned bride": ("sodden wedding dress", "weed-draped lace gown")
+    + _VARIANT_MATERIAL["drowned bride"],
+    "fungus-ridden corpse": ("rags bursting with pale mushrooms", "rotted coat furred with grey spores")
+    + _VARIANT_MATERIAL["fungus-ridden corpse"],
+    "infernal": ("charred leathery hide", "cracked scaly hide")
+    + _VARIANT_MATERIAL["infernal"],
+    "gargoyle": ("weathered carved stone", "cracked marble")
+    + _VARIANT_MATERIAL["gargoyle"],
+    "doppelganger": ("plain dark coat", "neat old-fashioned dress")
+    + _VARIANT_MATERIAL["doppelganger"],
+    "man-eating vine": ("thorn-studded bark", "tough fibrous rind")
+    + _VARIANT_MATERIAL["man-eating vine"],
+    "hanging marionette": ("chipped painted wood", "worn carved pine")
+    + _VARIANT_MATERIAL["hanging marionette"],
+    "rotary telephone": ("cracked bakelite", "scuffed enamel")
+    + _VARIANT_MATERIAL["rotary telephone"],
+    "ceremonial dagger": ("tarnished silver", "chipped volcanic glass")
+    + _VARIANT_MATERIAL["ceremonial dagger"],
+    "television set": ("scratched wood veneer", "dented chrome and plastic")
+    + _VARIANT_MATERIAL["television set"],
+    "antique wedding dress": ("yellowed satin", "cobwebbed lace")
+    + _VARIANT_MATERIAL["antique wedding dress"],
+    "antique hearse": ("cracked lacquer", "rust-pitted steel")
+    + _VARIANT_MATERIAL["antique hearse"],
+    "ghost train": ("rust-streaked iron", "soot-caked steel")
+    + _VARIANT_MATERIAL["ghost train"],
+    "derelict ferry": ("rotting planking", "rust-streaked steel")
+    + _VARIANT_MATERIAL["derelict ferry"],
+    "writhing mass of leeches": ("slimy ridged skin", "slick rubbery skin")
+    + _VARIANT_MATERIAL["writhing mass of leeches"],
+    "murder of crows": ("oily black feathers", "dusty black feathers")
+    + _VARIANT_MATERIAL["murder of crows"],
+    "swarm of moths": ("soft dusty scales", "powdery grey scales")
+    + _VARIANT_MATERIAL["swarm of moths"],
+    "swarm of wasps": ("glossy yellow-and-black shells",)
+    + _VARIANT_MATERIAL["swarm of wasps"],
 }
 
 _COLOR_SKIN = ("grey-green", "corpse grey", "bruised purple", "jaundiced yellow", "waxen white",
@@ -944,6 +1193,18 @@ PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
     # "faded rose" carved roses into a music box (#1284), the dusty-rose trap again.
     "cursed object": ("yellowed ivory", "black", "faded crimson", "tarnished gold", "faded pink"),
     "haunted place": _COLOR_BUILT,
+    "phantom vehicle": ("black", "weathered grey", "rust brown"),
+    "gargoyle": ("ash grey", "slate grey", "weathered grey"),
+    "infernal": ("pitch black", "raw red", "ash grey", "dark umber"),
+    "doppelganger": _COLOR_GARB,
+    "man-eating vine": ("bruised purple", "sickly green", "dark umber"),
+    "drowned bride": ("stark white", "yellowed ivory", "pale grey"),
+    "headless horseman": ("black", "funeral grey", "oxblood"),
+    "television set": ("weathered grey", "drab brown", "yellowed ivory"),
+    "antique wedding dress": ("yellowed ivory", "stark white", "pale grey"),
+    "ceremonial dagger": ("tarnished gold", "black"),
+    "murder of crows": ("pitch black",),
+    "swarm of wasps": ("pitch black",),
 }
 PRIMARY_COLOR_POOL: tuple[str, ...] = tuple(
     dict.fromkeys(v for pool in PRIMARY_COLOR_POOLS.values() for v in pool)
@@ -987,6 +1248,13 @@ MARKINGS_POOLS: dict[str, tuple[str, ...]] = {
     "eldritch horror": ("pulsing vein patterning", "clustered warty growths"),
     "mortal": ("painted ritual sigils", "sewn-on knotted-twine charms", "mud-spattered hems"),
     "afflicted": ("mud-spattered hems", "patched elbows"),
+    "doppelganger": ("mud-spattered hems", "patched elbows"),
+    "gargoyle": ("scratched sigils", "water stains"),
+    "infernal": ("branded sigils", "pale scar patches"),
+    "man-eating vine": ("blotchy dark veining", "clustered warty growths"),
+    "phantom vehicle": ("scratched sigils", "water stains"),
+    "antique wedding dress": ("water stains", "tiny bite marks"),
+    "television set": ("scratched sigils", "water stains"),
     "cursed object": ("scratched sigils", "faded painted flowers", "tiny bite marks"),
     "furnishing": ("scratched sigils", "scorch marks", "crazed gilding"),
     "haunted place": ("scrawled warning sigils", "water stains", "scorch marks",
@@ -1006,6 +1274,14 @@ SURFACE_DETAIL_POOLS: dict[str, tuple[str, ...]] = {
                 "fresh claw-mark gashes"),
     "cursed beast": ("burrs matted into the fur", "old gouged scars", "blood-matted fur around the muzzle"),
     "effigy": ("straw poking through the seams", "crow-pecked burlap"),
+    "fungus-ridden corpse": ("drifting grey spores", "split grey skin", "clumps of wet earth"),
+    "headless horseman": ("grave dirt in every crease", "clinging grave dirt", "tattered trailing hems"),
+    "gargoyle": ("hairline cracks", "clinging moss", "thick dust"),
+    "infernal": ("old gouged scars", "cracked peeling skin", "smoking cracks in its hide"),
+    "doppelganger": ("waxy sheen on the skin", "hairline cracks along the jaw", "mud-caked boots"),
+    "man-eating vine": ("beads of sticky sap", "clots of wet earth"),
+    "phantom vehicle": ("peeling paint", "creeping black mould", "thick dust", "shattered panes"),
+    "flying vermin": ("shedding dust", "clinging cobwebs and grime"),
     "swarm": ("glistening wet backs", "clinging cobwebs and grime"),
     "eldritch horror": ("glistening slime", "weeping sores", "barnacle-like growths",
                         "raw weeping flesh"),
@@ -1040,6 +1316,12 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "hollow-eyed stag": ("branching antler",),
     "crawler": ("long spindly finger", "backwards-bent knee"),
     "effigy": ("straw-stuffed arm", "tattered hat"),
+    "headless horseman": ("ragged stump of a neck", "long leather glove"),
+    "horned demon": ("curling ram horn", "cloven hoof"),
+    "cackling imp": ("stubby horn", "pointed ear"),
+    "gargoyle": ("curling ram horn", "barbed stone tail"),
+    "doppelganger": ("knitted scarf", "long leather glove"),
+    "man-eating vine": ("barbed tendril", "snapping flower head"),
     # eldritch horror
     "tentacled horror": ("sucker-lined tentacle", "barbed tentacle"),
     "many-eyed horror": ("groping tendril", "fleshy stalk"),
@@ -1057,6 +1339,14 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "furnishing": ("carved finial", "gilded crest"),
     "grandfather clock": ("brass pendulum", "carved finial"),
     "dressmaker's mannequin": ("pin-studded shoulder",),
+    "hanging marionette": ("painted wooden hand", "wooden control bar"),
+    "rotary telephone": ("coiled cloth cord", "brass finger wheel"),
+    "ceremonial dagger": ("carved skull pommel", "frayed silk tassel"),
+    "television set": ("bent wire antenna", "brass tuning knob"),
+    "antique wedding dress": ("long trailing veil", "ribbon sash"),
+    "antique hearse": ("silver coffin rail", "row of curtained panes"),
+    "ghost train": ("tall soot-caked smokestack", "row of broken carriage lamps"),
+    "derelict ferry": ("splintered paddle wheel", "trailing length of rotten rope"),
     # haunted place
     "dwelling": ("sagging porch", "crooked chimney", "broken shutter", "weathervane"),
     "sacred ruin": ("leaning stone cross", "crumbling spire", "iron-barred gate"),
@@ -1081,7 +1371,10 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     # to a place on the body other than the face so the two no longer share
     # a location for the model to merge.
     POOL_DEFAULT_KEY: ("pinprick eye", "spectral flame in its chest"),
-    "undead": ("reflective eye", "sunken pinprick eye"),
+    "undead": ("reflective eye", "sunken pinprick eye", "flame behind its ribs"),
+    "headless horseman": ("flame behind its ribs", "burning eye of its horse"),
+    "drowned bride": (),
+    "fungus-ridden corpse": ("luminous mould patch on its shoulder", "reflective eye"),
     # "luminous shimmer" drew a second, glowing ghost beside the first (#1270),
     # the luminous-outline trap of round XXIII again.
     # A ghostly lantern drew a second, solid figure to hold it (#1003); a
@@ -1091,6 +1384,8 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "cryptid": ("reflective eye", "burning eye"),
     # Glowing pustules were drawn as a second row of red eyes (#1302).
     "eldritch horror": ("luminous vein along its flank", "phosphorescent streak along its flank"),
+    "man-eating vine": (),
+    "doppelganger": (),
     # A hands-free light: with only hand-held ones a two-handed shotgun or
     # fire axe could never be drawn beside them.
     "mortal": ("hooded lantern", "guttering candle", "flashlight beam", "headlamp"),
@@ -1116,6 +1411,8 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "rusted water tower": ("blinking red warning lamp",),
     "institution": ("lamp in an upstairs window", "lamp in a top-floor ward window"),
     "attraction": ("string of bare bulbs", "flickering marquee light"),
+    "phantom vehicle": ("flickering carriage lamp", "light behind its glass"),
+    "television set": ("flickering static-filled screen",),
     "swarm": (),
 }
 
@@ -1129,6 +1426,11 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
     "cryptid": ("hooked claw", "yellowed fang"),
     "effigy": ("rusted sickle", "pitchfork"),
     "hollow-eyed stag": ("jagged antler tine",),
+    "headless horseman": ("rusted sword", "notched axe"),
+    "drowned bride": (),
+    "horned demon": ("hooked claw", "jagged iron trident"),
+    "doppelganger": (),
+    "man-eating vine": ("hooked thorn",),
     "eldritch horror": ("barbed stinger", "hooked talon"),
     "cult": ("ritual dagger", "curved sacrificial knife", "rusted cleaver"),
     "stalker": ("butcher's cleaver", "wood axe", "rusted machete", "iron chain whip", "sickle",
@@ -1145,13 +1447,23 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
 
 SENSOR_POOLS: dict[str, tuple[str, ...]] = {
     POOL_DEFAULT_KEY: ("staring eye",),
-    "undead": ("milky dead eye", "sunken eye"),
-    "bloodsucker": ("unblinking red-rimmed eye", "cold pale eye"),
+    # A glowing eye is an emitter, so each dead thing also has a sense that is not an
+    # eye: the two spoken together gave one corpse two kinds of eyes (Round XXXII).
+    "undead": ("milky dead eye", "sunken eye", "torn ragged ear", "sniffing rotted nostril"),
+    "bloodsucker": ("unblinking red-rimmed eye", "cold pale eye", "flared thin nostril"),
+    # A bare skull has no eyes to be milky.
+    "skeletal dead": ("hollow eye socket",),
+    "headless horseman": (),
+    "drowned bride": ("milky dead eye", "sunken eye"),
     "spirit": ("hollow black eye", "sorrowful eye", "clouded white eye"),
     "cryptid": ("flared sniffing nostril", "twitching tall ear"),
     # An effigy's eyes are its glowing emitter; a hare's ears were drawn on a straw man.
     "effigy": (),
     "eldritch horror": ("bulging eye", "wet black eye"),
+    "infernal": ("slit-pupilled eye", "twitching tall ear"),
+    "gargoyle": ("blank stone eye", "chipped stone ear"),
+    "doppelganger": ("unblinking glassy eye",),
+    "man-eating vine": (),
     "mortal": ("wide staring eye", "dark-circled sleepless eye"),
     # "eye behind a mask" put a mask on an investigator.
     "stalker": ("wide staring eye", "eye behind a mask"),
@@ -1160,6 +1472,7 @@ SENSOR_POOLS: dict[str, tuple[str, ...]] = {
     "keepsake": (),
     "porcelain doll": ("painted glass eye", "watching painted eye"),
     "ventriloquist dummy": ("painted glass eye", "watching painted eye"),
+    "hanging marionette": ("painted glass eye", "watching painted eye"),
     "furnishing": (),
     "haunted family picture": ("watching painted eye",),
     "haunted place": (),
@@ -1172,10 +1485,15 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "bloodsucker": ("fanged smile", "blood-smeared mouth"),
     "skeletal dead": ("slack gaping jaw", "lipless grin", "chattering bare-toothed jaw"),
     "mummy": ("slack gaping jaw", "lipless grin"),
+    "headless horseman": (),
     # A veiled face cannot stare ("watching with an unblinking stare ... veiled face").
     "spirit": ("silently screaming mouth", "gaping black mouth", "stitched-shut mouth"),
     "cryptid": ("wide lipless mouth", "needle-toothed mouth"),
     "cursed beast": ("snarling muzzle", "wide lipless mouth"),
+    "infernal": ("fanged leering grin", "needle-toothed mouth"),
+    "gargoyle": ("snarling muzzle", "fanged stone grimace"),
+    "doppelganger": ("smile stretched too wide", "face as smooth as wax"),
+    "man-eating vine": ("gaping toothed flower", "dripping pitcher mouth"),
     "eldritch horror": ("ring-shaped toothed maw", "vertical slit mouth"),
     "mortal": ("gaunt hollow-cheeked face", "hood pulled low over the face"),
     "cult": ("hood pulled low over the face", "painted bone mask"),
@@ -1188,6 +1506,11 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "cursed object": ("hinged lid",),
     "porcelain doll": ("tiny painted mouth",),
     "ventriloquist dummy": ("hinged painted jaw",),
+    "hanging marionette": ("hinged painted jaw",),
+    "rotary telephone": ("cracked mouthpiece",),
+    "ceremonial dagger": (),
+    "television set": ("cracked bulging screen",),
+    "antique wedding dress": (),
     "grandfather clock": ("glass door hanging open", "cracked glass front"),
     "dressmaker's mannequin": (),
     "haunted family picture": ("cracked glass front",),
@@ -1196,6 +1519,7 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "haunted place": ("front door hanging open", "cellar door", "gaping broken window"),
     "rusted water tower": (),
     "attraction": ("boarded-up entrance", "gaping clown-mouth entrance"),
+    "phantom vehicle": ("side hatch hanging open", "row of cracked panes"),
     "swarm": (),
 }
 
@@ -1217,6 +1541,15 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     "swarm of beetles": ("litter of shed husks", "scatter of gnawed bones"),
     "writhing mass of snakes": ("tangle of shed skins", "scatter of gnawed bones"),
     "cursed beast": ("broken chain collar", "tangle of snagged cloth"),
+    "infernal": ("broken length of chain", "trail of scorched hoofprints"),
+    "cackling imp": ("stolen silver spoon", "broken length of chain"),
+    "gargoyle": ("litter of broken masonry", "tangle of snagged cloth"),
+    "doppelganger": ("cracked hand mirror", "tarnished locket"),
+    "man-eating vine": ("tangle of snagged cloth", "scatter of gnawed bones"),
+    "writhing mass of leeches": ("trail of glistening slime", "scatter of gnawed bones"),
+    "murder of crows": ("scatter of gnawed bones", "drift of shed feathers"),
+    "swarm of moths": ("litter of shed husks", "drift of shredded cloth"),
+    "swarm of wasps": ("litter of shed husks", "torn paper nest"),
     "eldritch horror": ("trail of glistening slime", "cluster of clinging barnacles"),
     "mortal": ("ring of old iron keys", "coil of wire", "leather satchel", "burlap sack"),
     "survivor": ("flashlight", "bolt-action hunting rifle", "first aid kit", "crumpled map"),
@@ -1234,6 +1567,7 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     "furnishing": ("peeling floral wallpaper", "wall of stained plaster", "wall of warped panelling"),
     "haunted place": ("overgrown garden gate", "crooked picket fence", "tangle of dead rose bushes"),
     "dwelling": ("rusted swing on the porch", "overgrown garden gate", "crooked picket fence"),
+    "phantom vehicle": ("scatter of wilted funeral wreaths", "trail of wet footprints"),
 }
 
 OMITTED_POOLS: frozenset[tuple[str, str]] = frozenset({
@@ -1262,6 +1596,14 @@ CONDITION_POOLS: dict[str, tuple[str, ...]] = {
     "cryptid": ("starving", "wounded", "ancient", "blood-soaked", "mangy"),
     # Straw is not wounded or starving.
     "effigy": ("ancient", "weathered", "filthy"),
+    "fungus-ridden corpse": ("bloated", "grave-soiled", "ancient"),
+    "headless horseman": ("ancient", "weathered", "grave-soiled"),
+    "gargoyle": ("ancient", "weathered", "dormant"),
+    "infernal": ("ancient", "wounded", "starving"),
+    "doppelganger": ("gaunt", "pallid", "restless"),
+    "phantom vehicle": ("abandoned", "weathered", "sagging"),
+    "antique wedding dress": ("damp-blotched", "dormant"),
+    "ceremonial dagger": ("ancient", "dormant"),
     "eldritch horror": ("newly awakened", "ancient", "writhing", "slumbering"),
     "mortal": ("exhausted", "wild-eyed", "wounded", "grim", "blood-soaked", "rain-soaked"),
     "survivor": ("exhausted", "wild-eyed", "wounded", "grim", "rain-soaked"),
@@ -1278,6 +1620,10 @@ SCALE_POOLS: dict[str, tuple[str, ...]] = {
     "undead": ("small", "large"),
     "spirit": ("small", "large", "towering"),
     "cryptid": ("small", "large", "hulking", "towering"),
+    "headless horseman": ("large", "towering"),
+    "cackling imp": ("small",),
+    "horned demon": ("large", "hulking", "towering"),
+    "phantom vehicle": ("large", "towering"),
     "eldritch horror": ("hulking", "towering", "gargantuan"),
     "mortal": ("small", "large", "hulking"),
     "cursed object": ("small", "large"),
@@ -1349,20 +1695,25 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "rusted arm of gondolas", "peeling painted clown face", "rusted access ladder",
             "jutting rib", "cracked lamp-room glass", "corroded support strut",
             "row of boarded windows", "rusted iron fire escape", "collapsed entrance portico",
+            "ragged stump of a neck", "barbed stone tail", "wooden control bar", "coiled cloth cord",
+            "brass finger wheel", "carved skull pommel", "frayed silk tassel", "brass tuning knob",
+            "silver coffin rail", "row of curtained panes", "tall soot-caked smokestack",
+            "row of broken carriage lamps", "splintered paddle wheel", "trailing length of rotten rope",
         )),
         ("a matched pair", (
             "long clawed hand", "pointed ear", "bony hand", "weed-tangled hand",
             "outstretched hand", "long grasping hand", "pointed wolf ear", "painted wooden hand", "hooked claw hand",
             "ragged ear", "webbed claw hand", "branching antler", "dusty moth wing",
             "feathery antenna", "backwards-bent knee", "straw-stuffed arm", "long leather glove",
-            "grasping hand", "pin-studded shoulder",
+            "grasping hand", "pin-studded shoulder", "curling ram horn", "cloven hoof", "stubby horn",
+            "bent wire antenna",
         )),
         ("a small set", (
             "leaning stone cross", "twisted spike", "broken shutter", "broken sail",
             "trailing tatter",
                          "fused extra arm")),
         ("a limb set", ("long spindly finger", "sucker-lined tentacle", "barbed tentacle",
-                        "groping tendril", "fleshy stalk")),
+                        "groping tendril", "fleshy stalk", "barbed tendril", "snapping flower head")),
     ),
     "emitters": _cardinality(
         ("a lone part", ("spectral flame in its chest", "inner light in its chest",
@@ -1372,10 +1723,13 @@ CARDINALITY: dict[str, dict[str, str]] = {
                          "luminous vein along its flank",
                          "hooded lantern", "guttering candle", "flashlight beam",
                          "faint inner light", "lamp in an upstairs window", "flickering porch lamp",
-                         "string of bare bulbs", "flickering marquee light", "headlamp")),
+                         "string of bare bulbs", "flickering marquee light", "headlamp",
+                         "flame behind its ribs", "luminous mould patch on its shoulder",
+                         "flickering carriage lamp", "light behind its glass",
+                         "flickering static-filled screen")),
         ("a matched pair", ("pinprick eye", "reflective eye", "sunken pinprick eye",
                             "hollow burning eye", "burning eye", "shining painted eye",
-                            "light behind its eyes")),
+                            "light behind its eyes", "burning eye of its horse")),
         ("a body row", ("phosphorescent streak along its flank",)),
     ),
     "armament": _cardinality(
@@ -1385,8 +1739,9 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "rusted cleaver", "wood axe", "sickle", "iron crowbar", "ritual dagger",
             "curved sacrificial knife", "butcher's cleaver", "rusted machete", "iron chain whip",
             "curved skinning knife", "iron cane", "long-handled felling axe", "shotgun", "wooden stake",
-            "silver crucifix", "gore-slicked axe",
+            "silver crucifix", "gore-slicked axe", "jagged iron trident",
         )),
+        ("an array", ("hooked thorn",)),
         ("a paired arm", (
             "jagged antler tine", "hooked claw", "yellowed fang", "hooked talon")),
     ),
@@ -1396,7 +1751,9 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "staring eye", "milky dead eye", "sunken eye", "unblinking red-rimmed eye",
             "cold pale eye", "hollow black eye", "sorrowful eye", "clouded white eye",
             "wide staring eye", "dark-circled sleepless eye", "eye behind a mask",
-            "painted glass eye", "watching painted eye",
+            "painted glass eye", "watching painted eye", "torn ragged ear", "sniffing rotted nostril",
+            "flared thin nostril", "hollow eye socket", "slit-pupilled eye",
+            "blank stone eye", "chipped stone ear", "unblinking glassy eye",
         )),
         ("an array", ("bulging eye", "wet black eye")),
     ),
@@ -1604,7 +1961,8 @@ _S_SURVIVOR_EV_GEAR = (
     "swinging a felling axe at something off to one side",
 )
 #: A priest's own acts: a survivor's map and flashlight on a priest read wrong (#957, #968).
-_S_PRIEST_EV = ("backing away with a crucifix raised", "flinging holy water at something off to one side")
+_S_PRIEST_EV = ("backing away with a crucifix raised", "flinging holy water at something off to one side",
+                "shielding a cowering woman with one outstretched arm")
 _S_PRIEST_ACT = (
     "raising a crucifix toward something in the dark", "sprinkling holy water from a small flask",
     "reading last rites from a worn prayer book", "clutching a rosary with white knuckles",
@@ -1910,7 +2268,7 @@ _OWN_WRATHFUL_SPIRIT_0 = (
 
 _OWN_WRATHFUL_SPIRIT_1 = (
     "hurling a chair across a room",
-    "shattering every mirror in a hallway",
+    "shattering every mirror around a screaming woman",
 )
 
 _OWN_ROTTING_DEAD_0 = (
@@ -2103,6 +2461,301 @@ _OWN_ATTRACTION_0 = (
 _OWN_ATTRACTION_1 = (
     "lurching into motion with nobody aboard",
     "laughing from a cracked loudspeaker",
+)
+# --- Round XXXII ---
+_S_HORSEMAN_EV = (
+    "bearing down at full gallop on a fleeing traveller",
+    "rearing its horse up in front of a terrified coachman",
+    "hurling a flaming carved pumpkin at a fleeing man",
+    "striking down at a man throwing himself flat",
+    "wheeling its horse around at a sudden cry",
+    "leaping its horse clean over a fallen man",
+    "seizing a fleeing man by the collar",
+    "thundering out of the dark with its cloak streaming",
+)
+_S_HORSEMAN_EV_GORE = (
+    "lifting a severed head by the hair",
+    "riding with a fresh severed head at its saddle",
+)
+_S_HORSEMAN_ACT = (
+    "riding slowly along behind a lone traveller",
+    "circling a kneeling man at a walk",
+    "pointing one gloved finger at a cowering villager",
+    "holding a grinning carved pumpkin under one arm",
+    "guiding its steaming horse forward step by step",
+    "turning its empty collar toward a hiding woman",
+    "tightening the reins of its restless horse",
+    "blocking the way of a pale frightened messenger",
+    "cantering past a man pressed flat in terror",
+)
+_S_HORSEMAN_IDLE = (
+    "sitting motionless in the saddle",
+    "waiting astride its pawing horse",
+    "facing a frozen traveller in silence",
+    "holding its horse perfectly still",
+)
+_S_HORSEMAN_GRAVE = (
+    "riding up out of an open grave",
+)
+_S_BRIDE_ACT = (
+    "holding out a tarnished ring to a frightened man",
+    "trailing a long sodden veil behind it",
+    "wringing dark water from a rotted bouquet",
+)
+_S_BRIDE_EV = (
+    "drawing a dazed man toward it by the hand",
+    "lifting its dripping veil at a horrified man",
+)
+_S_FUNGUS_EV = (
+    "bursting into a cloud of grey spores in front of a choking man",
+    "splitting open as pale mushrooms push through its chest",
+)
+_S_FUNGUS_ACT = (
+    "sprouting fresh toadstools with every step",
+    "breathing spores over a collapsed survivor",
+)
+_S_FUNGUS_IDLE = (
+    "standing rooted to the spot by its own fungus",
+)
+_S_INFERNAL_EV = (
+    "bursting up out of a ring of candles",
+    "laughing as a crucifix blackens in front of it",
+    "reaching across a broken salt circle toward a terrified priest",
+    "springing at a man clutching a prayer book",
+)
+_S_INFERNAL_ACT = (
+    "whispering into the ear of a weeping man",
+    "offering a quill and a long scroll to a kneeling man",
+    "dragging its claws in a slow circle around a bound man",
+    "grinning as a cornered woman prays",
+)
+_S_INFERNAL_IDLE = (
+    "sitting hunched on a throne of broken chairs",
+)
+_S_IMP_ACT = (
+    "crouching on the chest of a sleeping man",
+    "cackling behind the back of a frightened woman",
+    "tugging at the sleeve of a horrified man",
+)
+_S_GARGOYLE_EV = (
+    "tearing itself loose from its pedestal",
+    "dropping onto a fleeing thief with its claws spread",
+    "smashing down right beside a fleeing man",
+)
+_S_GARGOYLE_ACT = (
+    "grinding its head round toward a late visitor",
+    "flexing its stone claws with a crackle of dust",
+    "shaking loose a crust of old stone",
+    "leering down at a man who has just noticed it",
+)
+_S_GARGOYLE_SKY = (
+    "swooping down on a fleeing man",
+)
+_S_GARGOYLE_DORMANT = (
+    "crouching frozen on a cracked pedestal",
+    "lying toppled and lifeless among broken masonry",
+)
+_S_DOUBLE_EV = (
+    "stepping up behind the horrified man they copy",
+    "seizing the throat of their own double",
+    "splitting their face into a grin far too wide",
+    "shaking off a borrowed face like a wet mask",
+    "lunging at a man who wears the same face",
+    "snapping their head round to face backwards",
+    "trading places with a screaming woman",
+)
+_S_DOUBLE_ACT = (
+    "copying every move of the terrified man facing them",
+    "practising a smile with both hands at their cheeks",
+    "speaking in time with a weeping woman",
+    "walking one step behind the man they resemble",
+    "studying the face of a sleeping man",
+    "waving slowly to their frightened double",
+    "straightening the collar of a stolen coat",
+    "tilting their head the same way as a frightened woman",
+)
+_S_DOUBLE_IDLE = (
+    "standing nose to nose with their frozen double",
+    "holding an unblinking smile",
+)
+_S_DOUBLE_MIRROR = (
+    "climbing out of a tall mirror behind the man they reflect",
+)
+_S_VINE_EV = (
+    "dragging a screaming man into its thorns",
+    "snapping shut on the arm of a struggling woman",
+    "lashing out at a man swinging an axe",
+    "hauling a kicking hiker off his feet",
+    "tightening around the chest of a gasping man",
+    "splitting open a dozen toothed flowers at once",
+    "whipping around the ankles of a fleeing woman",
+)
+_S_VINE_EV_GROUND = (
+    "bursting up through the soil under a fleeing man",
+)
+_S_VINE_EV_GORE = (
+    "draining a pale body wrapped in its coils",
+    "digesting a half-dissolved body in a swollen pod",
+)
+_S_VINE_ACT = (
+    "creeping toward a sleeping traveller",
+    "uncoiling slowly toward a fallen lantern",
+    "swaying toward the sound of breathing",
+    "dripping sticky sap onto a frozen hiker",
+    "spreading fresh shoots over a fallen backpack",
+    "opening a toothed flower toward a curious man",
+    "pulsing as something struggles inside a swollen pod",
+    "closing a ring of thorns around a lost man",
+)
+_S_VINE_IDLE = (
+    "hanging still with a torn boot caught in its thorns",
+    "drooping over a ring of gnawed bones",
+)
+_S_PUPPET_EV = (
+    "dancing on its strings with nobody holding them",
+    "looping its strings around the throat of a puppeteer",
+    "jerking the arms of a terrified man along with its own",
+)
+_S_PUPPET_ACT = (
+    "bowing to a woman backing away in horror",
+    "plucking at its own strings",
+)
+_S_PHONE_EV = (
+    "ringing with its cord torn from the wall as a woman stares at it",
+    "winding its cord around the wrist of a struggling man",
+)
+_S_PHONE_EV_ANY = (
+    "pouring black smoke from its receiver at a horrified man",
+)
+_S_PHONE_ACT = (
+    "turning its dial by itself one number at a time",
+    "dangling its receiver over a fainted woman",
+)
+_S_DAGGER_EV = (
+    "hanging in the air with its point toward a terrified man",
+    "dragging the arm of the man who grips it",
+    "standing upright in a tabletop as a priest recoils from it",
+)
+_S_DAGGER_ACT = (
+    "carving fresh sigils by itself around a fainted man",
+    "spinning slowly to point at a hiding woman",
+)
+_S_DAGGER_GORE = (
+    "dripping blood beside a man staring at his stained shirt",
+)
+_S_TV_EV = (
+    "bulging at the screen as a pale face pushes out of it",
+    "showing a terrified man the back of his own head",
+    "flickering on by itself in front of a sleeping man",
+    "pouring dark water from its screen toward a screaming woman",
+)
+_S_TV_ACT = (
+    "hissing with static that forms a screaming face",
+    "holding a whole family rigid in front of its static",
+)
+_S_DRESS_EV = (
+    "filling out as if someone stood inside it",
+    "reaching an empty sleeve toward a frightened seamstress",
+    "dancing alone with its sleeves held out",
+    "wrapping its sleeves around a struggling woman",
+)
+_S_DRESS_ACT = (
+    "turning slowly to follow a frightened maid",
+)
+_S_PHANTOM_EV = (
+    "sounding a long wail at a kneeling man",
+    "moving off with nobody at the controls",
+    "stopping dead in front of a lone traveller",
+    "bearing down on a man who has fallen",
+    "shuddering as pale faces press against its panes",
+    "appearing out of empty air before a terrified woman",
+)
+_S_PHANTOM_ACT = (
+    "carrying a row of pale motionless passengers",
+    "flickering in and out of sight",
+    "leaking dark water from every seam",
+    "trailing a long ribbon of black smoke",
+    "creaking as something moves about inside",
+    "showing one pale face behind the glass",
+    "keeping pace with a lone traveller",
+)
+_S_PHANTOM_IDLE = (
+    "waiting with every seat empty",
+    "standing empty and silent",
+    "looming silent over a lone traveller",
+)
+_S_PHANTOM_DORMANT = (
+    "rusting quietly where it stopped",
+    "sitting lifeless under a crust of grime",
+)
+_S_HEARSE_EV = (
+    "sliding an empty coffin out toward a terrified man",
+    "spilling a splintered coffin from its open back",
+    "drawing up beside a man lying in the road",
+)
+_S_HEARSE_ACT = (
+    "crawling along behind a lone walker",
+    "carrying a coffin that shakes from inside",
+)
+_S_TRAIN_EV = (
+    "thundering past as a terrified man throws himself clear",
+    "screeching to a halt beside a lone traveller",
+    "ploughing over the tracks toward a trapped motorist",
+)
+_S_TRAIN_ACT = (
+    "pouring black smoke over its own carriages",
+    "slowing to a crawl as pale passengers beckon",
+)
+_S_FERRY_EV = (
+    "drifting toward the bank with nobody at the wheel",
+    "grinding up onto the stones beside a fleeing man",
+    "lowering its gangplank to a frightened woman",
+)
+_S_FERRY_ACT = (
+    "tolling its bell far out on the water",
+    "listing as drowned passengers climb its rail",
+)
+_S_FLIER_EV = (
+    "swirling around a screaming man shielding his face",
+    "diving in a black cloud at a fleeing woman",
+    "smothering a flailing man from head to foot",
+    "bursting out of an empty coat in front of a horrified man",
+    "erupting from a burst suitcase around its owner",
+    "tangling in the hair of a shrieking woman",
+    "engulfing a fleeing man mid-stride",
+)
+_S_FLIER_EV_GORE = (
+    "settling thickly over a torn body",
+    "lifting off a fallen body picked down to the bone",
+)
+_S_FLIER_EV_LIFE = (
+    "streaming out of a hollow tree at a lone hiker",
+)
+_S_FLIER_EV_ROOM = (
+    "pouring down a cold chimney into the room",
+)
+_S_FLIER_ACT = (
+    "circling a lone traveller in a tightening ring",
+    "settling one by one around a frozen man",
+    "spiralling slowly around a weeping woman",
+    "covering a still human shape from head to foot",
+    "trailing a limping man in a ragged cloud",
+    "battering against a man's raised lantern",
+    "gathering in silence behind a lone figure",
+    "parting to let a terrified woman stumble through",
+    "folding itself into the shape of a tall man",
+)
+_S_FLIER_IDLE = (
+    "clinging motionless all over a sleeping man",
+    "hanging in a silent cloud around a kneeling woman",
+    "resting in thick rows along a dead man's arms",
+)
+_S_LEECH_EV = (
+    "covering the bare legs of a man in the water",
+    "hauling itself up over a drowning man",
+)
+_S_LEECH_ACT = (
+    "dripping one by one onto a sleeping man",
 )
 _BUCKETS = (
     (_S_DEAD_EV, "event", "n", _A, _A, ""),
@@ -2314,6 +2967,63 @@ _BUCKETS = (
     (_OWN_INSTITUTION_1, "activity", "n", _A, _A, ""),
     (_OWN_ATTRACTION_0, "activity", "n", _A, _A, ""),
     (_OWN_ATTRACTION_1, "event", "n", _A, _A, ""),
+    (_S_HORSEMAN_EV, "event", "n", _A, _A, ""),
+    (_S_HORSEMAN_EV_GORE, "event", "c", _A, _A, ""),
+    (_S_HORSEMAN_ACT, "activity", "n", _A, _A, ""),
+    (_S_HORSEMAN_IDLE, "idle", "n", _A, _A, ""),
+    (_S_HORSEMAN_GRAVE, "event", "n", _GRAVE, _A, ""),
+    (_S_BRIDE_ACT, "activity", "n", _A, _A, ""),
+    (_S_BRIDE_EV, "event", "n", _A, _A, ""),
+    (_S_FUNGUS_EV, "event", "n", _A, _A, ""),
+    (_S_FUNGUS_ACT, "activity", "n", _A, _A, ""),
+    (_S_FUNGUS_IDLE, "idle", "n", _A, _A, ""),
+    (_S_INFERNAL_EV, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_INFERNAL_ACT, "activity", "n", _A, _A, ""),
+    (_S_INFERNAL_IDLE, "idle", "n", frozenset({"room", "structure"}), _A, ""),
+    (_S_IMP_ACT, "activity", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_GARGOYLE_EV, "event", "n", _A, _A, ""),
+    (_S_GARGOYLE_ACT, "activity", "n", _A, _A, ""),
+    (_S_GARGOYLE_SKY, "event", "n", _SKY, frozenset({"flies"}), ""),
+    (_S_GARGOYLE_DORMANT, "idle", "n", _A, _A, "d"),
+    (_S_DOUBLE_EV, "event", "n", _A, _A, ""),
+    (_S_DOUBLE_ACT, "activity", "n", _A, _A, ""),
+    (_S_DOUBLE_IDLE, "idle", "n", _A, _A, ""),
+    (_S_DOUBLE_MIRROR, "event", "n", frozenset({"room", "structure"}), _A, ""),
+    (_S_VINE_EV, "event", "n", _A, _A, ""),
+    (_S_VINE_EV_GROUND, "event", "n", _GROUND, _A, ""),
+    (_S_VINE_EV_GORE, "event", "c", _A, _A, ""),
+    (_S_VINE_ACT, "activity", "n", _A, _A, ""),
+    (_S_VINE_IDLE, "idle", "n", _A, _A, ""),
+    (_S_PUPPET_EV, "event", "n", _A, _A, ""),
+    (_S_PUPPET_ACT, "activity", "n", _A, _A, ""),
+    (_S_PHONE_EV, "event", "n", frozenset({"structure", "air"}), _A, ""),
+    (_S_PHONE_EV_ANY, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_PHONE_ACT, "activity", "n", _A, _A, ""),
+    (_S_DAGGER_EV, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_DAGGER_ACT, "activity", "n", _A, _A, ""),
+    (_S_DAGGER_GORE, "event", "c", frozenset({"air", "floor"}), _A, ""),
+    (_S_TV_EV, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_TV_ACT, "activity", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_DRESS_EV, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_DRESS_ACT, "activity", "n", _A, _A, ""),
+    (_S_PHANTOM_EV, "event", "n", _A, _A, ""),
+    (_S_PHANTOM_ACT, "activity", "n", _A, _A, ""),
+    (_S_PHANTOM_IDLE, "idle", "n", _A, _A, ""),
+    (_S_PHANTOM_DORMANT, "idle", "n", _A, _A, "d"),
+    (_S_HEARSE_EV, "event", "n", frozenset({"ground"}), _A, ""),
+    (_S_HEARSE_ACT, "activity", "n", _A, _A, ""),
+    (_S_TRAIN_EV, "event", "n", frozenset({"ground"}), _A, ""),
+    (_S_TRAIN_ACT, "activity", "n", _A, _A, ""),
+    (_S_FERRY_EV, "event", "n", _SHORE, _A, ""),
+    (_S_FERRY_ACT, "activity", "n", _SHORE, _A, ""),
+    (_S_FLIER_EV, "event", "n", _A, _A, ""),
+    (_S_FLIER_EV_GORE, "event", "c", _A, _A, ""),
+    (_S_FLIER_EV_LIFE, "event", "n", _GROUND | _LIFE, _A, ""),
+    (_S_FLIER_EV_ROOM, "event", "n", frozenset({"room", "structure"}), _A, ""),
+    (_S_FLIER_ACT, "activity", "n", _A, _A, ""),
+    (_S_FLIER_IDLE, "idle", "n", _A, _A, ""),
+    (_S_LEECH_EV, "event", "n", _SHORE, _A, ""),
+    (_S_LEECH_ACT, "activity", "n", _A, _A, ""),
 )
 
 _S_DEAD_CORE = (
@@ -2428,6 +3138,138 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "dwelling": _S_PLACE_CORE + _OWN_DWELLING_0 + _OWN_DWELLING_1 + _OWN_DWELLING_2,
     "sacred ruin": _S_PLACE_CORE + _OWN_SACRED_RUIN_0 + _OWN_SACRED_RUIN_1 + _OWN_SACRED_RUIN_2 + _OWN_SACRED_RUIN_3,
     "landmark": _S_PLACE_CORE + _OWN_LANDMARK_0 + _OWN_LANDMARK_1 + _OWN_LANDMARK_2,
+    "headless horseman": (
+        _S_HORSEMAN_EV
+        + _S_HORSEMAN_EV_GORE
+        + _S_HORSEMAN_ACT
+        + _S_HORSEMAN_IDLE
+        + _S_HORSEMAN_GRAVE
+    ),
+    "drowned bride": (
+        _S_DEAD_CORE
+        + _S_DROWNED_DEEP
+        + _OWN_DROWNED_DEAD_0
+        + _OWN_DROWNED_DEAD_1
+        + _OWN_DROWNED_DEAD_2
+        + _OWN_DROWNED_DEAD_3
+        + _S_BRIDE_ACT
+        + _S_BRIDE_EV
+    ),
+    "fungus-ridden corpse": (
+        _S_DEAD_CORE
+        + _OWN_ROTTING_DEAD_2
+        + _OWN_ROTTING_DEAD_3
+        + _S_FUNGUS_EV
+        + _S_FUNGUS_ACT
+        + _S_FUNGUS_IDLE
+    ),
+    "horned demon": (
+        _S_CRYPTID_CORE
+        + _S_INFERNAL_EV
+        + _S_INFERNAL_ACT
+        + _S_INFERNAL_IDLE
+    ),
+    "cackling imp": (
+        _S_CRYPTID_CORE
+        + _S_INFERNAL_EV
+        + _S_INFERNAL_ACT
+        + _S_IMP_ACT
+    ),
+    "gargoyle": (
+        _S_CRYPTID_CORE
+        + _S_GARGOYLE_EV
+        + _S_GARGOYLE_ACT
+        + _S_GARGOYLE_SKY
+        + _S_GARGOYLE_DORMANT
+    ),
+    "doppelganger": (
+        _S_MORTAL_IDLE
+        + _S_MORTAL_WALLS
+        + _S_CRYPTID_IDLE
+        + _S_DOUBLE_EV
+        + _S_DOUBLE_ACT
+        + _S_DOUBLE_IDLE
+        + _S_DOUBLE_MIRROR
+    ),
+    "man-eating vine": (
+        _S_ELDRITCH_SLEEP
+        + _S_VINE_EV
+        + _S_VINE_EV_GROUND
+        + _S_VINE_EV_GORE
+        + _S_VINE_ACT
+        + _S_VINE_IDLE
+    ),
+    "hanging marionette": (
+        _S_OBJECT_CORE
+        + _S_KEEPSAKE_DORMANT
+        + _S_KEEPSAKE_WITNESS
+        + _S_FACE_ACT
+        + _S_PUPPET_EV
+        + _S_PUPPET_ACT
+    ),
+    "rotary telephone": (
+        _S_OBJECT_CORE
+        + _S_KEEPSAKE_DORMANT
+        + _S_KEEPSAKE_WITNESS
+        + _S_PHONE_EV
+        + _S_PHONE_EV_ANY
+        + _S_PHONE_ACT
+    ),
+    "ceremonial dagger": (
+        _S_OBJECT_CORE
+        + _S_KEEPSAKE_DORMANT
+        + _S_KEEPSAKE_WITNESS
+        + _S_DAGGER_EV
+        + _S_DAGGER_ACT
+        + _S_DAGGER_GORE
+    ),
+    "television set": (
+        _S_OBJECT_CORE
+        + _S_TV_EV
+        + _S_TV_ACT
+    ),
+    "antique wedding dress": (
+        _S_OBJECT_CORE
+        + _S_DRESS_EV
+        + _S_DRESS_ACT
+    ),
+    "antique hearse": (
+        _S_PHANTOM_EV
+        + _S_PHANTOM_ACT
+        + _S_PHANTOM_IDLE
+        + _S_PHANTOM_DORMANT
+        + _S_HEARSE_EV
+        + _S_HEARSE_ACT
+    ),
+    "ghost train": (
+        _S_PHANTOM_EV
+        + _S_PHANTOM_ACT
+        + _S_PHANTOM_IDLE
+        + _S_PHANTOM_DORMANT
+        + _S_TRAIN_EV
+        + _S_TRAIN_ACT
+    ),
+    "derelict ferry": (
+        _S_PHANTOM_EV
+        + _S_PHANTOM_ACT
+        + _S_PHANTOM_IDLE
+        + _S_PHANTOM_DORMANT
+        + _S_FERRY_EV
+        + _S_FERRY_ACT
+    ),
+    "flying vermin": (
+        _S_FLIER_EV
+        + _S_FLIER_EV_GORE
+        + _S_FLIER_EV_LIFE
+        + _S_FLIER_EV_ROOM
+        + _S_FLIER_ACT
+        + _S_FLIER_IDLE
+    ),
+    "writhing mass of leeches": (
+        _S_SWARM_CORE
+        + _S_LEECH_EV
+        + _S_LEECH_ACT
+    ),
 }
 
 #: Stillness is worth more here than in the other genres.
@@ -2442,7 +3284,7 @@ RELATION_POOL: tuple[str, ...] = (
     "stalking", "hunting", "fleeing from", "watching", "creeping toward", "looming over",
     "hiding from", "confronting", "following", "attacking", "protecting", "reaching for",
     "standing behind", "cornering", "dragging", "feeding on", "luring", "worshipping",
-    "carrying off",
+    "carrying off", "mimicking", "summoning", "warding off",
 )
 RELATION_POSITION_POOL: tuple[str, ...] = (
     "from behind", "from above", "from below", "in the background", "in the foreground",
@@ -2489,7 +3331,7 @@ LABELS: dict[str, dict[str, str]] = {
     "emitters": _labels(living="Unnatural light", spirit="Cold light", mortal="Light carried",
                         haunted_place="Lights"),
     "armament": _labels(living="Claws and weapons", mortal="Weapons and implements"),
-    "sensors": _labels(living="Eyes", spirit="Eyes", mortal="Eyes", cursed_object="Eyes"),
+    "sensors": _labels(living="Senses", spirit="Eyes", mortal="Eyes", cursed_object="Eyes"),
     "aperture": _labels(living="Mouth", spirit="Mouth", mortal="Face or mask",
                         cursed_object="Opening", haunted_place="Doorway"),
     "extras": _labels(living="Remnants", spirit="Keepsake", mortal="Carried gear",
@@ -2531,6 +3373,15 @@ _STG_TUNNEL = _STG_SOME + (
     "at the far end of the tunnel", "beside a heap of fallen rubble", "in a niche in the wall",
     "at the foot of a crumbling stair",
 )
+_STG_HALL = (
+    "beside a closed door", "at the far end of the corridor", "halfway down the corridor", "in an open doorway along the corridor",
+)
+_STG_PLATFORM = (
+    "at the far end of the platform", "beside a tiled pillar", "down on the tracks", "at the foot of a dead escalator",
+)
+_STG_CARRIAGE = (
+    "at the far end of the carriage", "halfway down the aisle", "in the last row of seats", "just inside the doorway",
+)
 _STG_OTHER = _STG_SOME + ("against the far wall", "in a far corner of the room", "at the far end of the space")
 STAGING_POOLS: dict[str, tuple[str, ...]] = {
     "wilds": _STG_WILDS,
@@ -2553,6 +3404,11 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
         "beside a toppled game stall",
     ),
     "interior": _STG_ROOM,
+    "hospital corridor after closing": _STG_HALL,
+    "peeling hotel hallway": _STG_HALL,
+    "abandoned school corridor": _STG_HALL,
+    "derelict subway platform": _STG_PLATFORM,
+    "abandoned train carriage": _STG_CARRIAGE,
     "underground": _STG_TUNNEL,
     "otherworld": _STG_OTHER,
 }
@@ -2676,6 +3532,9 @@ RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "luring": (frozenset({"agent"}), frozenset({"sapient"})),
     "worshipping": (frozenset({"sapient"}), frozenset({"massive"})),
     "carrying off": (frozenset({"mobile", "agent"}), frozenset({"mobile"})),
+    "mimicking": (frozenset({"agent"}), frozenset({"sapient"})),
+    "summoning": (frozenset({"sapient"}), frozenset({"agent"})),
+    "warding off": (frozenset({"sapient"}), frozenset({"agent"})),
 }
 
 CONSTRAINTS: tuple[ConstraintRule, ...] = (
@@ -2744,6 +3603,11 @@ PLACE_AFFORDANCES: dict[str, frozenset[str]] = {
     "highway jammed with abandoned cars": frozenset({"ground", "floor", "sky", "road", "vast", "wreck"}),
     "barricaded farmyard": frozenset({"ground", "floor", "sky", "life", "structure"}),
     "concrete fallout shelter": frozenset({"floor", "structure", "dark", "room"}),
+    # Round XXXII. A playground is a small green, a belfry a small room high up.
+    "overgrown playground": frozenset({"ground", "floor", "sky", "life"}),
+    "derelict subway platform": frozenset({"floor", "structure", "dark", "room", "tracks"}),
+    "abandoned train carriage": frozenset({"floor", "structure", "dark", "room", "carriage"}),
+    "flooded hall of endless doors": frozenset({"floor", "structure", "dark", "vast", "room", "shoreline"}),
 }
 _AIR_EXCLUDED = frozenset({"submerged"})
 _WATER_SOURCES = frozenset({"shoreline", "submerged"})
@@ -2786,6 +3650,13 @@ _FORM_KEY_STANCES: dict[str, frozenset[str]] = {
     "swarm of cockroaches": _CRAWL, "swarm of spiders": _CRAWL, "swarm of rats": _CRAWL,
     "swarm of centipedes": _CRAWL, "swarm of beetles": _CRAWL, "writhing mass of snakes": _WALK,
     "afflicted": _WALK,
+    "headless horseman": _WALK, "drowned bride": frozenset({"walks", "swims", "rests"}),
+    "fungus-ridden corpse": _WALK | _STILL, "horned demon": _WALK, "cackling imp": _CRAWL,
+    "gargoyle": frozenset({"walks", "flies", "climbs", "rests"}), "doppelganger": _WALK,
+    "man-eating vine": _CRAWL | _STILL, "writhing mass of leeches": _CRAWL,
+    "murder of crows": frozenset({"flies", "hovers", "walks"}),
+    "swarm of moths": frozenset({"flies", "hovers", "walks"}),
+    "swarm of wasps": frozenset({"flies", "hovers", "walks"}),
 }
 
 
@@ -2870,6 +3741,16 @@ _SUBKIND_NEEDS: dict[str, frozenset[str]] = {
     "haunted family picture": frozenset({"domestic"}),
     "derelict motel": frozenset({"ground", "road"}),
     **{value: frozenset({"ground"}) for value in SUBKIND_GROUPS["institution"]},
+    # Round XXXII
+    "drowned bride": frozenset({"water"}),
+    "fungus-ridden corpse": frozenset({"air"}),
+    "headless horseman": frozenset({"ground", "air"}),
+    **{value: frozenset({"air"}) for value in SUBKIND_GROUPS["infernal"]},
+    "gargoyle": frozenset({"structure", "air"}), "doppelganger": frozenset({"air"}),
+    "man-eating vine": _LIFE,
+    "rotary telephone": frozenset({"air"}), "hanging marionette": frozenset({"air"}),
+    "antique hearse": _GROUND, "ghost train": frozenset({"ground", "vast"}),
+    "derelict ferry": frozenset({"shoreline", "vast"}),
 }
 
 VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
@@ -2925,6 +3806,9 @@ DEFAULT_NEEDS: dict[str, dict[str, frozenset[str]]] = {
         "highway jammed with abandoned cars": _FLOOR, "military roadblock on an empty highway": _WALLS,
         "barricaded farmyard": _WALLS, "looted supermarket aisle": _WALLS,
         "concrete fallout shelter": _WALLS,
+        "deserted forest campsite": _GROUND, "overgrown playground": _GROUND,
+        "abandoned school corridor": _WALLS, "derelict subway platform": _WALLS, "mildewed old library": _WALLS,
+        "derelict nursery": _WALLS, "abandoned train carriage": _WALLS, "church belfry": _WALLS,
     },
 }
 
@@ -2995,6 +3879,15 @@ _NEAR_PROPS = (
     "potting bench under a broken pane",
     "scatter of old bones in the silt",
     "dining table laid for a single guest",
+    "overturned camping stove",
+    "ring of blackened stones around cold ashes",
+    "hiking backpack spilled open on the ground",
+    "overturned classroom desk",
+    "stack of mildewed textbooks",
+    "cracked globe on a brass stand",
+    "paint-chipped rocking horse",
+    "heap of threadbare teddy bears",
+    "dining trolley on its side",
 )
 VALUE_TRAITS.setdefault(CONTEXT_FIELD, {})
 for _value in _NEAR_PROPS:
@@ -3263,6 +4156,11 @@ BODY_FEATURES: dict[str, frozenset[str]] = {
     "hollow-eyed stag": frozenset({"jaws", "antlers"}),
     "crawler": frozenset({"hands", "jaws"}),
     "effigy": frozenset({"hands"}),
+    "headless horseman": frozenset({"hands"}),
+    "infernal": frozenset({"hands", "jaws"}),
+    "gargoyle": frozenset({"jaws", "wings"}),
+    "doppelganger": frozenset({"hands", "jaws"}),
+    "man-eating vine": frozenset(),
     "eldritch horror": frozenset({"jaws", "tentacles"}),
     "mortal": frozenset({"hands", "jaws"}),
     "cursed object": frozenset(),
@@ -3342,6 +4240,7 @@ ARCHETYPES: dict[str, Archetype] = {
         head_phrase=_SELF_NAMING_HEAD,
         omits=frozenset({"armament", "sensors"}),
         detail_cap=9,
+        templates={"material": "{a_value}"},
         detail_priority=("form", "subkind", "material", "primary_color", "emitters", "aperture"),
         detail_rotation_slots=1,
         detail_rotation={"appendages": 1.0, "surface_detail": 0.8, "extras": 0.6, "markings": 0.5,
@@ -3349,8 +4248,10 @@ ARCHETYPES: dict[str, Archetype] = {
         sentences=(
             Sentence(text="{subject} {copula} {situation}."),
             Sentence(text="{subject}."),
-            Sentence(text="{pronoun} takes {form}[, made of {material}]."),
-            Sentence(text="{pronoun} {pronoun_copula} made of {material}."),
+            # Every spirit material is a garment: "made of soot-stained wedding dress" was
+            # neither English nor a picture (Round XXXII).
+            Sentence(text="{pronoun} appears as {form}[, draped in {material}]."),
+            Sentence(text="{pronoun} {pronoun_copula} draped in {material}."),
             Sentence(text="{pronoun} {pronoun_copula} {primary_color}."),
             Sentence(text="{pronoun} shows {surface_detail}."),
             Sentence(text="{pronoun} features {appendages}."),
@@ -3520,12 +4421,24 @@ ARCHETYPES: dict[str, Archetype] = {
     ),
 }
 
+#: The dead in clothes: "clad in a torn hospital gown". The mummy and the bog body are
+#: clad in a substance, which takes no article.
+ARCHETYPES["garbed dead"] = replace(ARCHETYPES["dead"], templates={"material": "{a_value}"})
+#: A hearse, a train, a ferry: a haunted place with bodywork for walls.
+ARCHETYPES["vehicle"] = replace(ARCHETYPES["place"], sentences=tuple(
+    Sentence(text="{possessive} bodywork is {primary_color}.") if "walls are" in s.text else s
+    for s in ARCHETYPES["place"].sentences
+))
+
 ARCHETYPE_OF_KIND: dict[str, str] = {
     "undead": "dead", "spirit": "spirit", "cryptid": "creature", "eldritch horror": "creature",
     "mortal": "figure", "cursed object": "object", "haunted place": "place", "swarm": "creature",
 }
 ARCHETYPE_OF_SUBKIND: dict[str, str] = {
     **{v: "furnishing" for v in SUBKIND_GROUPS["furnishing"]},
+    **{v: "garbed dead" for v in SUBKIND_POOLS["undead"] if v not in ("mummy", "bog body")},
+    **{v: "vehicle" for v in SUBKIND_GROUPS["phantom vehicle"]},
+    "doppelganger": "figure",
 }
 
 
@@ -3542,6 +4455,8 @@ _SPOKEN_ENVIRONMENT: dict[str, str] = {
     "void of drifting furniture": "endless black void with old furniture drifting in it",
     # Said plainly it drew a snowy lake surface with the thing breaking through (#1302).
     "frozen lake bed": "flooded lake bed beneath a sheet of ice",
+    "upside-down manor hall": "manor hall turned upside down with its furniture hanging from the ceiling",
+    "endless staircase over a black void": "endless stone staircase winding over a black void",
 }
 
 _SPOKEN_SUBKIND: dict[str, str] = {
@@ -3557,6 +4472,14 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     # "puzzle" drew a jigsaw (#899); a hound read as a pet dog (#907).
     "puzzle box": "box of sliding brass panels",
     "hellish black hound": "black hellhound",
+    # A "murder" is a killing and a "set" a stage; a double needs its menace.
+    "murder of crows": "great flock of crows",
+    "television set": "cathode-ray television",
+    "doppelganger": "uncanny doppelganger",
+    "gargoyle": "living stone gargoyle",
+    "headless horseman": "headless horseman",
+    "hanging marionette": "string marionette puppet",
+    "antique wedding dress": "empty wedding dress",
 }
 
 SPOKEN: dict[str, dict[str, str]] = {
@@ -3798,6 +4721,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("blade-work", "blunt-held"),
     ("head-covering", "head-covering"),
     ("both-hands-act", "held-item"),
+    ("both-hands-act", "hand-occupying"),
     ("timber-built", "masonry-material"),
     ("timber-built", "metal-material"),
     ("stone-built", "timber-material"),
@@ -3809,6 +4733,7 @@ TRAIT_REASONS.update({
     "aqueous|combustion": "nothing is freshly scorched under water",
     "inherently-small|big-scale": "a small likeness is never large",
     "inherently-large|small-scale": "a life-sized likeness is never small",
+    "both-hands-act|hand-occupying": "both hands are busy, so neither holds a light",
     "blade-work|blunt-held": "cutting is done with a blade, not a cane or a crowbar",
     "head-covering|head-covering": "one hood, hat, mask or lamp on one head",
     "both-hands-act|held-item": "both hands are busy with the act",
@@ -3989,6 +4914,10 @@ VALUE_NEEDS["staging"] = {
     "beneath a stalled ride": frozenset({"fairground"}),
     "beside a toppled game stall": frozenset({"fairground"}),
     **_needing(_STG_ROOM, {"room", "structure"}),
+    "at the foot of the stairs": frozenset({"room", "structure", "stairs"}),
+    **_needing(_STG_HALL, {"structure", "hall"}),
+    **_needing(_STG_PLATFORM, {"structure", "tracks"}),
+    **_needing(_STG_CARRIAGE[:-1], {"structure", "carriage"}),
     **_needing(_STG_TUNNEL[len(_STG_SOME):], {"structure", "dark"}),
     "at the far end of the space": frozenset({"vast"}),
 }
@@ -4072,6 +5001,94 @@ for _field, _owners in VALUE_VARIANTS.items():
         _inherited = tuple(sorted(set(VALUE_TRAITS.get(_field, {}).get(_value, ())) - _COLOUR_TRAITS))
         if _inherited:
             _add_traits("variant", {v: _inherited for v in _variants})
+
+
+# ---------------------------------------------------------------------------
+# Round XXXII -- acts that name a feature of the place
+# ---------------------------------------------------------------------------
+#
+# ``structure`` only says something is built here, so a vampire moved "down a hallway"
+# at a military roadblock and a ghost watched "from a doorway" on a moor. Each feature
+# an act can name is a token of its own, granted to the places that have one.
+_FEATURES: dict[str, frozenset[str]] = {
+    "hall": frozenset({
+        "hospital corridor after closing", "peeling hotel hallway", "endless crimson hallway", "dusty manor ballroom",
+        "abandoned school corridor", "flooded hall of endless doors", "upside-down manor hall",
+    }),
+    "stairs": frozenset({
+        "dusty manor ballroom", "peeling hotel hallway", "flooded cellar", "basement boiler room", "lighthouse lamp room",
+        "abandoned theatre stage", "crypt beneath a chapel", "abandoned school corridor", "derelict subway platform",
+        "mildewed old library", "church belfry", "endless staircase over a black void", "upside-down manor hall",
+    }),
+    "tomb": frozenset({
+        *_ENV_GRAVES, "catacomb ossuary", "crypt beneath a chapel", "abandoned chapel",
+    }),
+    "door": frozenset({
+        *_ENV_INTERIOR, *_ENV_OTHERWORLD, *_ENV_TOWN, "drowned village shoreline", "barricaded farmyard",
+        "crypt beneath a chapel", "concrete fallout shelter",
+    }) - {"flesh-walled chamber", "void of drifting furniture", "military roadblock on an empty highway",
+          "highway jammed with abandoned cars", "endless staircase over a black void"},
+    "window": frozenset({
+        *_ENV_INTERIOR, *_ENV_TOWN, "drowned village shoreline", "barricaded farmyard", "upside-down manor hall",
+    }) - {"flooded cellar", "basement boiler room", "hospital morgue", "derelict subway platform",
+          "military roadblock on an empty highway", "highway jammed with abandoned cars"},
+    "ceiling": frozenset({*_ENV_INTERIOR, *_ENV_UNDERGROUND, *_ENV_OTHERWORLD}) - {
+        "void of drifting furniture", "endless staircase over a black void",
+    },
+}
+for _token, _places in _FEATURES.items():
+    for _place in _places:
+        _band = next(b for b, places in ENVIRONMENT_BANDS.items() if _place in places)
+        PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band]) | {_token}
+for _place in ("mildewed old library", "derelict nursery", "upside-down manor hall"):
+    _band = next(b for b, places in ENVIRONMENT_BANDS.items() if _place in places)
+    PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band]) | {"domestic"}
+for _token, _acts in {
+    "hall": ("moving soundlessly down a hallway", "drifting slowly down a hallway",
+             "standing motionless at the end of the hall"),
+    "stairs": ("watching from the top of a staircase", "waiting motionless at the top of the stairs",
+               "pouring down the stairs toward a trapped survivor"),
+    "tomb": ("slumped against a crypt wall", "lying in an open coffin", "rising slowly from an open coffin"),
+    "door": ("scratching slowly at a door", "standing perfectly still in a doorway", "watching from a doorway",
+             "kicking in a door", "standing silently in a doorway", "carving a sigil into a door",
+             "nailing a crucifix above a door", "barricading a door", "listening at a closed door",
+             "streaming out from under a door", "watched from a doorway by a wide-eyed old woman clutching a rosary",
+             "slamming every door in the room"),
+    "window": ("clawing at a boarded-up window", "pressing its face against a window",
+               "peering through a gap in the boards"),
+    "ceiling": ("crawling along the ceiling", "leaping down from the ceiling onto a startled intruder",
+                "crawling up the walls and across the ceiling"),
+    "room": ("hurling a chair across a room", "shattering every mirror around a screaming woman",
+             "sitting perfectly still in a rocking chair", "bursting through a curtain",
+             "searching a dark room by flashlight", "hiding behind an overturned table"),
+    "sky": ("unfolding from a crouch on a rooftop",),
+    "road": ("standing perfectly still beside a parked car",),
+}.items():
+    for _act in _acts:
+        VALUE_NEEDS[SITUATION_FIELD][_act] = (
+            VALUE_NEEDS[SITUATION_FIELD].get(_act, frozenset()) | _WALLS | {_token}
+            if _token != "road" else frozenset({"road"})
+        )
+VALUE_NEEDS["staging"]["in a shop doorway"] = frozenset({"road", "structure", "door"})  # not at a roadblock
+# Leeches live in water and come out of it.
+_SUBKIND_NEEDS["writhing mass of leeches"] = frozenset({"shoreline", "air"})
+_SUBKIND_NEEDS.update({v: frozenset({"air"}) for v in SUBKIND_GROUPS["flying vermin"]})
+_add_traits("subkind", {v: ("vermin-body",) for v in SUBKIND_GROUPS["flying vermin"]})
+# The horseman's own hands hold the reins and whatever the act names.
+_add_traits(SITUATION_FIELD, {v: ("both-hands-act",) for v in (
+    "holding a grinning carved pumpkin under one arm", "hurling a flaming carved pumpkin at a fleeing man",
+    "lifting a severed head by the hair", "seizing a fleeing man by the collar",
+    "pointing one gloved finger at a cowering villager",
+)})
+_add_traits("emitters", {"burning eye of its horse": ("combustion",)})
+_add_traits(SITUATION_FIELD, {v: ("placed-act",) for v in (
+    "hanging in the air with its point toward a terrified man", "dragging the arm of the man who grips it",
+    "standing upright in a tabletop as a priest recoils from it", "dancing on its strings with nobody holding them",
+    "dancing alone with its sleeves held out",
+)})
+_add_traits("extras", {"cracked hand mirror": ("held-item",)})
+# A form that says it is little is never "large".
+_add_traits("form", {v: ("inherently-small",) for v in FORM_POOLS["cackling imp"]})
 
 
 HORROR_PACK = GenrePack(

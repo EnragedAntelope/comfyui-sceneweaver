@@ -94,7 +94,8 @@ def flags(pack, doc, text):
         out.append("person-in-void")
     if kind == "alien creature" and open_only and grp not in ("diffuse being", "void dweller"):
         out.append("creature-in-void")
-    if kind == "robot or mech" and open_only and grp != "small drone":
+    # Round XXXII: "void frame" is the group built for open space.
+    if kind == "robot or mech" and open_only and grp not in ("small drone", "void frame"):
         out.append("mech-in-void")
     if (kind == "surface vehicle" and not (aff & {"ground", "floor", "shoreline", "submerged"})
             and not (stances and stances & {"hovers", "flies"})):

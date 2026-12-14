@@ -123,10 +123,11 @@ COUNT_WEIGHTS: dict[str, float] = {
 #: Which subjects a scene is most often about. Measured, not guessed: stations
 #: and artifacts were 32% of a 225-image batch and produced most of its dull
 #: frames, while creatures -- the strongest output the pack has -- were 7%.
+#: Worlds are offered in deep space alone, so their weight is spent there only.
 KIND_WEIGHTS: dict[str, float] = {
-    "alien creature": 1.25, "starship": 1.5, "spacefarer": 1.3,
-    "robot or mech": 1.2, "surface vehicle": 1.1, "wreck": 1.0,
-    "celestial body": 1.0, "space station": 0.7, "alien artifact": 0.6,
+    "alien creature": 1.1, "starship": 1.5, "spacefarer": 1.3,
+    "robot or mech": 1.1, "surface vehicle": 1.1, "wreck": 1.0,
+    "celestial body": 2.0, "space station": 0.7, "alien artifact": 0.6,
 }
 
 # ---------------------------------------------------------------------------
@@ -595,6 +596,13 @@ _ENVIRONMENT_SURFACE = (
     "crust field of lithophyte mats",
     "frontier spaceport landing pad",
     "temperate belt of a tidally locked world",
+    "megacity thoroughfare",
+    "megacity tower rooftop",
+    "crowded alien bazaar",
+    "prison colony yard",
+    "giant frond thicket",
+    "ruined alien temple complex",
+    "starship breaking yard",
 )
 
 _ENVIRONMENT_INTERIOR = (
@@ -627,6 +635,7 @@ _ENVIRONMENT_INTERIOR = (
     "genetics laboratory",
     "living bioship corridor",
     "terraced arboretum dome",
+    "dockside spacer cantina",
 )
 
 ENVIRONMENT_POOL: tuple[str, ...] = (
@@ -652,6 +661,39 @@ ENVIRONMENT_BANDS: dict[str, tuple[str, ...]] = {
 #: is given no form, material or components of its own, and the same affordance
 #: machinery excludes it from a place that cannot hold it.
 CONTEXT_POOLS: dict[str, tuple[str, ...]] = {
+    # Round XXXII
+    "megacity thoroughfare": (
+        "wall of holographic sign panels", "stream of hovering delivery drones", "row of steaming food stalls",
+        "elevated transit rail", "tangle of overhead conduits",
+    ),
+    "megacity tower rooftop": (
+        "skyline of tapering alien towers", "cluster of antenna masts", "row of squat vent stacks",
+        "stream of flying traffic between the towers", "railed rooftop landing pad",
+    ),
+    "crowded alien bazaar": (
+        "row of awning-covered stalls", "heap of spiny alien fruit", "rack of caged alien songbirds",
+        "stall of salvaged machine parts", "table of stoppered glass vials",
+    ),
+    "prison colony yard": (
+        "perimeter wall topped with laser emitters", "watchtower with a sweeping searchlight",
+        "row of sealed cell blocks", "line of hovering sentry drones", "heavy armoured gate",
+    ),
+    "giant frond thicket": (
+        "curtain of hanging fronds", "fallen giant stalk furred with lichen", "cluster of pitcher-shaped blooms",
+        "tangle of arching roots", "slope of broad ribbed leaves",
+    ),
+    "ruined alien temple complex": (
+        "toppled colossal idol", "flight of cracked stone steps", "row of leaning carved pillars",
+        "half-collapsed stone archway", "vine-swallowed altar stone",
+    ),
+    "starship breaking yard": (
+        "row of stripped starship hulls", "heap of cut hull plate", "towering cutting frame",
+        "stack of salvaged engine bells", "line of stripped hull frames",
+    ),
+    "dockside spacer cantina": (
+        "long curved bar counter", "row of padded booths", "wall of strange bottles",
+        "round gaming table strewn with chips", "small stage of alien instruments",
+    ),
     "subsurface ice cavern": (
         "column of blue ice pillars", "frozen cascade of methane ice",
         "scatter of survey beacons across the cavern wall",
@@ -822,6 +864,12 @@ KIND_POOLS: dict[str, tuple[str, ...]] = {
     # ship: it holds the same kinds as an interior, not the whole surface band.
     "domed colony concourse": ("spacefarer", "alien creature", "robot or mech",
                             "alien artifact", "surface vehicle", "wreck"),
+    "megacity thoroughfare": ("spacefarer", "alien creature", "robot or mech",
+                              "alien artifact", "surface vehicle", "wreck"),
+    "megacity tower rooftop": ("spacefarer", "alien creature", "robot or mech", "alien artifact"),
+    "crowded alien bazaar": ("spacefarer", "alien creature", "robot or mech", "alien artifact"),
+    "prison colony yard": ("spacefarer", "alien creature", "robot or mech", "surface vehicle"),
+    "dockside spacer cantina": ("spacefarer", "alien creature", "robot or mech", "alien artifact"),
     # A tight interior holds people, creatures, machines and artifacts. A
     # vehicle or a wreck appears only where the place is built to hold one.
     "interior": ("spacefarer", "alien creature", "robot or mech", "alien artifact"),
@@ -887,6 +935,7 @@ SUBKIND_POOLS: dict[str, tuple[str, ...]] = {
         "prison station", "void monastery", "terraforming tower",
         "arcology tower", "drydock cradle", "relay array",
         "refinery platform", "observation station", "salvage yard",
+        "broken ringworld", "stellar collector array", "hollowed moon fortress",
     ),
     "alien creature": (
         "insectoid", "arachnoid", "cephalopod", "avian analogue",
@@ -898,6 +947,7 @@ SUBKIND_POOLS: dict[str, tuple[str, ...]] = {
         "mimic form", "radial hunter", "filter-swarm", "symbiont pair",
         "sessile brooder", "vacuum drifter",
         "crystal grazer", "plasma drifter", "burrowing horror",
+        "membrane-winged hunter", "cloud-grazing soarer", "abyssal hunter", "shell-backed reef grazer",
     ),
     "spacefarer": (
         "pilot", "engineer", "captain", "marine", "scientist", "medic",
@@ -916,6 +966,8 @@ SUBKIND_POOLS: dict[str, tuple[str, ...]] = {
         "security automaton", "medical automaton", "swarm drone",
         "sentry unit", "terraforming walker", "courier drone",
         "welding drone", "siege mech", "scout walker",
+        "hound unit", "serpent unit", "scarab unit",
+        "void combat mech", "hull-crawler robot", "salvage construction mech",
     ),
     "alien artifact": (
         "monolith", "obelisk", "beacon", "data core", "containment vault",
@@ -929,6 +981,7 @@ SUBKIND_POOLS: dict[str, tuple[str, ...]] = {
         "walker", "submersible", "bathyscaphe", "seabed crawler", "high-altitude glider", "tracked hauler",
         "hover bike", "landing shuttlecraft", "drop pod", "sand crawler", "ice cutter",
         "amphibious crawler", "cargo sled", "survey glider",
+        "hover skiff", "maglev train",
     ),
     "wreck": (
         "crashed hull", "burnt-out star cruiser", "drifting hulk",
@@ -973,8 +1026,8 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "tentacular":     ("cephalopod",),
     "segmented":      ("insectoid", "arachnoid", "parasitic brood"),
     "vermiform":      ("burrowing worm-form", "burrowing horror"),
-    "winged":         ("avian analogue",),
-    "aquatic":        ("aquatic swimmer",),
+    "winged":         ("avian analogue", "membrane-winged hunter", "cloud-grazing soarer"),
+    "aquatic":        ("aquatic swimmer", "abyssal hunter", "shell-backed reef grazer"),
     "amorphous":      ("gelatinous mass", "colonial swarm"),
     "sessile growth": ("fungal colony", "crystalline growth", "plant-form"),
     "quadrupedal":    ("reptilian grazer", "silicate browser", "crystal grazer"),
@@ -999,6 +1052,8 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
                        "cargo hauler unit", "terraforming walker", "siege mech",
                        "scout walker"),
     "static unit":    ("security automaton", "sentry unit"),
+    "beast machine":  ("hound unit", "serpent unit", "scarab unit"),
+    "void frame":     ("void combat mech", "hull-crawler robot", "salvage construction mech"),
 
     # wreck -- what the wreck used to be
     "hull wreck":     ("crashed hull", "burnt-out star cruiser", "drifting hulk",
@@ -1012,7 +1067,8 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     # surface vehicle
     "wheeled/tracked":("rover", "crawler", "sand crawler", "tracked hauler",
                        "ground transport", "ice cutter", "amphibious crawler"),
-    "hovering":       ("hovercraft", "skimmer", "hover bike", "cargo sled"),
+    "hovering":       ("hovercraft", "skimmer", "hover bike", "cargo sled", "hover skiff"),
+    "rail craft":     ("maglev train",),
     "flying":         ("high-altitude glider", "survey glider"),
     "lander":         ("landing shuttlecraft", "drop pod"),
     # Round XXVI: a hover skimmer no longer goes under the sea (#1318), so the deep
@@ -1030,6 +1086,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "passenger class": ("colony ship", "starliner", "generation ship", "troop transport", "hospital ship", "prison transport",),
     "survey class": ("scout ship", "survey vessel", "survey cutter",),
     "runner class": ("courier", "smuggler runner",),
+    "megastructure": ("broken ringworld", "stellar collector array", "hollowed moon fortress",),
     "habitat station": ("ring station", "torus habitat", "arcology tower", "trade hub", "void monastery",),
     "industrial station": ("orbital shipyard", "mining platform", "refuelling depot", "drydock cradle", "refinery platform", "salvage yard",),
     "military station": ("listening post", "defence platform", "prison station", "relay array",),
@@ -1089,6 +1146,8 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "humanoid unit": ("combat-model", "luxury-model", "salvaged", "prototype"),
     "small drone": ("racing-tuned", "militarised", "hobbyist-built"),
     "static unit": ("corporate-owned", "military-surplus", "prison-grade"),
+    "beast machine": ("guard-pattern", "scout-pattern", "palace-built"),
+    "void frame": ("fleet-pattern", "yard-built", "deserter-rigged"),
     "segmented": ("cave-dwelling", "dune-scoured", "jewelled", "spined"),
     "quadrupedal": ("canopy-grazing", "carapaced", "plains-dwelling"),
     "amorphous": ("acidic", "crystal-studded", "parasite-ridden"),
@@ -1119,6 +1178,9 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
         "half-finished test-unit casing",
     ),
     "small drone": ("lightweight carbon speed shell", "armoured gun-drone casing", "hand-printed polymer shell"),
+    "beast machine": ("overlapping armoured neck and flank plates", "matte sound-deadened composite skin",
+                      "filigreed ceremonial brass casing"),
+    "void frame": ("scorched ablative armour plate", "bare primer-grade plating", "crudely bolted hull scrap"),
     # Round XIV still holds: an alien skin, never an Earth one.
     "segmented": (
         "pale translucent glass-shell", "sand-polished silicate plating", "faceted gemstone shell",
@@ -1209,6 +1271,12 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     # The subkind names the shape: a "torus habitat" was a cross-braced cruciform (#1253).
     "torus habitat": ("torus", "spoke-and-hub wheel", "trussed wheel", "stacked torus spindle"),
     "ring station": ("torus", "spoke-and-hub wheel", "trussed wheel", "stacked torus spindle"),
+    "broken ringworld": ("shattered band of linked arcs", "broken hoop trailing loose segments",
+                         "cracked ribbon of landscape", "half-collapsed hoop"),
+    "stellar collector array": ("vast swarm of hexagonal mirrors", "curved lattice of collector panels",
+                                "open shell of overlapping mirrors", "fan of linked solar sails"),
+    "hollowed moon fortress": ("deeply trenched cratered sphere", "half-excavated sphere wrapped in scaffolding",
+                               "armoured sphere with a gaping hangar mouth", "terraced sphere of rock and gun decks"),
     # A "power cell array" was drawn as a stone macaron (#1252): its shape says what it is.
     "power cell array": ("rack of luminous energy cells", "stacked column of luminous energy cells") + ("ring of luminous energy cells", "lattice of luminous energy cells",),
     "space station": (
@@ -1369,6 +1437,15 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
                        "insectile six-legged chassis", "serpentine segmented chassis",
                        "multi-legged strider chassis"),
     "static unit":    ("boxy utility chassis", "tracked chassis", "wheeled drone body") + ("squat pillar chassis",),
+    "hound unit":     ("lean four-legged sprinter chassis", "broad-shouldered four-legged chassis",
+                       "long-legged coursing chassis", "low prowling chassis"),
+    "serpent unit":   ("serpentine segmented chassis", "coiling many-jointed chassis",
+                       "rearing hooded chassis", "ribbed tubular chassis"),
+    "scarab unit":    ("domed six-legged chassis", "insectile six-legged chassis",
+                       "split-cased six-legged chassis", "horned six-legged chassis"),
+    "void frame":     ("broad-shouldered zero-gravity frame", "four-armed zero-gravity frame",
+                       "long-limbed spaceborne frame", "splay-clawed clamping chassis",
+                       "squat many-armed spaceborne frame"),
 
     # wreck -- what the wreck used to be
     "hull wreck":     ("hull snapped in two behind its engine pods", "split-open pressure hull", "flattened impact hull",
@@ -1390,6 +1467,8 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     # anachronism, only the automotive *parts* elsewhere in the pool were.
     "hovering":       ("low skimmer hull", "teardrop hover hull", "twin-pod repulsor hull",
                        "articulated repulsor-skirt hull", "plated hover-pallet chassis"),
+    "rail craft":     ("long segmented streamlined hull", "bullet-nosed string of carriages",
+                       "double-decked string of carriages", "wedge-nosed armoured locomotive hull"),
     "flying":         ("blunt gravlift wedge", "flat underslung gravlift hull",
                        "faceted anti-grav wedge") + ("swept delta hull", "long narrow-spanned hull",),
     "lander":         ("blunt re-entry capsule", "squat lander with splayed legs",
@@ -1477,6 +1556,8 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "humanoid unit": _MAT_MACHINE + _VARIANT_MATERIAL["humanoid unit"],
     "small drone": _MAT_MACHINE + _VARIANT_MATERIAL["small drone"],
     "static unit": _MAT_MACHINE + _VARIANT_MATERIAL["static unit"],
+    "beast machine": _MAT_MACHINE + _VARIANT_MATERIAL["beast machine"],
+    "void frame": _MAT_MACHINE + _VARIANT_MATERIAL["void frame"],
     "alien artifact": (
         "black stone", "unknown dense alloy", "faceted crystal", "fused glass",
         "polished obsidian", "corroded bronze", "self-repairing ceramic",
@@ -1858,6 +1939,10 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
         "telescoping manipulator", "tool turret arm", "shield mount arm",
         "stabiliser outrigger",
     ),
+    "beast machine": ("segmented balancing tail", "grasping foreclaw", "sampling probe arm"),
+    "serpent unit": ("segmented balancing tail", "sampling probe arm"),
+    "void frame": ("articulated manipulator arm", "hydraulic limb", "welding torch arm", "shield mount arm",
+                   "plasma welding head"),
     "alien artifact": (
         "projecting spar", "radial fin", "hinged panel wing",
         "suspended orbiting shell", "spiral fluke", "jutting crystal fin",
@@ -1879,6 +1964,7 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
                  "roof sensor pod", "repulsor stabiliser vane"),
     "flying": ("stabiliser fin", "hinged fin panel", "roof sensor pod",
                "repulsor stabiliser vane"),
+    "rail craft": ("roof sensor pod", "angled deflector plate", "stabiliser fin"),
     "lander": ("folding ramp", "angled deflector plate", "articulated arm",
                "roof sensor pod"),
     "underwater": ("articulated arm", "stabiliser fin", "sample drill arm",
@@ -1990,6 +2076,10 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "small drone": ("optic emitter", "joint seam strip", "thruster nozzle",
                     "status indicator band", "cooling vent slot",
                     "power core window"),
+    "beast machine": ("optic emitter", "joint seam strip", "status indicator band", "power core window",
+                      "heat sink grille"),
+    "void frame": ("optic emitter", "reactor core window", "heat sink grille", "joint seam strip",
+                   "thruster nozzle"),
     "alien artifact": (
         "luminous inlay vein", "radiant core aperture", "emissive fracture line",
         "pulsing node", "discharge spire", "halo band", "resonance filament",
@@ -2008,6 +2098,7 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
                         "arc discharge coil", "arc welding port"),
     "legged": ("forward light strip", "beacon strip", "battery cell window",
                "reactor vent", "arc discharge coil"),
+    "rail craft": ("forward light strip", "aft light strip", "beacon strip", "arc discharge coil"),
     "hovering": ("hover skirt emitter", "thruster vent", "forward light strip",
                  "beacon strip", "battery cell window"),
     "flying": ("drive thruster nozzle", "thruster vent", "drive plume vent",
@@ -2086,6 +2177,8 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
                       "flame projector", "rotary plasma repeater"),
     "static unit": ("arm-mounted repeater", "shoulder cannon", "stun emitter",
                     "needle gun mount", "wrist blade"),
+    "beast machine": ("needle gun mount", "stun emitter", "micro-missile cell"),
+    "void frame": ("shoulder cannon", "missile pod", "arm-mounted repeater", "rotary plasma repeater"),
     # "particle repeater mount" names a specific real mounting hardware with no
     # futuristic reading at all; the pool otherwise had no energy weapon.
     "surface vehicle": (
@@ -2098,6 +2191,7 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
                  "rocket rack"),
     "legged": ("roof turret", "rocket rack", "forward autocannon",
                "hull-mounted repeater", "grenade launcher", "plasma coil cannon"),
+    "rail craft": ("roof turret", "hull-mounted repeater", "plasma coil cannon"),
     "wreck": (
         "burst cannon muzzle", "empty missile cradle", "fused weapon blister",
         "jammed turret mount", "sheared cannon mount",
@@ -2381,6 +2475,7 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     ),
     # A shoulder cowl or a drone bay on a hand-sized drone was one protrusion too many.
     "small drone": (),
+    "beast machine": ("cooling fin bank", "antenna whip", "back-mounted power cell"),
     "alien artifact": (
         "jagged crystal crown", "mounting cradle",
         "containment field shell", "embedded crystal", "cluster of drifting crystal shards",
@@ -2399,6 +2494,7 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
                  "rooftop antenna fin", "armoured crew cab"),
     "flying": ("roof sensor dome", "fuel cell pack", "rooftop antenna fin",
                "dust filter intake", "armoured crew cab"),
+    "rail craft": ("roof sensor dome", "rooftop antenna fin", "armoured crew cab"),
     "lander": ("fuel cell pack", "roof sensor dome", "cargo pallet mount",
                "sample collection hatch", "external air scrubber"),
     "underwater": ("sample collection hatch", "fuel cell pack", "sonar dome",
@@ -2850,6 +2946,7 @@ _CARDINALITY_APPENDAGES = _cardinality(
         "rooted frond cluster", "solar wind tail", "spined tail club",
         "storm band filament", "sweeping arc", "tidal ridge", "tidal stream",
         "thin orbiting debris ring", "torn engine mount", "torn hull flap", "whip tail",
+        "segmented balancing tail",
     )),
     ("a matched pair", (
         "stern stabiliser vane", "ballast tank blister",
@@ -2883,7 +2980,7 @@ _CARDINALITY_APPENDAGES = _cardinality(
         "articulated arm", "articulated manipulator arm", "barbed tentacle",
         "chitinous scythe arm", "swivelling sensory stalk", "gripping foot pad",
         "hooked claw arm", "hydraulic limb", "jointed limb",
-        "prehensile tentacle", "sucker-lined arm",
+        "prehensile tentacle", "sucker-lined arm", "grasping foreclaw",
     )),
     ("a leg set", ("jointed crawler leg", "spindly leg")),
     ("a body row", (
@@ -3399,13 +3496,17 @@ _SITUATION_ROBOT_COMMON = (
 )
 
 _SITUATION_VEHICLE_COMMON = (
+    "jolting to a halt as a stray beast bolts past",
+    "lurching as one side loses power",
+    "swerving as a courier drone cuts across its path",
+    "rocking as a plasma bolt scores its flank",
     "cresting a rise in a cloud of dust",
     "clawing up a rocky slope",
     "sliding sideways on loose gravel",
     "parking beside a rock outcrop",
     "lowering a ramp onto sand",
     "raising a cloud of grit",
-    "crawling along a canyon floor",
+    "crawling over a field of boulders",
     "crossing a dry riverbed",
     "nosing into a cave mouth",
     "circling a landing site",
@@ -3660,7 +3761,7 @@ _SITUATION_ARTIFACT = (
 )
 
 _SITUATION_VEHICLE = _SITUATION_VEHICLE_COMMON + (
-    "towing a string of cargo pods across a salt flat",
+    "towing a string of cargo pods over rough ground",
     "pulling up beside a supply dome",
     "fording a shallow methane channel",
     "dropping a line of cargo pods off its rear ramp",
@@ -3933,7 +4034,7 @@ _SITUATION_DRONE_EVENT2 = (
     "digging itself out of a drift",
 )
 _SITUATION_VEHICLE_SKY2 = (
-    "stalling in a crosswind above a canyon",
+    "stalling nose-up in a violent crosswind",
     "pulling up hard out of a canyon dive",
     "burning through re-entry in a sheath of plasma",
 )
@@ -4023,7 +4124,11 @@ _MACHINE_EVENTS = (
     "slipping through a closing gap at full speed",
     "recoiling from a sudden burst of light",
 )
-_DRONE_ACTS = _MACHINE_EVENTS + ("turning a slow circle to map its surroundings",)
+_DRONE_ACTS = _MACHINE_EVENTS + (
+    "turning a slow circle to map its surroundings",
+    "swerving around a startled courier",
+    "chirping an alarm at a sleeping mechanic",
+)
 _ROBOT_ACTS = (
     "shoving through a heap of fallen rubble",
     "turning to follow a sudden movement",
@@ -4358,6 +4463,8 @@ _OWN_VOID_DWELLER = (
     "drifting alongside a passing hull",
     "curling into a ball as a debris storm passes",
     "calving a small bud from its side",
+    "engulfing a tumbling escape pod whole",
+    "veering away as a starship's engines flare",
 )
 
 _OWN_RADIAL_FORM = (
@@ -4378,7 +4485,7 @@ _OWN_STONE_FEEDER = (
 )
 
 _OWN_CASTE_SWARM = (
-    "passing food mouth to mouth along a line",
+    "passing thick nectar mouth to mouth along a line",
     "building a resin tower grain by grain",
     "forming a living bridge across a gap",
     "guarding the mouth of its nest in ranks",
@@ -4401,6 +4508,8 @@ _OWN_FILTER_SWARM = (
     "streaming through a broken vent",
     "thinning into a wide feeding veil",
     "clotting around a leaking pipe",
+    "swirling around a startled technician",
+    "closing over a struggling crewman's helmet",
 )
 
 _OWN_SYMBIOTIC_BODY = (
@@ -4441,6 +4550,91 @@ _OWN_STATIC_UNIT = (
     "deploying a pair of armoured shutters",
     "projecting a flickering warning glyph",
     "standing powered down beside a gate",
+)
+
+# Round XXXII
+_OWN_BEAST_MACHINE = (
+    "springing onto a fleeing intruder's back",
+    "lunging at an armoured raider",
+    "rearing up to strike at a looming mech",
+    "lowering its head to scan a trail",
+    "standing guard over a wounded salvager",
+    "pulling a trapped miner out of fallen rubble",
+    "shaking a cloud of dust from its plating",
+    "curling up around a heat vent to recharge",
+    "leading a lost child by the sleeve",
+    "circling a cornered thief",
+)
+
+_OWN_VOID_FRAME = (
+    "grappling with a rival mech above a ruined hull",
+    "swinging a plasma blade through a boarding pod",
+    "wrenching open the hull of a crippled starship",
+    "bolting a hull plate onto a half-built starship",
+    "hauling a dead engine block by one arm",
+    "crossing a starship's hull on magnetic clamps",
+    "catching a tumbling escape pod in both hands",
+    "shielding a damaged starship from a plasma barrage",
+    "launching off a hull on a burst of plasma",
+    "slicing a wrecked hull apart with a plasma cutter",
+    "bracing against a hull as its cannon discharges",
+    "smashing through a field of tumbling wreckage",
+)
+
+_OWN_MEGASTRUCTURE = (
+    "shedding a broken section that tumbles slowly away",
+    "turning slowly around a small white star",
+    "being swarmed by tiny construction starships",
+    "dwarfing a passing fleet of starships",
+    "venting a plume of molten rock from a breached section",
+    "splitting open along a seam of molten metal",
+    "powering up section by section after a long silence",
+    "casting its outline across the face of a star",
+    "drawing a stream of plasma off a nearby star",
+)
+
+_OWN_RAIL_CRAFT = (
+    "easing to a stop beside a crowded platform",
+    "racing along an elevated guideway",
+    "fending off raiders climbing over its roof",
+    "throwing up a curtain of grit as it brakes",
+    "leaping a gap blown in its guideway",
+    "punching through a barricade across its guideway",
+    "leaning into a long curve at full speed",
+    "letting a stream of passengers down onto the platform",
+    "jolting as its rear carriage breaks loose",
+    "pulling a string of sealed freight wagons",
+    "being looked over by a flight of repair drones",
+    "braking hard as a signal beacon flashes red",
+    "waiting with its boarding steps lowered",
+    "shuddering as an explosion rips through its rear carriage",
+    "hauling a stalled engine behind it",
+    "hurtling past a burning signal mast",
+    "venting coolant steam along the platform",
+    "standing cold and silent with its windows smashed",
+    "crackling with arcs along its guide coils",
+    "outrunning a pursuing patrol drone",
+)
+
+#: What a machine beast can do with no hands: the robot core minus its lifting and welding.
+_SITUATION_BEAST_MACHINE = (
+    "staggering as a plasma bolt scores its chassis",
+    "scanning a doorway",
+    "climbing over a low wall",
+    "sidestepping a rockslide pouring down a slope",
+    "locking up mid-motion with a seized joint",
+    "going down under a swarm of small scavenger drones",
+    "hunting through the rubble for movement",
+    "crossing cracked ground",
+    "righting itself after a fall",
+    "ducking low and backing away",
+    "advancing across open ground",
+    "unfolding from a resting pose",
+    "moving out into the open",
+    "powering down into a maintenance cradle",
+    "sweeping a corridor with its optics",
+    "digging itself out of a drift",
+    "being crushed in a rockfall",
 )
 
 _OWN_WHEELED_TRACKED = (
@@ -4630,6 +4824,10 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "frontier folk": _SITUATION_SPACEFARER + _SITUATION_EVA + _OWN_FRONTIER_FOLK,
     "alien people": _SITUATION_SPACEFARER + _SITUATION_EVA + _OWN_ALIEN_PEOPLE,
     "heavy chassis": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_HEAVY_CHASSIS,
+    "beast machine": _SITUATION_BEAST_MACHINE + _MACHINE_EVENTS + _ROBOT_ACTS + _OWN_BEAST_MACHINE,
+    "void frame": _SITUATION_DRONE_SPACE + _MACHINE_EVENTS + _OWN_VOID_FRAME,
+    "megastructure": _SITUATION_STATION + _STATION_ACTS + _OWN_MEGASTRUCTURE,
+    "rail craft": ("idling with its lights on", "slipping through a closing gap at full speed") + _OWN_RAIL_CRAFT,
     "static unit": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_STATIC_UNIT,
     "wheeled/tracked": _SITUATION_VEHICLE + _SITUATION_VEHICLE_SKY + _SITUATION_VEHICLE_FLOOR + _SITUATION_VEHICLE_SKY2 + _SITUATION_VEHICLE_FLOOR2 + _SITUATION_VEHICLE_SUBMERGED + _SITUATION_VEHICLE_FLOOR3 + _OWN_WHEELED_TRACKED,
     "hovering": _SITUATION_VEHICLE + _SITUATION_VEHICLE_SKY + _SITUATION_VEHICLE_FLOOR + _SITUATION_VEHICLE_SKY2 + _SITUATION_VEHICLE_FLOOR2 + _SITUATION_VEHICLE_SUBMERGED + _SITUATION_VEHICLE_FLOOR3 + _OWN_HOVERING,
@@ -4968,7 +5166,7 @@ SITUATION_TIERS: dict[str, str] = {
     'parking beside a rock outcrop': 'idle',
     'lowering a ramp onto sand': 'activity',
     'raising a cloud of grit': 'activity',
-    'crawling along a canyon floor': 'activity',
+    'crawling over a field of boulders': 'activity',
     'crossing a dry riverbed': 'activity',
     'nosing into a cave mouth': 'activity',
     'circling a landing site': 'activity',
@@ -4988,7 +5186,7 @@ SITUATION_TIERS: dict[str, str] = {
     'spinning out at full throttle': 'event',
     'snapping an axle on a hard landing': 'event',
     'shearing a tread on a jagged edge': 'event',
-    'towing a string of cargo pods across a salt flat': 'activity',
+    'towing a string of cargo pods over rough ground': 'activity',
     'pulling up beside a supply dome': 'activity',
     'fording a shallow methane channel': 'activity',
     'dropping a line of cargo pods off its rear ramp': 'activity',
@@ -5080,6 +5278,10 @@ RELATION_POOL: tuple[str, ...] = (
     "signalling",
     "towing",
     "holding station near",
+    "guarding",
+    "repairing",
+    "rescuing",
+    "riding",
 )
 
 
@@ -5363,7 +5565,39 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
     "frontier spaceport landing pad": _STG_SURFACE + (
         "at the far edge of the landing pad", "beside a stack of cargo containers",
     ),
+    "megacity thoroughfare": _STG_SOME + (
+        "at the far end of the thoroughfare", "in front of a row of shuttered stalls",
+        "beneath an elevated walkway", "beside a steaming vent grate",
+    ),
+    "megacity tower rooftop": _STG_SOME + (
+        "at the far edge of the rooftop", "beside a cluster of antenna masts", "in front of a squat vent stack",
+        "beside a stack of cargo containers",
+    ),
+    "crowded alien bazaar": _STG_SOME + (
+        "at the far end of the market lane", "in front of a row of shuttered stalls",
+        "beside a heaped market stall", "beneath a striped awning",
+    ),
+    "prison colony yard": _STG_SOME + (
+        "at the foot of the perimeter wall", "out in the middle of the yard", "in front of a sealed cell block",
+        "beneath a guard tower",
+    ),
+    "giant frond thicket": _STG_SOME + (
+        "far off between the stalks", "at the foot of a towering frond", "between two arching roots",
+        "on a low rise a little way off",
+    ),
+    "ruined alien temple complex": _STG_SOME + (
+        "on a flight of cracked stone steps", "between two leaning pillars", "at the foot of a toppled idol",
+        "far off across the open ground",
+    ),
+    "starship breaking yard": _STG_SOME + (
+        "beside a heap of cut hull plate", "beneath a towering cutting frame", "in the lee of a stripped hull",
+        "partway along a line of vehicle tracks", "far off across the open ground",
+    ),
     "interior": _STG_INTERIOR,
+    "dockside spacer cantina": _STG_SOME + (
+        "at the far end of the bar counter", "in a far corner of the room", "beside a round gaming table",
+        "just inside the entrance",
+    ),
     "spacecraft hangar deck": _STG_HALL,
     "reactor hall": _STG_HALL,
     "cargo hold": _STG_HALL,
@@ -5405,7 +5639,13 @@ _ASP_ROOM = (
 )
 _ASP_CONCOURSE = (
     "deserted after an evacuation", "decked with festival banners", "strewn with spilled cargo",
-    "barricaded with stacked crates", "littered with debris after a riot", "freshly ransacked",
+    "barricaded with stacked cargo pods", "littered with debris after a riot", "freshly ransacked",
+)
+_ASP_OPEN_AIR = ("in a gusting wind", "beneath a gathering storm", "in a steady downpour", "slick with recent rain")
+_ASP_STREET = _ASP_CONCOURSE + ("in a steady downpour", "slick with recent rain")
+_ASP_ROOFTOP = _ASP_OPEN_AIR + ("strewn with spilled cargo", "barricaded with stacked cargo pods")
+_ASP_YARD = _ASP_OPEN_AIR + (
+    "littered with debris after a riot", "barricaded with stacked cargo pods", "under lockdown, with every gate sealed",
 )
 ASPECT_POOLS: dict[str, tuple[str, ...]] = {
     "deep space": _ASP_SPACE,
@@ -5416,6 +5656,11 @@ ASPECT_POOLS: dict[str, tuple[str, ...]] = {
     "subglacial ocean of an ice moon": _ASP_DEEP,
     "hydrothermal vent field of a water world": _ASP_DEEP,
     "domed colony concourse": _ASP_CONCOURSE,
+    "megacity thoroughfare": _ASP_STREET,
+    "crowded alien bazaar": _ASP_STREET,
+    "megacity tower rooftop": _ASP_ROOFTOP,
+    "prison colony yard": _ASP_YARD,
+    "dockside spacer cantina": _ASP_CONCOURSE,
     "interior": _ASP_ROOM,
 }
 
@@ -5574,12 +5819,12 @@ _SCALE_RULES: tuple[ConstraintRule, ...] = tuple(
 #: role or an ability, not a trait: it is what makes an endpoint fit for a
 #: relation, and the engine only ever tests set membership.
 KIND_CAPABILITIES: dict[str, frozenset[str]] = {
-    "starship": frozenset({"agent", "mobile", "vessel"}),
-    "surface vehicle": frozenset({"agent", "mobile"}),
-    "robot or mech": frozenset({"agent", "mobile"}),
+    "starship": frozenset({"agent", "mobile", "vessel", "made", "rescuer"}),
+    "surface vehicle": frozenset({"agent", "mobile", "made", "rescuer", "mount"}),
+    "robot or mech": frozenset({"agent", "mobile", "made", "rescuer", "mender"}),
     "alien creature": frozenset({"agent", "mobile"}),
-    "spacefarer": frozenset({"agent", "mobile"}),
-    "space station": frozenset({"agent", "dockable", "massive"}),
+    "spacefarer": frozenset({"agent", "mobile", "person", "rescuer", "mender", "rider"}),
+    "space station": frozenset({"agent", "dockable", "massive", "made"}),
     "celestial body": frozenset({"massive"}),
     "alien artifact": frozenset(),
     "wreck": frozenset({"massive"}),
@@ -5615,6 +5860,11 @@ RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "signalling": (frozenset({"agent"}), frozenset({"agent"})),
     "towing": (frozenset({"vessel"}), frozenset({"mobile"})),
     "holding station near": (frozenset({"mobile"}), frozenset()),
+    "guarding": (frozenset({"agent"}), frozenset()),
+    "repairing": (frozenset({"mender"}), frozenset({"made"})),
+    "rescuing": (frozenset({"rescuer"}), frozenset({"person"})),
+    # A creature is no mount here: the kind holds rooted growths and swarms too.
+    "riding": (frozenset({"rider"}), frozenset({"mount"})),
 }
 
 _RELATION_RULES: tuple[ConstraintRule, ...] = (
@@ -5633,6 +5883,16 @@ _RELATION_RULES: tuple[ConstraintRule, ...] = (
         excludes_field=RELATION_ANY_POSITION,
         excludes_values=("from behind",),
         reason="a docked ship faces its dock",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE,
+        field=RELATION_ANY,
+        value="riding",
+        excludes_field=RELATION_ANY_POSITION,
+        excludes_values=("from behind", "from below", "in the background", "at a distance", "directly ahead",
+                         "to one side", "dead ahead", "directly below", "in the middle distance",
+                         "in the foreground", "alongside", "close alongside"),
+        reason="a rider sits on what they are riding",
     ),
 )
 
@@ -5753,7 +6013,58 @@ PLACE_AFFORDANCES: dict[str, frozenset[str]] = {
     "spore basin": frozenset({"ground", "floor", "sky", "vast", "sunlight", "shoreline", "life"}),
     "frozen sea ice": frozenset({"ground", "floor", "sky", "vast", "sunlight", "cold"}),
     "scattered asteroid cluster": frozenset({"open-space", "deep-space", "vast", "dust"}),
+    # --- Round XXXII: streets have a floor and walls but no bare ground and no room for a ship ---
+    "megacity thoroughfare": frozenset({"floor", "structure", "sky"}),
+    "megacity tower rooftop": frozenset({"floor", "structure", "sky", "sunlight"}),
+    "crowded alien bazaar": frozenset({"floor", "structure", "sky"}),
+    "prison colony yard": frozenset({"floor", "structure", "sky", "sunlight"}),
+    "giant frond thicket": frozenset({"ground", "floor", "sky", "vast", "sunlight", "life"}),
+    "ruined alien temple complex": frozenset({"ground", "floor", "sky", "vast", "sunlight", "life"}),
+    "starship breaking yard": frozenset({"ground", "floor", "sky", "vast", "sunlight", "dust"}),
 }
+
+#: Round XXXII: an act that names its own place ("along a canyon floor", "through the
+#: corridors") is granted only where that place is the scene. A band's affordance put a
+#: corridor chase in a chapel and a canyon dive over a salt flat.
+_HATCHLESS_ROOMS = frozenset({
+    "alien hive resin chamber", "living bioship corridor", "terraced arboretum dome",
+    "rotating habitat ring with curving ground", "dockside spacer cantina",
+})
+_PLACE_TOKENS: dict[str, tuple[str, ...]] = {
+    "corridor": (
+        "spacecraft corridor", "spacecraft interior", "space station interior", "maintenance crawlway",
+        "subterranean moon base corridor", "living bioship corridor", "station docking ring interior",
+    ),
+    "bulkhead": tuple(p for p in _ENVIRONMENT_INTERIOR if p not in _HATCHLESS_ROOMS),
+    "gantry": (
+        "spacecraft hangar deck", "reactor hall", "cargo hold", "spacecraft engine room",
+        "station docking ring interior",
+    ),
+    "asteroids": (
+        "asteroid field", "scattered asteroid cluster", "orbital debris belt", "gas giant ring system",
+        "cometary debris stream", "frozen comet belt",
+    ),
+    "nebula": (
+        "emission nebula", "absorption dust nebula", "supernova remnant shell", "emission shell remnant",
+        "collapsing molecular cloud", "protostar nursery", "interstellar dust lane",
+    ),
+    "canyon": ("obsidian canyon", "basalt mesa badlands"),
+    "dune": (
+        "orange sand dune sea", "red dust plain of a dead world", "barren alien wilderness",
+        "black sand tidal flat",
+    ),
+    "salt": ("cracked salt flat",),
+    "maglev": (
+        "megacity thoroughfare", "domed colony concourse", "red dust plain of a dead world",
+        "glacier plain of an ice world", "cracked salt flat", "temperate belt of a tidally locked world",
+        "terraforming processor field", "asteroid mining pit", "frontier spaceport landing pad",
+    ),
+    "shrine": ("chapel", "ruined alien temple complex", "overgrown ruin field of an abandoned colony"),
+}
+for _token, _places in _PLACE_TOKENS.items():
+    for _place in _places:
+        _band = next(b for b, members in ENVIRONMENT_BANDS.items() if _place in members)
+        PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band]) | {_token}
 
 #: Anything to stand on, fly in or sink through has gravity; open space does not.
 _GRAVITY_SOURCES = frozenset({"ground", "floor", "sky", "shoreline", "submerged"})
@@ -5899,6 +6210,13 @@ _CONTEXT_NEEDS: dict[str, frozenset[str]] = {
     **{value: frozenset({"floor", "structure"}) for value in CONTEXT_POOLS["genetics laboratory"]},
     **{value: frozenset({"floor", "structure"}) for value in CONTEXT_POOLS["living bioship corridor"]},
     **{value: frozenset({"floor", "structure"}) for value in CONTEXT_POOLS["terraced arboretum dome"]},
+    **{value: frozenset({"floor", "structure"})
+       for place in ("megacity thoroughfare", "megacity tower rooftop", "crowded alien bazaar",
+                     "prison colony yard", "dockside spacer cantina")
+       for value in CONTEXT_POOLS[place]},
+    **{value: frozenset({"ground"})
+       for place in ("giant frond thicket", "ruined alien temple complex", "starship breaking yard")
+       for value in CONTEXT_POOLS[place]},
 }
 VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
     CONTEXT_FIELD: _CONTEXT_NEEDS,
@@ -5926,6 +6244,22 @@ VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
         # which is also why the event floor was being asked about it there.
         "survey glider": frozenset({"sky"}),
         "avian analogue": frozenset({"sky"}),
+        "membrane-winged hunter": frozenset({"sky"}),
+        "cloud-grazing soarer": frozenset({"sky"}),
+        "abyssal hunter": frozenset({"submerged"}),
+        "shell-backed reef grazer": frozenset({"submerged"}),
+        "hound unit": frozenset({"floor"}),
+        "serpent unit": frozenset({"floor"}),
+        "scarab unit": frozenset({"floor"}),
+        "void combat mech": frozenset({"open-space"}),
+        "hull-crawler robot": frozenset({"open-space"}),
+        "salvage construction mech": frozenset({"open-space"}),
+        "broken ringworld": frozenset({"deep-space", "vast"}),
+        "stellar collector array": frozenset({"deep-space", "vast"}),
+        "hollowed moon fortress": frozenset({"deep-space", "vast"}),
+        "hover skiff": frozenset({"shoreline"}),
+        # A train needs its guideway: ``maglev`` is granted in _PLACE_TOKENS.
+        "maglev train": frozenset({"maglev"}),
         "rover": frozenset({"floor"}),
         "crawler": frozenset({"floor"}),
         "sand crawler": frozenset({"floor"}),
@@ -6044,7 +6378,7 @@ VALUE_NEEDS["situation"].update({
     "settling onto a stone plinth": frozenset({"floor"}),
     "drawing a spiral of dust into orbit": frozenset({"open-space"}),
     "turning a cupola toward a nebula": frozenset({"open-space"}),
-    "towing a string of cargo pods across a salt flat": frozenset({"ground"}),
+    "towing a string of cargo pods over rough ground": frozenset({"ground"}),
     "charging across open ground with its ramp raised": frozenset({"ground"}),
     "churning through a muddy flat": frozenset({"ground"}),
     "sliding down a scree slope": frozenset({"ground"}),
@@ -6069,7 +6403,7 @@ VALUE_NEEDS["situation"].update({
     "sliding sideways on loose gravel": frozenset({"ground"}),
     "parking beside a rock outcrop": frozenset({"ground"}),
     "lowering a ramp onto sand": frozenset({"ground", "air"}),
-    "crawling along a canyon floor": frozenset({"ground"}),
+    "crawling over a field of boulders": frozenset({"ground"}),
     "crossing a dry riverbed": frozenset({"ground"}),
     "rocking over a boulder": frozenset({"ground"}),
     "spraying mud from its tracks": frozenset({"ground"}),
@@ -6218,7 +6552,7 @@ AFFORDANCE_KEYWORDS: dict[str, tuple[str, ...]] = {
 #: action is drawn in; a value that reads anywhere the subject can exist says so with
 #: an explicit empty set. Grouped by the pool key it is authored under.
 VALUE_NEEDS["situation"].update({
-    "sweeping a red scanning laser across the room": frozenset({"structure"}),  # robot or mech,small drone
+    "sweeping a red scanning laser across the room": frozenset({"structure", "bulkhead"}),  # robot or mech,small drone
     "angling its mirrors toward a star": frozenset({}),  # space station
     "studying a projected chart with a frown": frozenset({"floor"}),  # spacefarer
     "backing up to a cargo pod": frozenset({"structure"}),  # flying,hovering,legged,surface vehicle,underwater,wheeled/tracked
@@ -6606,6 +6940,8 @@ _RING_FORMS: frozenset[str] = frozenset({
     "pair of long habitat cylinders on a central spine", "disc of dust and rock", "banded disc",
     "stacked disc column", "floating circle of shards",
     "looped torque ring",
+    # Megastructures hang in space whole.
+    *FORM_POOLS["broken ringworld"], *FORM_POOLS["stellar collector array"], *FORM_POOLS["hollowed moon fortress"],
 })
 
 
@@ -6633,6 +6969,11 @@ _ROBOT_FORM_STANCES: dict[str, frozenset[str]] = {
     "wheeled drone body": _STANCE_WHEEL,
     "spherical drone body": _STANCE_DRONE,
     "hovering disc chassis": _STANCE_DRONE,
+    **{v: _STANCE_WALK for v in FORM_POOLS["hound unit"] + FORM_POOLS["scarab unit"]},
+    # A serpent slides: it neither walks nor rolls.
+    **{v: _STANCE_STATIC for v in FORM_POOLS["serpent unit"]},
+    # A void frame drifts on its thrusters or clamps onto a hull.
+    **{v: frozenset({"floats", "rests"}) for v in FORM_POOLS["void frame"]},
 }
 _VEHICLE_FORM_STANCES: dict[str, frozenset[str]] = {
     "boxy tracked hull": _STANCE_WHEEL,
@@ -6665,6 +7006,7 @@ _VEHICLE_FORM_STANCES: dict[str, frozenset[str]] = {
     "swept delta hull": _STANCE_WING,
     "long narrow-spanned hull": _STANCE_WING,
     "wide-footed lander on four struts": _STANCE_WING,
+    **{v: _STANCE_HOVER for v in FORM_POOLS["rail craft"]},
 }
 
 
@@ -6761,7 +7103,7 @@ VALUE_STANCES: dict[str, dict[str, frozenset[str]]] = {
         "grazing on radiant foliage": frozenset({"rests", "walks"}),
         "striding through waist-deep drifts": frozenset({"walks"}),
         "climbing a dune ridge at full throttle": frozenset({"rolls", "walks"}),
-        "crawling along a canyon floor": frozenset({"rolls", "walks"}),
+        "crawling over a field of boulders": frozenset({"rolls", "walks"}),
         "spinning a track in loose scree": frozenset({"rolls"}),
         "racing a storm front toward shelter": frozenset({"rolls", "walks"}),
         "hovering low over broken ground": frozenset({"hovers"}),
@@ -7891,7 +8233,7 @@ _SITUATION_PEACEFUL = (
     "being circled by scanning drones",
     "pulsing in slow waves that ripple across the ground around it",
     # vehicle
-    "towing a string of cargo pods across a salt flat",
+    "towing a string of cargo pods over rough ground",
     "pulling up beside a supply dome",
     "dropping a line of cargo pods off its rear ramp",
     "nosing through a cloud of stirred-up silt",
@@ -8542,6 +8884,9 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "arcology tower": "arcology space station",
     "drydock cradle": "drydock space station",
     "relay array": "relay-array space station",
+    "broken ringworld": "shattered ringworld megastructure",
+    "stellar collector array": "star-girdling collector megastructure",
+    "hollowed moon fortress": "hollowed-out moon fortress",
     # Wreck
     "crashed hull": "crashed starship hull",
     "burnt-out star cruiser": "burnt-out star cruiser wreck",
@@ -8676,6 +9021,14 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "amphibious crawler": "amphibious crawler",
     "cargo sled": "cargo hover-hauler",
     "survey glider": "survey gravlift flyer",
+    "hover skiff": "sea-going hover skiff",
+    "maglev train": "streamlined maglev train",
+    "hound unit": "hound-shaped robot",
+    "serpent unit": "serpent-shaped robot",
+    "scarab unit": "scarab-shaped robot",
+    "void combat mech": "spaceborne combat mech",
+    "hull-crawler robot": "hull-crawling robot",
+    "salvage construction mech": "zero-gravity construction mech",
     "beached hulk": "beached starship hulk",
     "buried frigate": "half-buried battle starship wreck",
 }
@@ -8698,7 +9051,7 @@ _SPOKEN_ENVIRONMENT: dict[str, str] = {
     # Round XV: a bare or "cratered" moon is drawn as Earth's own. Each moon
     # carries a colour or a ring, and the tidal flat got a gas giant instead of
     # a second pair of Earth moons over an Earth beach.
-    "black sand tidal flat": "black sand tidal flat beneath a vast ringed gas giant",
+    "black sand tidal flat": "black sand tidal flat beneath a vast banded gas giant",
     "barren alien wilderness": "barren alien wilderness beneath a rust-red moon",
     "cracked salt flat": "cracked salt flat of an alien world",
     "basalt mesa badlands": "basalt mesa badlands beneath two pale-green moons",
@@ -8713,6 +9066,14 @@ _SPOKEN_ENVIRONMENT: dict[str, str] = {
         "frontier spaceport landing pad beneath a banded ochre moon and a thin pale-blue crescent moon",
     "temperate belt of a tidally locked world":
         "temperate belt of a tidally locked world with a vast red sun fixed low on the horizon",
+    "megacity thoroughfare": "crowded lower thoroughfare between the towers of an alien megacity",
+    "megacity tower rooftop": "windswept rooftop high above an alien megacity of tapering towers",
+    "crowded alien bazaar": "crowded open-air bazaar in an alien port city",
+    "prison colony yard": "walled yard of an off-world prison colony",
+    "giant frond thicket": "steaming thicket of giant fronds on a humid alien world",
+    "ruined alien temple complex": "ruined temple complex of a long-dead alien people",
+    "starship breaking yard": "open-air starship breaking yard on a dead world",
+    "dockside spacer cantina": "crowded cantina on a frontier space station",
 }
 
 #: A sealed garment says so in its spoken form, because a model draws "vac suit"
@@ -8940,7 +9301,7 @@ VALUE_NEEDS["situation"].update({
     "resting on a maintenance cradle": frozenset({"floor"}),
     "manoeuvring through a debris field on suit thrusters": frozenset({"open-space"}),
     "riding a thermal column above the cloud tops": frozenset({"sky", "cloud-deck"}),
-    "rolling to a stop in a hangar bay": frozenset({"floor"}),
+    "rolling to a stop in a hangar bay": frozenset({"floor", "gantry"}),
     "scanning a drifting wreck with a fan of sensor beams": frozenset({"open-space"}),
     "sealing a cracked viewport with a foam spray": frozenset({"open-space"}),
     "settling onto a landing pad on its thrusters": frozenset({"floor"}),
@@ -9103,6 +9464,9 @@ BODY_FEATURES: dict[str, frozenset[str]] = {
     "robot or mech": frozenset(),
     "humanoid unit": frozenset({"arms", "hands", "head", "legs"}),
     "small drone": frozenset({"jets"}),
+    "beast machine": frozenset({"head", "tail"}),
+    "void frame": frozenset({"arms", "hands", "jets"}),
+    "rail craft": frozenset(),
     "heavy chassis": frozenset({"legs", "tracks"}),
     "static unit": frozenset({"tracks"}),
     "surface vehicle": frozenset({"arms"}),
@@ -9220,7 +9584,7 @@ SITUATION_TIERS.update({
     "riding a thermal updraft over a storm band": "idle",
     "rolling to a stop inside a hangar": "activity",
     "settling onto a landing platform": "activity",
-    "stalling in a crosswind above a canyon": "event",
+    "stalling nose-up in a violent crosswind": "event",
     "surfacing through a sheet of ice": "event",
     "sweeping a sensor beam across the cloud tops": "activity",
     "tumbling out of control after a lightning strike": "event",
@@ -9249,9 +9613,9 @@ VALUE_NEEDS["situation"].update({
     "pulling up hard out of a canyon dive": frozenset({"sky"}),
     "recovering a probe from the seabed": frozenset({"submerged"}),
     "riding a thermal updraft over a storm band": frozenset({"sky", "cloud-deck"}),
-    "rolling to a stop inside a hangar": frozenset({"floor"}),
+    "rolling to a stop inside a hangar": frozenset({"floor", "gantry"}),
     "settling onto a landing platform": frozenset({"floor"}),
-    "stalling in a crosswind above a canyon": frozenset({"sky"}),
+    "stalling nose-up in a violent crosswind": frozenset({"sky"}),
     "surfacing through a sheet of ice": frozenset({"submerged", "cold"}),
     "sweeping a sensor beam across the cloud tops": frozenset({"sky", "cloud-deck"}),
     "tumbling out of control after a lightning strike": frozenset({"sky"}),
@@ -9310,7 +9674,7 @@ VALUE_NEEDS["situation"].update({
 })
 VALUE_STANCES[SITUATION_FIELD].update({
     "gliding in to land beside a supply dome": frozenset({"flies"}),
-    "stalling in a crosswind above a canyon": frozenset({"flies"}),
+    "stalling nose-up in a violent crosswind": frozenset({"flies"}),
     "surfacing through a sheet of ice": frozenset({"swims"}),
 })
 
@@ -9639,7 +10003,6 @@ VALUE_STANCES[SITUATION_FIELD].update({
 # serpentine chassis that does not walk.
 VALUE_NEEDS["situation"].update({
     "pulling up hard out of a canyon dive": frozenset({"ground", "sky"}),
-    "stalling in a crosswind above a canyon": frozenset({"ground", "sky"}),
     "dropping toward a landing pad on its belly thrusters": frozenset({"ground"}),
 })
 VALUE_STANCES[SITUATION_FIELD].update({
@@ -9794,6 +10157,7 @@ VALUE_STANCES[SITUATION_FIELD].update({
 DORMANT_ACTS: frozenset[str] = frozenset({
     # Wrecks, by place.
     "settling deeper into the sand", "breaking up as it falls",
+    "standing cold and silent with its windows smashed",
     "plunging toward the surface in a long smoking arc",
     "shedding a trail of torn wiring as it falls",
     "spiralling slowly as it falls",
@@ -9886,6 +10250,7 @@ _add_traits(ENVIRONMENT_FIELD, {
 _add_traits(SITUATION_FIELD, {
     value: ("craft-prey",)
     for value in (
+        "engulfing a tumbling escape pod whole",
         # Round XV: the small-machine prey acts (a drone, a probe, a cargo pod)
         # left the pool. A model fused the machine to the creature -- "a weird
         # metal thing on the end of its snout" -- so only a craft big enough to
@@ -9900,7 +10265,7 @@ _add_traits(SITUATION_FIELD, {
     value: ("outer-hull-act",)
     for value in (
         "flowing across a hull as one body", "swarming across a hull in a moving carpet",
-        "seeping through a bulkhead in slow tendrils", "flickering across a whole hull",
+        "flickering across a whole hull",
         "sweeping a wide arc of light across a hull", "enveloping a drifting hull plate",
     )
 })
@@ -10160,7 +10525,7 @@ PART_LINT_FIELDS = PART_LINT_FIELDS + ("surface_detail",)
 # itself, and two of them as two Earth moons. Each gets a feature no Earth sky
 # holds -- a ring, cloud bands, a crescent beside a different moon.
 _SPOKEN_ENVIRONMENT.update({
-    "barren alien wilderness": "barren alien wilderness beneath a rust-red ringed moon",
+    "barren alien wilderness": "barren alien wilderness beneath a huge rust-red moon",
     "basalt mesa badlands":
         "basalt mesa badlands beneath a banded pale-green moon and a thin ochre crescent moon",
     "high orbit above a gas giant": "high orbit above the swirling storm bands of a gas giant",
@@ -10188,7 +10553,7 @@ for _place in _ENVIRONMENT_ORBIT:
     if _place in PLACE_AFFORDANCES:
         PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES[_place] | {"near-world"}
 # Cargo pods are stacked where cargo berths: they stood in a brig.
-PLACE_AFFORDANCES["cargo hold"] = PLACE_AFFORDANCES["interior"] | {"dock"}
+PLACE_AFFORDANCES["cargo hold"] = PLACE_AFFORDANCES["cargo hold"] | {"dock"}
 
 
 def _add_needs(field: str, additions: dict) -> None:
@@ -10278,6 +10643,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("own-face", "head-crest"),
     ("own-skin", "scaled-skin"),
     ("pristine-state", "worn-material"),
+    ("ruined-type", "pristine-state"),
     ("atmosphere-craft", "reentry-act"),
     ("derelict-subject", "working-port"),
     ("translucent-body", "opaque-shell"),
@@ -10680,6 +11046,7 @@ _add_traits(SITUATION_FIELD, {v: ("ramp-act",) for v in (
 )})
 _add_traits("subkind", {v: ("rampless",) for v in (
     "walker", "hover bike", "skimmer", "hovercraft", "high-altitude glider", "survey glider",
+    "hover skiff", "maglev train",
     "submersible", "bathyscaphe", "seabed crawler", "drop pod", "ice cutter",
 )})
 _add_traits("form", {v: ("rampless",) for v in (
@@ -10690,6 +11057,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("rampless", "ramp-act"),
 )
 _TRAIT_REASONS.update({
+    "ruined-type|pristine-state": "a shattered ringworld was not commissioned yesterday",
     "beak-part|beak-part": "one beak: a creature with a beaked mouth carries no hooked beak as well",
     "rampless|ramp-act": "a walker, glider, pod or boat has no cargo ramp",
 })
@@ -10894,7 +11262,7 @@ SITUATION_TIERS.update({
     "swallowing a fist-sized gemstone": "activity",
     "chewing through a girder": "activity",
     "spitting out a stream of chewed rubble": "activity",
-    "passing food mouth to mouth along a line": "activity",
+    "passing thick nectar mouth to mouth along a line": "activity",
     "building a resin tower grain by grain": "activity",
     "forming a living bridge across a gap": "event",
     "guarding the mouth of its nest in ranks": "idle",
@@ -11227,7 +11595,7 @@ VALUE_NEEDS["situation"].update({
     "swallowing a fist-sized gemstone": frozenset(),
     "chewing through a girder": frozenset({"structure"}),
     "spitting out a stream of chewed rubble": frozenset(),
-    "passing food mouth to mouth along a line": frozenset(),
+    "passing thick nectar mouth to mouth along a line": frozenset(),
     "building a resin tower grain by grain": frozenset(),
     "forming a living bridge across a gap": frozenset(),
     "guarding the mouth of its nest in ranks": frozenset({"floor"}),
@@ -11447,6 +11815,12 @@ VALUE_NEEDS["staging"] = {
     **{v: _FLOOR_ROOM for v in _STG_INTERIOR},
     "partway along a narrow gantry": _FLOOR_ROOM,
     "between two rows of growing racks": _FLOOR_ROOM | {"life"},
+    **{v: _FLOOR_ROOM for place in ("megacity thoroughfare", "megacity tower rooftop", "crowded alien bazaar",
+                                    "prison colony yard", "dockside spacer cantina")
+       for v in STAGING_POOLS[place] if v not in _STG_SOME + ("beside a stack of cargo containers",)},
+    **{v: frozenset({"ground"}) for place in ("giant frond thicket", "ruined alien temple complex",
+                                              "starship breaking yard")
+       for v in STAGING_POOLS[place] if v not in _STG_SOME},
 }
 VALUE_NEEDS["aspect"] = {
     "in a gusting wind": frozenset({"sky", "air"}),
@@ -11467,6 +11841,9 @@ VALUE_NEEDS["aspect"] = {
     **{v: frozenset({"submerged"}) for v in _ASP_DEEP},
     **{v: _FLOOR_ROOM for v in _ASP_ROOM + _ASP_CONCOURSE},
     "overgrown with creeping vines": _FLOOR_ROOM | {"life"},
+    "in a steady downpour": frozenset({"sky", "floor", "structure"}),
+    "slick with recent rain": frozenset({"sky", "floor", "structure"}),
+    "under lockdown, with every gate sealed": _FLOOR_ROOM,
 }
 #: Frost here is the room's state after a leak, not a need of the place; the
 #: affordance lint reads "frost" as a cold place.
@@ -11484,6 +11861,10 @@ _STG_COVER = (
     "beside a towering vent chimney", "beside a thick ice column", "beside a cluster of giant crystals",
     "beside a planter of colony crops", "in a far corner of the compartment", "just inside the hatch",
     "beside a bank of consoles", "between two rows of growing racks",
+    "beside a steaming vent grate", "beside a cluster of antenna masts", "in front of a squat vent stack",
+    "beside a heaped market stall", "beneath a striped awning", "between two arching roots",
+    "beside a round gaming table", "just inside the entrance", "beside a heap of cut hull plate",
+    "between two leaning pillars",
 )
 _add_traits("staging", {
     value: ("ground-staging",) for value, needs in VALUE_NEEDS["staging"].items()
@@ -11492,7 +11873,7 @@ _add_traits("staging", {
 _add_traits("staging", {value: ("cover-staging",) for value in _STG_COVER})
 _add_traits("kind", {kind: ("big-kind",) for kind in ("starship", "space station", "celestial body", "wreck")})
 _add_traits("aspect", {
-    v: ("weather-aspect",) for v in _ASP_SKY + ("torn by a passing storm", "in a howling wind",
+    v: ("weather-aspect",) for v in _ASP_SKY + ("in a steady downpour", "torn by a passing storm", "in a howling wind",
                                                  "thick with driving hail", "swept by a solar storm")
 })
 _add_traits(CONTEXT_FIELD, {v: ("weather-context",) for v in (
@@ -11521,6 +11902,329 @@ for _field, _owners in VALUE_VARIANTS.items():
         _inherited = tuple(sorted(set(VALUE_TRAITS.get(_field, {}).get(_value, ())) - _COLOUR_TRAITS))
         if _inherited:
             _add_traits("variant", {v: _inherited for v in _variants})
+
+
+# Round XXXII -- an act that names its own place needs that place (_PLACE_TOKENS).
+_add_needs(SITUATION_FIELD, {
+    **{v: frozenset({"corridor"}) for v in (
+        "hauling a stretcher through a smoking corridor",
+        "carrying a child through a smoke-filled corridor",
+        "stalking prey through the corridors",
+        "sweeping a corridor with its optics",
+        "rolling along a corridor on a maintenance run",
+        "ascending a maintenance shaft",
+    )},
+    **{v: frozenset({"bulkhead"}) for v in (
+        "holding an airlock door shut against boarders",
+        "hauling a jammed blast door open",
+        "cutting through a jammed airlock with a plasma cutter",
+        "shouldering a buckling bulkhead back into place",
+        "taking cover behind a buckled bulkhead",
+        "burying its fist in a bulkhead",
+        "leading a boarding party through a cut hatch",
+        "kicking open a jammed bulkhead door",
+        "beckoning urgently toward an open airlock",
+        "sliding a shrouded body into an open airlock as mourners kneel",
+        "straining to seal a hatch against a howling decompression",
+        "fighting a flooding compartment",
+        "seeping through a bulkhead in slow tendrils",
+        "counting off a squad at a boarding hatch",
+        "skidding to a stop against a bulkhead",
+        "clearing debris from a blocked hatch",
+        "dropping down out of an open ceiling vent",
+        "forcing a jammed hatch open with a pry bar",
+        "hauling a jammed hatch open",
+        "sealing a hull breach with a foam sprayer",
+        "strapping into a seat",
+        "grabbing a handhold as the deck lurches",
+        "prying open a hatch",
+        "waiting beside a sealed hatch",
+    )},
+    **{v: frozenset({"gantry"}) for v in (
+        "running through a collapsing gantry",
+        "picking itself up beside a collapsed gantry",
+    )},
+    **{v: frozenset({"asteroids"}) for v in (
+        "fleeing through an asteroid field",
+    )},
+    **{v: frozenset({"nebula"}) for v in (
+        "emerging from a nebula",
+    )},
+    **{v: frozenset({"canyon"}) for v in (
+        "scraping along a canyon wall",
+        "drifting on thermals above a canyon",
+        "pulling up hard out of a canyon dive",
+        "soaring above a canyon on its gravlift pods",
+    )},
+    **{v: frozenset({"dune"}) for v in (
+        "climbing a dune ridge at full throttle",
+        "cresting a dune with its wheels spinning",
+    )},
+    **{v: frozenset({"salt"}) for v in (
+        "racing a rival skimmer across a salt flat",
+    )},
+    **{v: frozenset({"shoreline"}) for v in (
+        "skimming over a river in a sheet of spray",
+        "wading a fast river on its long legs",
+    )},
+    **{v: frozenset({"cold"}) for v in (
+        "skating across a frozen plain",
+    )},
+    **{v: frozenset({"shrine"}) for v in (
+        "chanting before a carved ancestral pillar",
+        "daubing clan sigils onto a carved pillar",
+    )},
+    **{v: frozenset({"dock"}) for v in (
+        "swarming up a docking spar",
+    )},
+    **{v: frozenset({"structure"}) for v in (
+        "standing powered down beside a gate",
+        "trading shots across an open bay",
+        "wrapping itself around a flickering light fitting",
+    )},
+    **{v: frozenset({"floor"}) for v in (
+        "surging over a barricade in one wave",
+        "leaping onto a cargo container with its claws spread",
+        "oozing over a fallen cargo container",
+        "shouldering aside a wrecked vehicle",
+    )},
+    **{v: frozenset({"ground"}) for v in (
+        "dragging a kill back toward its den",
+        "stringing silk lines between two rocks",
+        "releasing a spread of survey probes over the plain",
+        "tipping one lift pod over a volcanic vent",
+        "waiting at the edge of the clearing",
+        "pulling up beside a supply dome",
+    )},
+    **{v: frozenset({"vast"}) for v in (
+        "cutting through a dust storm at low altitude",
+        "skimming through an ash plume to take samples",
+        "shaking in the turbulence above a storm",
+        "burning through re-entry in a sheath of plasma",
+    )},
+})
+
+
+# Round XXXII -- the new subjects' acts and traits.
+SITUATION_TIERS.update({
+    "springing onto a fleeing intruder's back": "event",
+    "lunging at an armoured raider": "event",
+    "rearing up to strike at a looming mech": "event",
+    "lowering its head to scan a trail": "activity",
+    "standing guard over a wounded salvager": "activity",
+    "pulling a trapped miner out of fallen rubble": "event",
+    "shaking a cloud of dust from its plating": "idle",
+    "curling up around a heat vent to recharge": "idle",
+    "leading a lost child by the sleeve": "activity",
+    "circling a cornered thief": "event",
+    "grappling with a rival mech above a ruined hull": "event",
+    "swinging a plasma blade through a boarding pod": "event",
+    "wrenching open the hull of a crippled starship": "event",
+    "bolting a hull plate onto a half-built starship": "activity",
+    "hauling a dead engine block by one arm": "activity",
+    "crossing a starship's hull on magnetic clamps": "activity",
+    "catching a tumbling escape pod in both hands": "event",
+    "shielding a damaged starship from a plasma barrage": "event",
+    "launching off a hull on a burst of plasma": "event",
+    "slicing a wrecked hull apart with a plasma cutter": "activity",
+    "bracing against a hull as its cannon discharges": "event",
+    "smashing through a field of tumbling wreckage": "event",
+    "shedding a broken section that tumbles slowly away": "event",
+    "turning slowly around a small white star": "idle",
+    "being swarmed by tiny construction starships": "activity",
+    "dwarfing a passing fleet of starships": "idle",
+    "venting a plume of molten rock from a breached section": "event",
+    "splitting open along a seam of molten metal": "event",
+    "powering up section by section after a long silence": "event",
+    "casting its outline across the face of a star": "activity",
+    "drawing a stream of plasma off a nearby star": "event",
+    "easing to a stop beside a crowded platform": "activity",
+    "racing along an elevated guideway": "activity",
+    "fending off raiders climbing over its roof": "event",
+    "throwing up a curtain of grit as it brakes": "event",
+    "leaping a gap blown in its guideway": "event",
+    "punching through a barricade across its guideway": "event",
+    "leaning into a long curve at full speed": "activity",
+    "letting a stream of passengers down onto the platform": "activity",
+    "jolting as its rear carriage breaks loose": "event",
+    "pulling a string of sealed freight wagons": "activity",
+    "being looked over by a flight of repair drones": "activity",
+    "braking hard as a signal beacon flashes red": "event",
+    "waiting with its boarding steps lowered": "idle",
+    "shuddering as an explosion rips through its rear carriage": "event",
+    "hauling a stalled engine behind it": "activity",
+    "hurtling past a burning signal mast": "event",
+    "jolting to a halt as a stray beast bolts past": "event",
+    "lurching as one side loses power": "event",
+    "swerving around a startled courier": "event",
+    "chirping an alarm at a sleeping mechanic": "activity",
+    "engulfing a tumbling escape pod whole": "event",
+    "veering away as a starship's engines flare": "event",
+    "swirling around a startled technician": "event",
+    "closing over a struggling crewman's helmet": "event",
+    "venting coolant steam along the platform": "activity",
+    "standing cold and silent with its windows smashed": "idle",
+    "crackling with arcs along its guide coils": "activity",
+    "outrunning a pursuing patrol drone": "event",
+    "swerving as a courier drone cuts across its path": "event",
+    "rocking as a plasma bolt scores its flank": "event",
+})
+TAGS[SITUATION_FIELD].update({
+    "springing onto a fleeing intruder's back": "conflict_only",
+    "lunging at an armoured raider": "conflict_only",
+    "rearing up to strike at a looming mech": "conflict_only",
+    "lowering its head to scan a trail": "neutral",
+    "standing guard over a wounded salvager": "neutral",
+    "pulling a trapped miner out of fallen rubble": "neutral",
+    "shaking a cloud of dust from its plating": "neutral",
+    "curling up around a heat vent to recharge": "neutral",
+    "leading a lost child by the sleeve": "neutral",
+    "circling a cornered thief": "conflict_only",
+    "grappling with a rival mech above a ruined hull": "conflict_only",
+    "swinging a plasma blade through a boarding pod": "conflict_only",
+    "wrenching open the hull of a crippled starship": "neutral",
+    "bolting a hull plate onto a half-built starship": "neutral",
+    "hauling a dead engine block by one arm": "neutral",
+    "crossing a starship's hull on magnetic clamps": "neutral",
+    "catching a tumbling escape pod in both hands": "neutral",
+    "shielding a damaged starship from a plasma barrage": "conflict_only",
+    "launching off a hull on a burst of plasma": "neutral",
+    "slicing a wrecked hull apart with a plasma cutter": "neutral",
+    "bracing against a hull as its cannon discharges": "conflict_only",
+    "smashing through a field of tumbling wreckage": "neutral",
+    "shedding a broken section that tumbles slowly away": "neutral",
+    "turning slowly around a small white star": "neutral",
+    "being swarmed by tiny construction starships": "neutral",
+    "dwarfing a passing fleet of starships": "neutral",
+    "venting a plume of molten rock from a breached section": "neutral",
+    "splitting open along a seam of molten metal": "neutral",
+    "powering up section by section after a long silence": "neutral",
+    "casting its outline across the face of a star": "neutral",
+    "drawing a stream of plasma off a nearby star": "neutral",
+    "easing to a stop beside a crowded platform": "neutral",
+    "racing along an elevated guideway": "neutral",
+    "fending off raiders climbing over its roof": "conflict_only",
+    "throwing up a curtain of grit as it brakes": "neutral",
+    "leaping a gap blown in its guideway": "neutral",
+    "punching through a barricade across its guideway": "neutral",
+    "leaning into a long curve at full speed": "neutral",
+    "letting a stream of passengers down onto the platform": "neutral",
+    "jolting as its rear carriage breaks loose": "neutral",
+    "pulling a string of sealed freight wagons": "neutral",
+    "being looked over by a flight of repair drones": "neutral",
+    "braking hard as a signal beacon flashes red": "neutral",
+    "waiting with its boarding steps lowered": "neutral",
+    "shuddering as an explosion rips through its rear carriage": "conflict_only",
+    "hauling a stalled engine behind it": "neutral",
+    "hurtling past a burning signal mast": "neutral",
+    "jolting to a halt as a stray beast bolts past": "neutral",
+    "lurching as one side loses power": "neutral",
+    "swerving around a startled courier": "neutral",
+    "chirping an alarm at a sleeping mechanic": "neutral",
+    "engulfing a tumbling escape pod whole": "neutral",
+    "veering away as a starship's engines flare": "neutral",
+    "swirling around a startled technician": "neutral",
+    "closing over a struggling crewman's helmet": "neutral",
+    "venting coolant steam along the platform": "neutral",
+    "standing cold and silent with its windows smashed": "neutral",
+    "crackling with arcs along its guide coils": "neutral",
+    "outrunning a pursuing patrol drone": "conflict_only",
+    "swerving as a courier drone cuts across its path": "neutral",
+    "rocking as a plasma bolt scores its flank": "conflict_only",
+})
+_add_needs(SITUATION_FIELD, {
+    "springing onto a fleeing intruder's back": frozenset({"floor"}),
+    "lunging at an armoured raider": frozenset({"floor"}),
+    "rearing up to strike at a looming mech": frozenset({"floor"}),
+    "lowering its head to scan a trail": frozenset({"floor"}),
+    "standing guard over a wounded salvager": frozenset({"floor"}),
+    "pulling a trapped miner out of fallen rubble": frozenset({"floor"}),
+    "shaking a cloud of dust from its plating": frozenset({"floor", "air"}),
+    "curling up around a heat vent to recharge": frozenset({"floor"}),
+    "leading a lost child by the sleeve": frozenset({"floor", "air"}),
+    "circling a cornered thief": frozenset({"floor"}),
+    "grappling with a rival mech above a ruined hull": frozenset({"open-space"}),
+    "swinging a plasma blade through a boarding pod": frozenset({"open-space"}),
+    "wrenching open the hull of a crippled starship": frozenset({"open-space"}),
+    "bolting a hull plate onto a half-built starship": frozenset({"open-space"}),
+    "hauling a dead engine block by one arm": frozenset({"open-space"}),
+    "crossing a starship's hull on magnetic clamps": frozenset({"open-space"}),
+    "catching a tumbling escape pod in both hands": frozenset({"open-space"}),
+    "shielding a damaged starship from a plasma barrage": frozenset({"open-space"}),
+    "launching off a hull on a burst of plasma": frozenset({"open-space"}),
+    "slicing a wrecked hull apart with a plasma cutter": frozenset({"open-space"}),
+    "bracing against a hull as its cannon discharges": frozenset({"open-space"}),
+    "smashing through a field of tumbling wreckage": frozenset({"open-space"}),
+    "shedding a broken section that tumbles slowly away": frozenset({"open-space"}),
+    "turning slowly around a small white star": frozenset({"open-space"}),
+    "being swarmed by tiny construction starships": frozenset({"open-space"}),
+    "dwarfing a passing fleet of starships": frozenset({"open-space"}),
+    "venting a plume of molten rock from a breached section": frozenset({"open-space"}),
+    "splitting open along a seam of molten metal": frozenset({"open-space"}),
+    "powering up section by section after a long silence": frozenset({"open-space"}),
+    "casting its outline across the face of a star": frozenset({"open-space"}),
+    "drawing a stream of plasma off a nearby star": frozenset({"open-space"}),
+    "easing to a stop beside a crowded platform": frozenset({}),
+    "racing along an elevated guideway": frozenset({}),
+    "fending off raiders climbing over its roof": frozenset({}),
+    "throwing up a curtain of grit as it brakes": frozenset({"ground"}),
+    "leaping a gap blown in its guideway": frozenset({}),
+    "punching through a barricade across its guideway": frozenset({}),
+    "leaning into a long curve at full speed": frozenset({}),
+    "letting a stream of passengers down onto the platform": frozenset({}),
+    "jolting as its rear carriage breaks loose": frozenset({}),
+    "pulling a string of sealed freight wagons": frozenset({}),
+    "being looked over by a flight of repair drones": frozenset({}),
+    "braking hard as a signal beacon flashes red": frozenset({}),
+    "waiting with its boarding steps lowered": frozenset({}),
+    "shuddering as an explosion rips through its rear carriage": frozenset({}),
+    "hauling a stalled engine behind it": frozenset({}),
+    "hurtling past a burning signal mast": frozenset({}),
+    "jolting to a halt as a stray beast bolts past": frozenset({"floor", "air"}),
+    "lurching as one side loses power": frozenset(),
+    "swerving around a startled courier": frozenset({"floor", "air"}),
+    "chirping an alarm at a sleeping mechanic": frozenset({"floor", "air"}),
+    "engulfing a tumbling escape pod whole": frozenset({"open-space"}),
+    "veering away as a starship's engines flare": frozenset({"open-space"}),
+    "swirling around a startled technician": frozenset(),
+    "closing over a struggling crewman's helmet": frozenset(),
+    "venting coolant steam along the platform": frozenset({}),
+    "standing cold and silent with its windows smashed": frozenset({}),
+    "crackling with arcs along its guide coils": frozenset({}),
+    "outrunning a pursuing patrol drone": frozenset({}),
+    "swerving as a courier drone cuts across its path": frozenset(),
+    "rocking as a plasma bolt scores its flank": frozenset(),
+})
+VALUE_STANCES[SITUATION_FIELD].update({
+    v: frozenset() for v in (
+        *_SITUATION_VEHICLE_COMMON[:2], *_DRONE_ACTS[-2:], *_OWN_VOID_DWELLER[-2:], *_OWN_FILTER_SWARM[-2:],
+        *_OWN_BEAST_MACHINE, *_OWN_VOID_FRAME, *_OWN_MEGASTRUCTURE, *_OWN_RAIL_CRAFT,
+        "swerving as a courier drone cuts across its path", "rocking as a plasma bolt scores its flank",
+    )
+})
+_add_traits(SITUATION_FIELD, {v: ("hostile-act",) for v in (
+    "springing onto a fleeing intruder's back",
+    "lunging at an armoured raider",
+    "rearing up to strike at a looming mech",
+    "circling a cornered thief",
+    "grappling with a rival mech above a ruined hull",
+    "swinging a plasma blade through a boarding pod",
+    "shielding a damaged starship from a plasma barrage",
+    "bracing against a hull as its cannon discharges",
+)})
+_add_traits(SITUATION_FIELD, {v: ("labour-act",) for v in (
+    "bolting a hull plate onto a half-built starship", "slicing a wrecked hull apart with a plasma cutter",
+)})
+_add_traits("subkind", {
+    "void combat mech": ("combat-role", "inherently-large"),
+    "hound unit": ("combat-role",), "serpent unit": ("combat-role",), "scarab unit": ("combat-role",),
+    "hull-crawler robot": ("labour-role",),
+    "salvage construction mech": ("labour-role", "inherently-large"),
+    "maglev train": ("inherently-large",),
+    **{v: ("inherently-vast",) for v in SUBKIND_GROUPS["megastructure"]},
+})
+_add_traits("subkind", {"broken ringworld": ("ruined-type",)})
+_add_traits("form", {v: ("legless-plan",) for v in FORM_POOLS["serpent unit"]})
 
 
 SCIFI_PACK = GenrePack(

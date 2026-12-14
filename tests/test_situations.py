@@ -56,6 +56,10 @@ EXPECTED_RELATIONS = (
     "signalling",
     "towing",
     "holding station near",
+    "guarding",
+    "repairing",
+    "rescuing",
+    "riding",
 )
 
 

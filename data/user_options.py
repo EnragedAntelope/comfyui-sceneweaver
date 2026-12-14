@@ -126,8 +126,15 @@ def load_user_options(path: Path | None = None) -> dict[str, Any]:
     """
     path = path or user_options_path()
     try:
-        text = path.read_text(encoding="utf-8")
+        # ``utf-8-sig``: Notepad can save a byte order mark, which JSON refuses.
+        text = path.read_text(encoding="utf-8-sig")
     except FileNotFoundError:
+        return {}
+    except UnicodeDecodeError as error:
+        _LOG.warning(
+            "sceneweaver: %s is not saved as UTF-8 (%s); no user options were loaded",
+            path, error,
+        )
         return {}
     except OSError as error:  # pragma: no cover -- permissions, a directory, ...
         _LOG.warning("sceneweaver: could not read %s: %s", path, error)
