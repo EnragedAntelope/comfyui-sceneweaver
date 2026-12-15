@@ -29,9 +29,10 @@ _Last verified: 2026-12-15_
   erased the act, and render-test fixes to shipped values. 0.10.0 ships the
   Round XXXII content 0.9.0 held back (new subjects, places, acts and
   relations in all three packs), only what rendered well, and dilutes the
-  sci-fi `ring` motif. Registry: 0.8.1 was still Flagged on 2026-11-24 on
-  the recreate code's known false positive, review request open (see
-  `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
+  sci-fi `ring` motif. Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
+  and 0.10.0 are all Flagged on the recreate code's known false positive, so
+  0.8.0 is the newest Active version a Manager install gets; the review
+  request is open (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
   the `coherence-round-*` branches).
 - **Works:** both node classes per genre register through the V3
@@ -71,7 +72,8 @@ _Last verified: 2026-12-15_
     place-and-kind combinations as never drawn; use 30000 seeds. CI does not run it.
   - `concern_audit.py` is sci-fi only, by design: it replays the frozen
     `concern_flags*` of reported sci-fi batches, and fantasy and horror have
-    none. Every other script takes `--pack`. CI runs `coherence_sweep.py`
+    none. Every other audit and sweep takes `--pack`; `replay_batch.py`
+    reads the pack from each node's class. CI runs `coherence_sweep.py`
     for fantasy and horror on both paths, and the sci-fi classes run as
     unit tests; it does not run `reach_audit.py`.
   - Renaming or removing a dropdown value makes a saved workflow that locked it
@@ -85,7 +87,8 @@ _Last verified: 2026-12-15_
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
-    relation is not checked against an entity's state either.
+    relation is not checked against an entity's state either. The random
+    guest-genre slot the maintainer deferred waits on this (roadmap section 10).
   - A wired Scene Entity's *kind and type* are never masked by the scene filter;
     only its other drawn tag-scoped values are re-drawn.
   - A world as **scenery** behind a ground-level scene has no placement concept,
@@ -155,6 +158,8 @@ python scripts/sample_distribution.py --seeds 1000
 python scripts/sample_distribution.py --pack fantasy --seeds 1000
 python scripts/sample_distribution.py --pack horror --seeds 1000
 python scripts/coherence_audit.py --seeds 2000
+python scripts/coherence_audit.py --pack fantasy --seeds 2000
+python scripts/coherence_audit.py --pack horror --seeds 2000
 python scripts/concern_audit.py --seeds 600 --gate
 python scripts/coherence_sweep.py --gate
 python scripts/coherence_sweep.py --gate --path unwired

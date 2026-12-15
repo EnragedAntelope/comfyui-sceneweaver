@@ -27,6 +27,9 @@ or disable scanning merely to silence this signature. Fix actual unsafe
 behavior if found; otherwise seek review. Previous clearance does not
 guarantee the next release avoids a flag.
 
+The same finding, on the same line, flags 0.8.2, 0.9.0 and 0.10.0 as well
+(checked 2026-12-15), so 0.8.0 is still the newest Active version.
+
 Review request: https://github.com/Comfy-Org/registry-backend/issues/296
 
 ## Manager metadata is a separate path
@@ -42,6 +45,7 @@ The investigation also found Registry-only rows missing the UI's
 `update-state` field. An existing fix addresses that general defect:
 https://github.com/Comfy-Org/ComfyUI-Manager/pull/3261
 
-Check those upstream records for current outcomes. Catalog merge and database
+Both pull requests were merged (checked 2026-12-15). Check those upstream
+records for current outcomes. Catalog merge and database
 refresh do not clear Registry security flags, and missing metadata alone does
 not prove a release or Git update failed.

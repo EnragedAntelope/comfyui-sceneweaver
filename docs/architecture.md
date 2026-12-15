@@ -1636,8 +1636,8 @@ frequency sweep (2000 seeds per pack, `doc["environment"]` and a lowercased
 `text` substring count) run to turn "too many X" reports into a number
 instead of an impression - the same instrument class `sample_distribution.py`
 already is for sci-fi, applied ad hoc to all three packs since a dedicated
-per-pack version does not exist yet (left for a future round; see Known gaps
-in `AGENTS.md`).
+per-pack version does not exist yet (left for a future round; built since:
+`sample_distribution.py --pack`).
 
 ### Findings and fixes
 
@@ -1751,7 +1751,8 @@ scifi/fantasy/horror` (no new never-drawn values introduced by this round's
 six fixes; the two packs' pre-existing gaps are unchanged, see above). The
 word-frequency sweep is new maintainer tooling for this round only
 (`.omo/`-equivalent throwaway script, not committed) - a permanent per-pack
-`sample_distribution.py` is future work, not built this round.
+`sample_distribution.py` is future work, not built this round (built since:
+`--pack`).
 
 ## Round XVIII: the 922-concern batch
 
