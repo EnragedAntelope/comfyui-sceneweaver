@@ -91,3 +91,28 @@ Places:
 - A subject needs a home place; a two-person hand-off of a weapon renders wrong.
 - A person spoken as "they" is often drawn twice; a subject whose noun says
   "she" is spoken as "she".
+- Swarms are drawn as a few large, tidy animals, and old photographs in a
+  scene read as part of the swarm. Do not retry a swarm subject without a new
+  idea for how a model draws "many small things".
+- Giant space structures (ringworld, collector array, moon fortress) render
+  small and toy-like; a scale word alone does not fix it.
+- A vehicle whose act names a setting (maglev train) is drawn in whatever
+  place was drawn; it needs a home place, not just a guideway word.
+- The maintainer's bar is "would I put this in production"; a render that is
+  merely recognisable is weak, not works.
+
+## Resuming this branch
+
+- 0.9.0 (`temp/fixes-0.9.0`) was built by porting the fixes out of this branch,
+  so after 0.9.0 merges, rebase or merge this branch onto `main`: expect
+  conflicts in `data/*.py`, `tests/test_concern_regressions.py`,
+  `docs/architecture.md` and `AGENTS.md`, and keep `main`'s side for every fix.
+- Ship content in small batches: only "works" entries, each with a fresh
+  render pair at release time. Re-render every "reworked" entry first.
+- The test changes left here and not in 0.9.0: `_PRONOUN_FREE` additions, the
+  `_EARTH` hover change, `test_content_additions`, the relation rows in
+  `test_situations`, the `test_boundary` change, and the script updates.
+- Answers already given to the maintainer: the reindeer sleigh shows its
+  reindeer and is never worn; the doppelganger is meant to show a second
+  person (it drew three, so it fails); the demon's ring of candles is indoor
+  only; the gargoyle needs a stonework place.
