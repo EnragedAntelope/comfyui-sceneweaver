@@ -9284,6 +9284,14 @@ SPOKEN[SITUATION_FIELD] = {
 # "swell" drew the surface waves of a sea inside the deep water.
 SPOKEN["aspect"] = {"stirred by a slow swell": "clouded with stirred-up silt"}
 SPOKEN["kind"] = {"robot or mech": "machine"}
+# The word "ring" reached the ring motif's ceiling from places that are not
+# about a ring; a place that is one (a ring system, a shepherd gap) keeps it.
+SPOKEN[ENVIRONMENT_FIELD].update({
+    "station docking ring interior": "space station docking concourse",
+    "ring station docking approach": "space station docking approach",
+    "rotating habitat ring with curving ground": "rotating space habitat with the ground curving up overhead",
+})
+SPOKEN[CONTEXT_FIELD] = {"half-built orbital ring segment": "half-built orbital station framework"}
 
 
 FOREIGN_NOUNS: tuple[str, ...] = (
