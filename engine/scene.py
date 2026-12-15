@@ -1654,21 +1654,23 @@ def _silence_head_noun_repeats(
             replacement = _draw(
                 rng, pack, definition, scope, scene_filter, forbidden
             )
+            # Re-drawn, never nulled, as in the resolve pass.
+            if replacement is None:
+                continue
             state[path] = replacement
-            if replacement is not None:
-                head_owner[_normalized_head(replacement)] = name
-                # A count scopes on its noun; re-draw it under the new noun.
-                partner = pack.entity_fields[name].count_partner
-                if partner is not None:
-                    partner_path = slot_path(slot, partner)
-                    if partner_path not in locked_paths and state.get(partner_path) is not None:
-                        pdef = address_of.get(partner_path)
-                        if pdef is not None:
-                            state[partner_path] = _draw(
-                                rng, pack, pdef,
-                                _scope_for(pack, state, partner_path), scene_filter,
-                                constraint_banned.get(partner_path, set()),
-                            )
+            head_owner[_normalized_head(replacement)] = name
+            # A count scopes on its noun; re-draw it under the new noun.
+            partner = pack.entity_fields[name].count_partner
+            if partner is not None:
+                partner_path = slot_path(slot, partner)
+                if partner_path not in locked_paths and state.get(partner_path) is not None:
+                    pdef = address_of.get(partner_path)
+                    if pdef is not None:
+                        state[partner_path] = _draw(
+                            rng, pack, pdef,
+                            _scope_for(pack, state, partner_path), scene_filter,
+                            constraint_banned.get(partner_path, set()),
+                        )
 
 def _scope_for(
     pack: GenrePack, state: Mapping[str, str | None], address: str

@@ -35,22 +35,24 @@ Most prompt randomizers hand you a comma-pile: `starship, red, damaged, space,
 detailed, 8k`. SceneWeaver writes **prose**, and it knows what it is describing.
 
 ```
-A science fiction scene set in a spacecraft hangar deck. A juvenile branching
-crystalline lattice, an alien creature, is stalking prey through the corridors.
-It is a plant-form, covered in plum-violet fungal tissue. It has a single filter
-stalk and four spore vent fronds.
+A science fiction scene set in a derelict shipyard orbit, busy with orbital
+traffic, out in open space. A small scorched battle starship is limping out of a
+battle trailing torn debris. It has a three-pod gravlift hull, clad in zinc-white
+carbon composite. It is marked with blast scoring streaks. It bears a single cyan
+reactor exhaust port.
 ```
 
 ```
-A science fiction scene set in a twin sun binary. A rebuilt corvette starship is
-fleeing through an asteroid field. It has a cylindrical drum hull, clad in
-rust-brown ceramic ablative shell. It shows four ice-blue reactor exhaust ports.
+A fantasy scene set in a frozen realm of the frost giants, in a thin cold
+drizzle. A grizzled temple-kept manticore is lashing its tail and snarling. It
+has a spine-maned lion body, covered in gold-dusted groomed fur. It features a
+single shaggy mane and a pair of keen eyes. It bears a fanged maw.
 ```
 
 A starship is *clad in* its material. A creature is *covered in* one. A
 spacefarer *wears* one. A nebula, having no surface at all, is never given one to
-describe. That grammar is data, not a template - which is why a second genre will
-be a data module rather than a rewrite.
+describe. That grammar is data, not a template - which is why each genre is a
+data module rather than a rewrite.
 
 And it is **deep**. Every entity is drawn across a whole morphology - silhouette,
 material, primary and accent colour, markings, surface detail, appendages *and

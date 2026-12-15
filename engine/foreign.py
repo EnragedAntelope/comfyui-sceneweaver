@@ -279,7 +279,11 @@ def homes(guest: GenrePack, fields: Mapping[str, "str | None"]) -> "tuple[frozen
     and cloud, so all three shared only "vast", and it was drawn resting in a
     dwarven great hall (#1256).
     """
-    key = (guest.slug, tuple(sorted((k, v) for k, v in fields.items() if v)))
+    # Only what placement reads: keyed on every drawn field, the cache never hit
+    # and grew by one entry a scene.
+    key = (guest.slug, tuple(
+        fields.get(name) for name in (*sorted(_IDENTITY_FIELDS), type_field(guest))
+    ))
     if key not in _HOMES_CACHE:
         kind = fields.get(KIND_FIELD)
         _HOMES_CACHE[key] = tuple(dict.fromkeys(

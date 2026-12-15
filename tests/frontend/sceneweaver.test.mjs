@@ -776,6 +776,25 @@ test("the footer grows to three lines only when a third is supplied", async () =
   assert.equal(sw.readoutHeight(node), three);
 });
 
+test("a third line on a later run grows the node, and never shrinks a dragged one", async () => {
+  const node = await createNode(EXTENSION, SCENE_NODE);
+  const type = node.__type;
+  const run = (...text) => type.prototype.onExecuted.call(node, { text });
+  node.computeSize = type.prototype.computeSize;
+  const needed = () => node.computeSize()[1];
+
+  run("one", "two");
+  node.size = [node.size[0], needed()];
+  run("one", "two", "warn");
+  assert.equal(node.size[1], needed(), "the strip needs the third line's height");
+
+  run("one", "two");
+  node.size = [node.size[0], needed() + 500];
+  const dragged = node.size[1];
+  run("one", "two", "warn");
+  assert.equal(node.size[1], dragged, "a height the user dragged is kept");
+});
+
 test("the six component fields narrow on subkind as well as kind", () => {
   const components = [
     "appendages", "emitters", "armament", "sensors", "extras", "markings",

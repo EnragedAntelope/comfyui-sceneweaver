@@ -37,7 +37,7 @@ LINE_LIMIT = 72
 
 
 def _clip(text: str, limit: int = LINE_LIMIT) -> str:
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "..."
+    return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
 
 
 def _plural(count: int, noun: str, plural: str | None = None) -> str:
