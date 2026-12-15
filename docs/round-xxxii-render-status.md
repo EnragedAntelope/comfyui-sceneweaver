@@ -1,87 +1,66 @@
 # Round XXXII content: render status
 
-This branch holds the Round XXXII content (new subjects, places and acts). It is
-not released: 0.9.0 shipped only the audit fixes. Each entry below was judged
-from renders with the example workflow (two or more images per subject or
-place, `review2` and the earlier test batches), by the maintainer and in
-review. A subject comes back in a release only after a passing render round.
+The Round XXXII content (new subjects, places and acts) ships in 0.10.0. Each
+entry below was judged from renders with the example workflow: the earlier
+test batches, then batch `n1` (two renders of every new subject and place
+after the reworks) and batch `n2` (re-renders of every fix `n1` asked for).
+Only what renders well ships; what failed was pulled.
 
-Verdicts: **works** (both renders right), **weak** (usable, one defect seen),
-**fails** (wrong in both renders), **reworked** (changed after a failing
-render, not yet re-rendered), **killed** (removed for good).
+Verdicts: **works** (right in every render), **weak** (coherent, but the act
+reads in only some renders), **pulled** (removed), **killed** (removed for
+good after repeated failures).
 
 ## Sci-fi
 
 Subjects:
 
-- works: abyssal hunter, shell-backed reef grazer, cloud-grazing soarer, hound
-  unit, serpent unit, scarab unit
-- weak: void combat mech (unclear what it stands on), hull-crawler robot (odd
-  scale), hover skiff (reads as a hovercraft boat)
-- reworked: membrane-winged hunter (the kill was not drawn; the act is now
-  "crouching over the torn carcass of a horned beast")
-- fails: broken ringworld (drawn as a bracelet), stellar collector array,
-  hollowed moon fortress (set on the ground, strike not drawn), salvage
-  construction mech (stands on a snowfield in open space), maglev train
-  (drawn running through a market hall)
+- works: abyssal hunter, shell-backed reef grazer, cloud-grazing soarer (the
+  dive is now spoken as coming down out of the sky), hound unit, serpent unit,
+  scarab unit (spoken as "robot scarab"), void combat mech, hull-crawler robot,
+  stellar collector array, hollowed moon fortress, membrane-winged hunter
+  (wings named membranous, so they are no longer drawn feathered), hover skiff,
+  maglev train
+- weak: salvage construction mech (right in two of three renders in each of
+  `n2` and `n3`; the miss reads as a ship)
+- pulled: broken ringworld (drawn as a toy gyroscope or an abstract ribbon in
+  every round)
 
-Places:
+Places: all work.
 
-- works: megacity thoroughfare, megacity tower rooftop, crowded alien bazaar,
-  prison colony yard, giant frond thicket, ruined alien temple complex
-- weak: starship breaking yard (escape pods drawn hanging like lamps),
-  dockside spacer cantina (a large mech was placed in it; fixed with the
-  `headroom` token, not re-rendered)
-
-Space scenes in general were judged lackluster: giant structures render small
-and toy-like, and acts at that scale (tumbling, being struck) are not drawn.
+Acts dropped by the concern audit, not by a render: the hull-crawler's and the
+war robot's acts that hauled, towed or cut with an arm, and lost-limb acts. The
+hull-crawler gained three acts to keep its variety floor, each rendered in `n3`
+to `n5` before it shipped. Two first wordings failed there: a sealant spray
+was never drawn, and a "scorched" crater drew fire in vacuum. The hound's
+"pinning a raider" act dropped the raider in half its renders; "snarling over
+a fallen armoured raider" drew him in both.
 
 ## Fantasy
 
 Subjects:
 
-- works: river ferry
-- weak: queen (the knighting act cut her hand; replaced with "placing a medal
-  around a kneeling warrior's neck"), djinn (a small djinn drawn towering)
-- reworked: lamia (drawn in a kitchen and a ballroom; now lairs in ruins and
-  caverns, spoken as "she"), werewolf and lizardfolk warrior (home places
-  added), fisher and farmer (did not read as their trade), court jester (the
-  pie act was not drawn and was removed)
-- fails: hot-air balloon (envelope shape)
-- dropped: spider-centaur and spider-folk (the hybrid body looks wrong)
-- not judged on their own: giant eagle, giant toad, celestial guardian, dog
-  sled, reindeer sleigh
+- works: giant eagle, giant toad, lamia, lizardfolk warrior, queen, court
+  jester, farmer, djinn, celestial guardian, river ferry, hot-air balloon,
+  reindeer sleigh and dog sled (never worn; a festival or gilded look),
+  werewolf (spoken as "he", drawn once), fisher (the act no longer has a
+  haggling cook, who was drawn as a clone)
 
-Places:
-
-- works: towering bamboo forest, terraced hillside vineyard, plunging waterfall
-  gorge, bustling night market, canal city of arched bridges, weathered ship
-  deck at sea, grand palace ballroom, domed star observatory
-- castle kitchen: the place renders; the lamia placed in it did not belong
+Places: all work.
 
 ## Horror
 
 Subjects:
 
-- fails: murder of crows, swarm of moths, swarm of bats, swarm of wasps (the
-  swarm is drawn as a few large, tidy insects or birds, the attack is not
-  drawn, and the context is pulled into the foreground), ghost ferry,
-  doppelganger (draws three people), strangling thorn vine (victims not
-  readable), living marionette
-- weak: headless horseman (the missing head does not read), horned demon (a
-  ring of candles on a highway; now indoors only), gargoyle (placed away from
-  stonework; now only in gothic places), ghost train (does not read as a
-  ghost), drowned bride (does not read as horror)
+- works: fungus-ridden corpse, drowned bride, headless horseman, horned demon,
+  gargoyle, doppelganger (exactly two people), ghost train, ghost ferry, murder
+  of crows, swarm of moths, swarm of bats, swarm of wasps, cackling imp (the
+  crucifix is held up by a trembling priest, so the imp no longer holds it)
+- weak: strangling thorn vine, living marionette, antique hearse (the victim
+  is missing in one render of each)
 - killed: television set (consistently weak)
-- not judged on their own: fungus-ridden corpse, cackling imp, antique hearse
 
-Places:
-
-- works: deserted forest campsite, overgrown playground, abandoned school
-  corridor, derelict subway platform, mildewed old library, derelict nursery,
-  church belfry, upside-down manor hall, flooded hall of endless doors
-- weak: abandoned train carriage and endless staircase over a black void (a
-  far placement erased the act; far placement is now kept for idle acts only)
+Places: all work. The upside-down manor hall is spoken as a hall whose
+furniture hangs from the ceiling; "turned upside down" drew upside-down people.
 
 ## Lessons for the next content round
 
@@ -89,30 +68,16 @@ Places:
 - A far placement, or extra detail sentences, erase the act.
 - A horror act needs an awake victim in contact with the menace.
 - A subject needs a home place; a two-person hand-off of a weapon renders wrong.
-- A person spoken as "they" is often drawn twice; a subject whose noun says
-  "she" is spoken as "she".
-- Swarms are drawn as a few large, tidy animals, and old photographs in a
-  scene read as part of the swarm. Do not retry a swarm subject without a new
-  idea for how a model draws "many small things".
-- Giant space structures (ringworld, collector array, moon fortress) render
-  small and toy-like; a scale word alone does not fix it.
-- A vehicle whose act names a setting (maglev train) is drawn in whatever
-  place was drawn; it needs a home place, not just a guideway word.
+- A person spoken as "they" is drawn twice. A subject whose noun names a man
+  or a woman is spoken as "he" or "she" (`masculine` and `feminine` in
+  `data/genre.py`).
+- A second person named only by role in the act ("a haggling cook") is drawn
+  as a copy of the subject.
+- An object the subject acts on needs a holder in the frame, or the subject
+  holds it ("a crucifix blackens" put it in the imp's hand).
+- Giant space structures render small and toy-like when nothing in frame gives
+  scale; the ringworld never recovered.
+- The concern instruments read the raw value, not the spoken text, so a
+  flagged unreleased value is renamed, not reworded through `SPOKEN`.
 - The maintainer's bar is "would I put this in production"; a render that is
   merely recognisable is weak, not works.
-
-## Resuming this branch
-
-- 0.9.0 (`temp/fixes-0.9.0`) was built by porting the fixes out of this branch,
-  so after 0.9.0 merges, rebase or merge this branch onto `main`: expect
-  conflicts in `data/*.py`, `tests/test_concern_regressions.py`,
-  `docs/architecture.md` and `AGENTS.md`, and keep `main`'s side for every fix.
-- Ship content in small batches: only "works" entries, each with a fresh
-  render pair at release time. Re-render every "reworked" entry first.
-- The test changes left here and not in 0.9.0: `_PRONOUN_FREE` additions, the
-  `_EARTH` hover change, `test_content_additions`, the relation rows in
-  `test_situations`, the `test_boundary` change, and the script updates.
-- Answers already given to the maintainer: the reindeer sleigh shows its
-  reindeer and is never worn; the doppelganger is meant to show a second
-  person (it drew three, so it fails); the demon's ring of candles is indoor
-  only; the gargoyle needs a stonework place.

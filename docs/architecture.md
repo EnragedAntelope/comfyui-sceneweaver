@@ -3134,3 +3134,63 @@ hook" is "a dead deer strung up by its hind legs", and a "winding sheet" is a
 (`tests/boundary.py`). The mimic's "holding perfectly still among the debris"
 was idle and never drawn at 30000 seeds; its stillness is an ambush, so it is
 an `activity` spoken "lying in ambush among the debris".
+
+## Round XXXII content: the 0.10.0 content round
+
+0.10.0 ships the Round XXXII content that 0.9.0 held back: new subjects, places,
+acts and relations in all three packs. Each entry's render verdict is in
+`docs/round-xxxii-render-status.md`; only what rendered well shipped.
+
+### Content decisions
+
+- A celestial body has twice its old weight. Worlds are offered only in deep
+  space, so that weight is spent in few scenes and they were the rarest kind.
+- The new places and types gave creatures and robots a larger share, creatures
+  over a fifth of all subjects; both weights dropped to keep the mix.
+- "carrying" was considered as a relation and left out. A role belongs to a
+  kind, so nothing stops a pixie from carrying a castle.
+- "riding", "guarding", "repairing", "rescuing", "mimicking", "summoning" and
+  "warding off" are drawn only between the kinds whose roles fit.
+- The broken ringworld was pulled with its whole card: it rendered as a toy
+  gyroscope or an abstract ribbon in every round.
+- A werewolf is spoken as "he" (`masculine` in `data/genre.py`, beside
+  `feminine`); "they" drew two werewolves. Both now conjugate the verbs an
+  archetype authored for "they" ("has", "wears"), which also fixed "She has ...
+  and wear" on the existing queen, hedge witch, lamia and horror figure.
+- A grounded worker robot (the hull-crawler, the salvage construction mech) has
+  its own emitter pool with no thruster: a jet on a body that stands reads as a
+  flying machine.
+
+### The ring motif
+
+The single-subject share of sci-fi prompts that said "ring" was 7.45%. Most of
+it came from places and a context that are not about a ring: the docking ring,
+the ring station approach, the rotating habitat ring and the orbital ring
+segment. They keep their dropdown values (a saved workflow still loads) and are
+spoken without the word; a place that is a ring (a ring system, a shepherd gap)
+keeps it. The share fell to 4.05%, and `sample_distribution.py` reports the
+motif well under its ceiling.
+
+### Instruments
+
+Three checks fired on content that is right. `concern_flags.py` reports a mech in
+open space; the new `void frame` group is built for it and is exempt.
+`coherence_sweep.py` reports fire where there is no air; a star's streamer of
+fire is plasma, which `concern_flags_0916.py` already allowed, so a celestial
+body is exempt there too. The regression row for a robot in deep space also
+accepts the three types built for the void.
+
+The concern instruments read the raw value, not its `SPOKEN` form, so a new
+value they flag is renamed or dropped, never reworded: an act that hauls by a
+cable, a hull that has a prow, a scarab. The hull-crawler lost five acts that
+way and gained three acts, each rendered before it shipped, to stay above its
+variety floor.
+
+### Measured
+
+Every type of every pack was locked and drawn on 200 seeds, on 0.8.2 and on this
+version. No type lost more than a fifth of its distinct places, acts, forms,
+materials or variants, and every type gave 200 different prompts. In a free draw
+of 4000 scenes per pack the entropy of acts, places, forms, types and contexts
+rose in all three packs. The narrowest type is horror's "thing beneath the ice",
+which by definition has one place; its acts are what vary.

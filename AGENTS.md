@@ -8,9 +8,9 @@ genre is a data module and two registration lines.
 
 ## Current state
 
-_Last verified: 2026-12-14_
+_Last verified: 2026-12-15_
 
-- **Status:** `main` is v0.9.0, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.10.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -26,7 +26,10 @@ _Last verified: 2026-12-14_
   `docs/architecture.md`), and rewords three sci-fi values that pushed the
   `ring` motif over its ceiling. 0.9.0 is Round XXXII, fixes only: an audit's
   bugs, acts that name a place feature the scene lacks, far placements that
-  erased the act, and render-test fixes to shipped values. Registry: 0.8.1 was still Flagged on 2026-11-24 on
+  erased the act, and render-test fixes to shipped values. 0.10.0 ships the
+  Round XXXII content 0.9.0 held back (new subjects, places, acts and
+  relations in all three packs), only what rendered well, and dilutes the
+  sci-fi `ring` motif. Registry: 0.8.1 was still Flagged on 2026-11-24 on
   the recreate code's known false positive, review request open (see
   `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
@@ -42,7 +45,9 @@ _Last verified: 2026-12-14_
   `docs/architecture.md` ("Round XV" to "Round XXVIII" are the render-test rounds;
   "Round XXIX" is the subgenre content round; "Round XXX" is the variety round;
   "Round XXXI" gives the audits `--pack` and fixes what they found; "Round
-  XXXII" is the 0.9.0 fix round). Scene
+  XXXII" is the 0.9.0 fix round; "Round XXXII content" is the 0.10.0
+  content round, with each entry's render verdict in
+  `docs/round-xxxii-render-status.md`). Scene
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
 - **In progress:** nothing unmerged. Every merge to `main` beyond docs carries a
@@ -51,10 +56,9 @@ _Last verified: 2026-12-14_
   render-testing;
   each reported image becomes a fix plus a regression row. Head cropping on tall
   subjects was seen and deliberately not addressed yet (no forced "full figure"
-  framing until it recurs). New Round XXXII subjects, places, acts and
-  relations are held unmerged on the branch `temp/content-round-xxxii`, with
-  a per-subject render verdict in `docs/round-xxxii-render-status.md` there;
-  ship only what renders well. Not built: an exorcist and a mortician (they
+  framing until it recurs). Weak in render, shipped but watch: the salvage
+  construction mech, and the thorn vine, marionette and hearse acts that can
+  drop their victim. The broken ringworld was pulled. Not built: an exorcist and a mortician (they
   would only reskin the village priest).
 - **Known gaps:**
   - A situation can disagree with the pose a model draws (a fire drake breathing
