@@ -36,6 +36,7 @@ from collections import OrderedDict
 try:
     from .genre import (
         feminine,
+        masculine,
         CONTEXT_FIELD,
         ENVIRONMENT_FIELD,
         KIND_FIELD,
@@ -64,6 +65,7 @@ try:
 except ImportError:  # pragma: no cover -- standalone/test context
     from data.genre import (
         feminine,
+        masculine,
         CONTEXT_FIELD,
         ENVIRONMENT_FIELD,
         KIND_FIELD,
@@ -1039,7 +1041,7 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "djinn": ("lamp-bound", "dune-born", "palace-serving"),
     "celestial guardian": ("star-armoured", "mercy-bearing", "gate-keeping"),
     "hot-air balloon": ("fairground", "scouting", "royal"),
-    "snow sled": ("trail-worn", "chieftain-built", "fur-trading"),
+    "snow sled": ("festival", "chieftain-built", "fur-trading"),
 }
 _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "orc": (
@@ -2320,8 +2322,8 @@ CONDITION_POOLS: dict[str, tuple[str, ...]] = {
                   "weathered", "overgrown", "frost-rimed"),
     "vessel": ("weathered", "battle-scarred", "newly launched", "gilded", "wrecked", "abandoned",
                "storm-battered"),
-    # A sled is drawn with its team, so it is never a wreck.
-    "snow sled": ("weathered", "battle-scarred", "gilded", "storm-battered", "gleaming"),
+    # A sled is drawn with its team and reads as well kept; a worn one read as a wreck.
+    "snow sled": ("gilded", "gleaming", "frost-rimed"),
     "artifact": ("ancient", "cursed", "tarnished", "gleaming", "cracked", "dormant", "pristine",
                  "dust-covered"),
 }
@@ -6377,9 +6379,11 @@ ARCHETYPE_OF_SUBKIND: dict[str, str] = {
     # A made animal is spoken as an animal: "covered in" its plating, its fangs featured, not carried.
     **{v: "creature" for v in SUBKIND_GROUPS["brass beast"]},
     "queen": "she figure", "hedge witch": "she figure", "lamia": "she being",
+    "werewolf": "he being",
 }
 ARCHETYPES["she figure"] = feminine(ARCHETYPES["figure"])
 ARCHETYPES["she being"] = feminine(ARCHETYPES["being"])
+ARCHETYPES["he being"] = masculine(ARCHETYPES["being"])
 
 
 # ---------------------------------------------------------------------------
@@ -6699,6 +6703,10 @@ SPOKEN["kind"] = {"spirit or elemental": "spirit"}
 # Both lost their article: "rests on moss-covered altar stone", "bears stitched heraldic badge".
 SPOKEN["extras"] = {"moss-covered altar stone": "moss-covered stone altar"}
 SPOKEN["markings"] = {"stitched heraldic badge": "stitched heraldic badges"}
+# The haggling cook was drawn as a second fisher.
+SPOKEN["situation"] = {
+    "selling a basket of silver fish to a haggling cook": "holding up a basket of freshly caught silver fish",
+}
 # #706 a marsh hydra on a snowbound peak.
 # A marsh is a shore, not a coral reef.
 VALUE_NEEDS["subkind"]["marsh hydra"] = frozenset({"shoreline"})

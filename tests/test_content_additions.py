@@ -475,7 +475,7 @@ class RoundXXXIITests(unittest.TestCase):
             "ghost ferry", "murder of crows", "swarm of moths", "swarm of bats",
             "swarm of wasps")),
         (SCIFI_PACK, (
-            "broken ringworld", "stellar collector array", "hollowed moon fortress", "hound unit",
+            "stellar collector array", "hollowed moon fortress", "hound unit",
             "serpent unit", "scarab unit", "void combat mech", "hull-crawler robot",
             "salvage construction mech", "hover skiff", "maglev train", "membrane-winged hunter",
             "cloud-grazing soarer", "abyssal hunter", "shell-backed reef grazer")),

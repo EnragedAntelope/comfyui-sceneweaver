@@ -4487,7 +4487,8 @@ _SPOKEN_ENVIRONMENT: dict[str, str] = {
     "void of drifting furniture": "endless black void with old furniture drifting in it",
     # Said plainly it drew a snowy lake surface with the thing breaking through (#1302).
     "frozen lake bed": "flooded lake bed beneath a sheet of ice",
-    "upside-down manor hall": "manor hall turned upside down with its furniture hanging from the ceiling",
+    # "turned upside down" also hung the people in it from the ceiling.
+    "upside-down manor hall": "manor hall with its chairs and tables hanging upside down from the ceiling",
     "endless staircase over a black void": "endless stone staircase winding over a black void",
 }
 
@@ -4525,6 +4526,9 @@ SPOKEN: dict[str, dict[str, str]] = {
         "laying out cards by candle stub": "laying out cards beside a candle stub",
         # "a carcass" drew a hanging rag.
         "gutting a carcass strung up on a hook": "gutting a dead deer strung up by its hind legs",
+        # The imp was drawn holding the crucifix it laughs at; a wall is not in every place.
+        "laughing as a crucifix blackens in front of it":
+            "laughing as the crucifix a trembling priest holds up blackens",
     },
     # "sheet" drew a bedsheet ghost with two eyeholes.
     "material": {"grave-soiled winding sheet": "grave-soiled burial gown"},

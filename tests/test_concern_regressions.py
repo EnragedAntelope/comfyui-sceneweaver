@@ -1535,10 +1535,24 @@ CONCERNS = CONCERNS + (
             widgets={"entity1_subkind": "ghost train"}, pack=HORROR_PACK),
     *(
         Concern(f"a worn or wrecked {subkind}",
-                lambda r, d, t: said(r, "condition") in ("wrecked", "abandoned", "ruined", "derelict"),
+                lambda r, d, t: said(r, "condition") in (
+                    "wrecked", "abandoned", "ruined", "derelict", "weathered", "battle-scarred",
+                    "storm-battered") or "trail-worn" in t,
                 widgets={"entity1_subkind": subkind}, pack=FANTASY_PACK)
         for subkind in ("dog sled", "reindeer sleigh")
     ),
+    Concern("a werewolf spoken as they is drawn twice", lambda r, d, t: bool(re.search(r"\bThey\b", t)),
+            widgets={"entity1_subkind": "werewolf"}, pack=FANTASY_PACK),
+    Concern("the fisher's haggling cook is drawn as a second fisher", lambda r, d, t: "haggling cook" in t,
+            widgets={"entity1_subkind": "fisher"}, pack=FANTASY_PACK),
+    Concern("the imp holds the crucifix it laughs at", lambda r, d, t: "crucifix blackens in front of it" in t,
+            widgets={"entity1_subkind": "cackling imp"}, pack=HORROR_PACK),
+    Concern("people in the upside-down manor hang from the ceiling", lambda r, d, t: "turned upside down" in t,
+            widgets={"environment": "upside-down manor hall"}, pack=HORROR_PACK),
+    Concern("a membrane-winged hunter with feathered wings", lambda r, d, t: "feathered wing" in t,
+            widgets={"entity1_subkind": "membrane-winged hunter"}, pack=SCIFI_PACK),
+    Concern("the hound's raider is off-frame", lambda r, d, t: "raider off his feet" in t,
+            widgets={"entity1_subkind": "hound unit"}, pack=SCIFI_PACK),
     Concern("a fisher with nothing of the trade",
             lambda r, d, t: not re.search(r"fish|net\b|netting|hook|eel|gaff|catch|creel", t),
             widgets={"entity1_subkind": "fisher"}, pack=FANTASY_PACK),

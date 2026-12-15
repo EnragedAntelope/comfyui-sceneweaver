@@ -938,7 +938,7 @@ SUBKIND_POOLS: dict[str, tuple[str, ...]] = {
         "prison station", "void monastery", "terraforming tower",
         "arcology tower", "drydock cradle", "relay array",
         "refinery platform", "observation station", "salvage yard",
-        "broken ringworld", "stellar collector array", "hollowed moon fortress",
+        "stellar collector array", "hollowed moon fortress",
     ),
     "alien creature": (
         "insectoid", "arachnoid", "cephalopod", "avian analogue",
@@ -1089,7 +1089,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "passenger class": ("colony ship", "starliner", "generation ship", "troop transport", "hospital ship", "prison transport",),
     "survey class": ("scout ship", "survey vessel", "survey cutter",),
     "runner class": ("courier", "smuggler runner",),
-    "megastructure": ("broken ringworld", "stellar collector array", "hollowed moon fortress",),
+    "megastructure": ("stellar collector array", "hollowed moon fortress",),
     "habitat station": ("ring station", "torus habitat", "arcology tower", "trade hub", "void monastery",),
     "industrial station": ("orbital shipyard", "mining platform", "refuelling depot", "drydock cradle", "refinery platform", "salvage yard",),
     "military station": ("listening post", "defence platform", "prison station", "relay array",),
@@ -1278,8 +1278,6 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     # The subkind names the shape: a "torus habitat" was a cross-braced cruciform (#1253).
     "torus habitat": ("torus", "spoke-and-hub wheel", "trussed wheel", "stacked torus spindle"),
     "ring station": ("torus", "spoke-and-hub wheel", "trussed wheel", "stacked torus spindle"),
-    "broken ringworld": ("shattered band of linked arcs", "broken hoop trailing loose segments",
-                         "cracked ribbon of landscape", "half-collapsed hoop"),
     "stellar collector array": ("vast swarm of hexagonal mirrors", "curved lattice of collector panels",
                                 "open shell of overlapping mirrors", "fan of linked solar sails"),
     # Clad in plating it was drawn as a metal ball: the fortress is bare rock with a city inside.
@@ -2021,6 +2019,8 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "segmented": ("chitinous scythe arm", "grasping pincer", "jointed limb", "hooked claw arm", "articulated arm"),
     "vermiform": ("ciliated ribbon", "whip tail"),
     "winged": ("membranous wing", "feathered wing", "folding fin membrane"),
+    # Its name says membrane; "a pair of feathered wings" contradicted it.
+    "membrane-winged hunter": ("membranous wing", "folding fin membrane"),
     "aquatic": ("muscular flipper", "paddle fin"),
     "quadrupedal": ("spindly leg", "gripping foot pad", "articulated arm",
                     "spined tail club"),
@@ -6407,7 +6407,6 @@ VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
         "void combat mech": frozenset({"open-space"}),
         "hull-crawler robot": frozenset({"open-space"}),
         "salvage construction mech": frozenset({"open-space"}),
-        "broken ringworld": frozenset({"deep-space", "vast"}),
         "stellar collector array": frozenset({"deep-space", "vast"}),
         "hollowed moon fortress": frozenset({"deep-space", "vast"}),
         "hover skiff": frozenset({"shoreline"}),
@@ -7090,7 +7089,7 @@ _RING_FORMS: frozenset[str] = frozenset({
     "stacked disc column", "floating circle of shards",
     "looped torque ring",
     # Megastructures hang in space whole.
-    *FORM_POOLS["broken ringworld"], *FORM_POOLS["stellar collector array"], *FORM_POOLS["hollowed moon fortress"],
+    *FORM_POOLS["stellar collector array"], *FORM_POOLS["hollowed moon fortress"],
 })
 
 
@@ -9052,7 +9051,6 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "arcology tower": "arcology space station",
     "drydock cradle": "drydock space station",
     "relay array": "relay-array space station",
-    "broken ringworld": "shattered ringworld megastructure",
     "stellar collector array": "star-girdling collector megastructure",
     "hollowed moon fortress": "moon hollowed out into a fortress",
     # Wreck
@@ -9280,6 +9278,12 @@ SPOKEN[SITUATION_FIELD] = {
     "mantling its wings over a fresh kill": "crouching over the torn carcass of a horned beast",
     # A mimic holding still was idle and never drawn; its stillness is an ambush.
     "holding perfectly still among the debris": "lying in ambush among the debris",
+    # Both renders drew the hound alone: the raider was off-frame and its fall unread.
+    "ramming an armoured raider off his feet": "pinning a fallen armoured raider to the ground",
+    # A dive near the ground was drawn as a crash into it.
+    "folding both wings and plunging through a bank of cloud":
+        "folding both wings and plunging down out of a bank of cloud high overhead",
+    "diving on prey with its wings folded": "diving out of the sky at prey below with its wings folded",
 }
 # "swell" drew the surface waves of a sea inside the deep water.
 SPOKEN["aspect"] = {"stirred by a slow swell": "clouded with stirred-up silt"}
@@ -10836,7 +10840,6 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("own-face", "head-crest"),
     ("own-skin", "scaled-skin"),
     ("pristine-state", "worn-material"),
-    ("ruined-type", "pristine-state"),
     ("atmosphere-craft", "reentry-act"),
     ("derelict-subject", "working-port"),
     ("translucent-body", "opaque-shell"),
@@ -11250,7 +11253,6 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("rampless", "ramp-act"),
 )
 _TRAIT_REASONS.update({
-    "ruined-type|pristine-state": "a shattered ringworld was not commissioned yesterday",
     "beak-part|beak-part": "one beak: a creature with a beaked mouth carries no hooked beak as well",
     "rampless|ramp-act": "a walker, glider, pod or boat has no cargo ramp",
 })
@@ -12681,7 +12683,6 @@ _add_traits("subkind", {
     "maglev train": ("inherently-large",),
     **{v: ("inherently-vast",) for v in SUBKIND_GROUPS["megastructure"]},
 })
-_add_traits("subkind", {"broken ringworld": ("ruined-type",)})
 _add_traits("form", {v: ("legless-plan",) for v in FORM_POOLS["serpent unit"]})
 
 
