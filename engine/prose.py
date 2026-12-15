@@ -290,6 +290,15 @@ def _grammar(
     return grammar
 
 
+def _agree(act: str, archetype: "Archetype | None") -> str:
+    """A shared act is authored with "their"; a "she" subject raises her weapon."""
+    if archetype is None or archetype.pronoun in ("", "it", "they"):
+        return act
+    act = re.sub(r"\bthemselves\b", f"{archetype.pronoun_object}self", act)
+    act = re.sub(r"\btheir\b", archetype.possessive, act)
+    return re.sub(r"\bthem\b", archetype.pronoun_object, act)
+
+
 def _slot_text(
     name: str,
     available: Mapping[str, str],
@@ -513,7 +522,7 @@ def _entity_parts(
     situation = (
         _format(
             _template(pack, SITUATION_FIELD, archetype),
-            spoken_value(pack, SITUATION_FIELD, entity.situation),
+            _agree(spoken_value(pack, SITUATION_FIELD, entity.situation), archetype),
         )
         if entity.situation
         else None

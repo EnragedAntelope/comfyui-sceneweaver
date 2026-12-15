@@ -465,14 +465,14 @@ class RoundXXXIITests(unittest.TestCase):
     )
     SUBJECTS = (
         (FANTASY_PACK, (
-            "giant eagle", "giant toad", "lamia", "werewolf", "lizardfolk warrior", "spider-folk weaver",
+            "giant eagle", "giant toad", "lamia", "werewolf", "lizardfolk warrior",
             "queen", "court jester", "fisher", "farmer", "djinn", "celestial guardian", "river ferry",
             "hot-air balloon", "dog sled", "reindeer sleigh")),
         (HORROR_PACK, (
             "fungus-ridden corpse", "drowned bride", "headless horseman", "horned demon", "cackling imp",
-            "gargoyle", "doppelganger", "man-eating vine", "hanging marionette", "rotary telephone",
-            "ceremonial dagger", "television set", "antique wedding dress", "antique hearse", "ghost train",
-            "derelict ferry", "writhing mass of leeches", "murder of crows", "swarm of moths",
+            "gargoyle", "doppelganger", "strangling thorn vine", "living marionette",
+            "antique hearse", "ghost train",
+            "ghost ferry", "murder of crows", "swarm of moths", "swarm of bats",
             "swarm of wasps")),
         (SCIFI_PACK, (
             "broken ringworld", "stellar collector array", "hollowed moon fortress", "hound unit",

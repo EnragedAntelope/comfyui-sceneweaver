@@ -117,7 +117,7 @@ and nothing burns under the sea.
 **The dead** - ghouls, vampires, bog bodies, drowned revenants. **Spirits** -
 banshees, poltergeists, weeping apparitions. **Cryptids** from werewolves to
 antlered stalkers, gargoyles and living scarecrows, a **headless horseman**,
-**demons and eldritch horrors**, **swarms** of crows, wasps and leeches,
+**demons and eldritch horrors**, **swarms** of crows, bats and wasps,
 **cultists, stalkers and survivors**, **cursed objects** from porcelain dolls to
 spirit boards, and **haunted places** - some of which, like a ghost train, come to
 you. Dread is staged, not splattered: stillness is a

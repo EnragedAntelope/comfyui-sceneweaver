@@ -199,8 +199,8 @@ _MASS_HEADS: frozenset[str] = frozenset({
     "mottling", "panelling", "patterning", "piping", "polishing", "scarring",
     "striping", "studding",
     # material
-    "dust", "flesh", "floss", "glass", "ice", "metal", "obsidian", "resin",
-    "rock", "stone", "tissue", "secretion", "lace", "membrane", "mesh",
+    "dust", "flesh", "floss", "ice", "metal", "obsidian", "resin",
+    "tissue", "secretion", "lace", "mesh",
     "weave", "cuticle", "bark-skin", "scale", "bone", "chainmail", "gauze", "linen",
 })
 

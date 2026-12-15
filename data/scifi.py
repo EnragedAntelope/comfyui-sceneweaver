@@ -22,6 +22,7 @@ Authoring rules for whoever fills those pools:
 from __future__ import annotations
 
 from collections import OrderedDict
+from dataclasses import replace
 
 try:
     from .genre import (
@@ -31,6 +32,7 @@ try:
         ENVIRONMENT_FIELD,
         FieldSpec,
         GenrePack,
+        far_placement_traits,
         HeadPhrase,
         KIND_FIELD,
         POOL_DEFAULT_KEY,
@@ -55,6 +57,7 @@ except ImportError:  # pragma: no cover -- standalone/test context
         ENVIRONMENT_FIELD,
         FieldSpec,
         GenrePack,
+        far_placement_traits,
         HeadPhrase,
         KIND_FIELD,
         POOL_DEFAULT_KEY,
@@ -1157,6 +1160,8 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "caste swarm": ("queen-guard", "forager-caste", "nursery-caste"),
     "winged": ("crested", "carrion-feeding", "migratory"),
     "aquatic": ("deep-trench", "lure-bearing", "armoured"),
+    "cloud-grazing soarer": ("crested", "migratory", "storm-riding"),
+    "shell-backed reef grazer": ("deep-trench", "armoured", "shallow-water"),
     "fungal colony": ("spore-heavy", "rot-feeding", "parasitic"),
     "crystalline growth": ("smoke-cored", "fracture-healed", "metal-veined"),
     "plant-form": ("carnivorous", "thorned", "bloom-crowned"),
@@ -1219,6 +1224,8 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "caste swarm": ("thick lacquered war-chitin", "dust-dulled chitin", "soft unhardened chitin"),
     "winged": ("plumed filament coat", "bare scabbed hide", "wind-polished scale"),
     "aquatic": ("pressure-thickened hide", "lure-spotted hide", "plated scute armour"),
+    "cloud-grazing soarer": ("plumed filament coat", "wind-polished scale", "slick wind-scoured hide"),
+    "shell-backed reef grazer": ("pressure-thickened hide", "plated scute armour", "algae-streaked hide"),
     "fungal colony": ("spore-caked tissue", "slick decaying tissue", "vein-threaded tissue"),
     "crystalline growth": ("smoke-cored silicate", "seam-healed silicate shell", "metal-veined silicate"),
     "plant-form": ("sticky glandular bark-skin", "thorn-studded bark-skin", "petal-sheathed skin"),
@@ -1275,8 +1282,13 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
                          "cracked ribbon of landscape", "half-collapsed hoop"),
     "stellar collector array": ("vast swarm of hexagonal mirrors", "curved lattice of collector panels",
                                 "open shell of overlapping mirrors", "fan of linked solar sails"),
-    "hollowed moon fortress": ("deeply trenched cratered sphere", "half-excavated sphere wrapped in scaffolding",
-                               "armoured sphere with a gaping hangar mouth", "terraced sphere of rock and gun decks"),
+    # Clad in plating it was drawn as a metal ball: the fortress is bare rock with a city inside.
+    "hollowed moon fortress": ("grey cratered moon with one vast round hangar mouth in its face",
+                               "cracked grey moon with a city of lights visible inside",
+                               "grey cratered moon banded with deep trenches full of tiny lights",
+                               "grey cratered moon studded with clusters of tiny gun towers",
+                               "split grey moon with its two halves joined by a blazing core",
+                               "pitted dark moon with rows of tiny windows ringing every crater"),
     # A "power cell array" was drawn as a stone macaron (#1252): its shape says what it is.
     "power cell array": ("rack of luminous energy cells", "stacked column of luminous energy cells") + ("ring of luminous energy cells", "lattice of luminous energy cells",),
     "space station": (
@@ -1398,6 +1410,10 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "winged":         ("hollow-boned winged frame", "long-tailed gliding frame",
                        "broad-winged soaring frame", "four-winged darting frame"),
     "aquatic":        ("flattened ray-body", "coiled spiral shell") + ("streamlined fin-tailed body", "broad-paddled swimming body"),
+    "cloud-grazing soarer": ("vast ray-winged gliding frame", "long-tailed gliding frame",
+                             "broad-winged soaring frame", "hollow-boned winged frame"),
+    "shell-backed reef grazer": ("domed shell over paddling flippers", "coiled spiral shell",
+                                 "broad ridged shell with a blunt snout", "flat shell with a long neck"),
     "amorphous":      ("quivering gel body", "sprawling colonial body", "towering pillar of gel",
                        "low spreading slime sheet"),
     "sessile growth": ("branching crystalline lattice", "stalked polyp column"),
@@ -1437,15 +1453,22 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
                        "insectile six-legged chassis", "serpentine segmented chassis",
                        "multi-legged strider chassis"),
     "static unit":    ("boxy utility chassis", "tracked chassis", "wheeled drone body") + ("squat pillar chassis",),
-    "hound unit":     ("lean four-legged sprinter chassis", "broad-shouldered four-legged chassis",
-                       "long-legged coursing chassis", "low prowling chassis"),
+    "hound unit":     ("lean long-snouted hound body on four jointed legs", "broad-chested long-snouted hound body",
+                       "long-legged coursing hound body", "low prowling hound body"),
     "serpent unit":   ("serpentine segmented chassis", "coiling many-jointed chassis",
-                       "rearing hooded chassis", "ribbed tubular chassis"),
+                       "cobra-necked segmented chassis", "ribbed tubular chassis"),
     "scarab unit":    ("domed six-legged chassis", "insectile six-legged chassis",
                        "split-cased six-legged chassis", "horned six-legged chassis"),
     "void frame":     ("broad-shouldered zero-gravity frame", "four-armed zero-gravity frame",
                        "long-limbed spaceborne frame", "splay-clawed clamping chassis",
                        "squat many-armed spaceborne frame"),
+    # A humanoid "frame" was drawn standing on nothing: one flies, the other clamps.
+    "void combat mech": ("broad-shouldered war frame with booster engines for legs",
+                         "four-armed war frame with a bank of thrusters on its back",
+                         "lean war frame with swept thruster wings",
+                         "hunched war frame slung between two booster pods"),
+    "hull-crawler robot": ("flat eight-limbed clamping chassis", "low many-limbed hull-gripping chassis",
+                           "insectile magnetic-footed chassis", "segmented hull-hugging chassis"),
 
     # wreck -- what the wreck used to be
     "hull wreck":     ("hull snapped in two behind its engine pods", "split-open pressure hull", "flattened impact hull",
@@ -1467,6 +1490,8 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     # anachronism, only the automotive *parts* elsewhere in the pool were.
     "hovering":       ("low skimmer hull", "teardrop hover hull", "twin-pod repulsor hull",
                        "articulated repulsor-skirt hull", "plated hover-pallet chassis"),
+    "hover skiff":    ("low skimmer hull", "flat open hull with a raised prow", "long narrow open hull",
+                       "broad open hull with side rails"),
     "rail craft":     ("long segmented streamlined hull", "bullet-nosed string of carriages",
                        "double-decked string of carriages", "wedge-nosed armoured locomotive hull"),
     "flying":         ("blunt gravlift wedge", "flat underslung gravlift hull",
@@ -1607,6 +1632,8 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     + _VARIANT_MATERIAL["segmented"],
     "vermiform": ("ferrofluid skin", "gelatinous membrane", "gel-sheathed membrane") + _VARIANT_MATERIAL["vermiform"],
     "winged": ("photonic scale", "iridescent film", "plated bone") + _VARIANT_MATERIAL["winged"],
+    "cloud-grazing soarer": ("photonic scale", "iridescent film", "plated bone") + _VARIANT_MATERIAL["cloud-grazing soarer"],
+    "shell-backed reef grazer": ("scaled hide", "gel-sheathed membrane") + _VARIANT_MATERIAL["shell-backed reef grazer"],
     "aquatic": ("scaled hide", "gel-sheathed membrane") + _VARIANT_MATERIAL["aquatic"],
     "sessile growth": ("fungal tissue", "fibrous bark-skin", "waxy cuticle"),
     "fungal colony": ("fungal tissue", "waxy cuticle") + _VARIANT_MATERIAL["fungal colony"],
@@ -2265,6 +2292,8 @@ SENSOR_POOLS: dict[str, tuple[str, ...]] = {
         "flat scanner panel",
         "multispectral optic", "proximity sensor fin", "audio pickup horn",
     ),
+    # A dome for a head is a tank, not an animal.
+    "beast machine": ("long sensor snout", "proximity sensor fin", "acoustic pickup grille"),
     # A hand-sized drone looks through its shell, not on stalks.
     "small drone": ("optic dome", "multispectral optic", "flat scanner panel"),
     "alien artifact": (
@@ -2827,6 +2856,8 @@ _COUNT_WORN = ("a single", "a pair of")
 CARDINALITY_COUNTS: dict[str, tuple[str, ...]] = {
     "a lone part": ("a single",),
     "a matched pair": _COUNT_PAIR,
+    # "It has a single membranous wing": a living body's wings and flippers come in twos.
+    "a body pair": ("a pair of",),
     "a worn fitting": _COUNT_WORN,
     "a drive unit": ("a single", "a pair of", "three", "four"),
     "a small set": ("a single", "a pair of", "three", "four", "six"),
@@ -2951,9 +2982,9 @@ _CARDINALITY_APPENDAGES = _cardinality(
     ("a matched pair", (
         "stern stabiliser vane", "ballast tank blister",
         "accretion spiral arm", "canard fin", "spin counterweight module", "heavy drill arm",
-        "feathered wing", "folding fin membrane", "gauntleted hand", "grasping pincer",
+        "gauntleted hand", "grasping pincer",
         "hinged fin panel", "hinged panel wing", "rock-cutting claw arm",
-        "magnetic boot", "membranous wing", "muscular flipper", "engine pylon", "paddle fin",
+        "magnetic boot", "engine pylon",
         "plasma welding head", "sample drill arm", "sampling probe arm", "shield mount arm",
         "spiral fluke",
         "repulsor stabiliser vane",
@@ -2961,6 +2992,7 @@ _CARDINALITY_APPENDAGES = _cardinality(
         "telescoping manipulator", "tool harness arm", "tool turret arm",
         "ventral stabiliser fin", "welding torch arm",
     )),
+    ("a body pair", ("feathered wing", "folding fin membrane", "membranous wing", "muscular flipper", "paddle fin")),
     ("a worn fitting", (
         "cybernetic arm",
         "articulated exo-limb", "backpack thruster pod", "magnetic safety clamp",
@@ -3109,7 +3141,7 @@ _CARDINALITY_SENSORS = _cardinality(
         "forward lidar blister", "roof optic turret",
         "bent sensor boom", "split detector fairing", "cracked scanner dome",
         "crushed sensor fairing", "forward radar plate", "forward scanner dome",
-        "fouled lidar pod", "fouled sensor pod", "optic dome",
+        "fouled lidar pod", "fouled sensor pod", "optic dome", "long sensor snout",
         "optical telescope tube", "roof-mounted sensor pod", "roof scanner dome",
         "scanner dome", "sensor crown", "sensor mast", "shattered antenna dish",
         "smooth sensory dome", "snapped periscope tube", "telescope tube",
@@ -3660,7 +3692,7 @@ _SITUATION_SPACEFARER = (
     "stumbling as the ground gives way underfoot",
     "skidding down a loose slope on their heels",
     "diving flat as something streaks low overhead",
-    "shielding their eyes from a blinding searchlight",
+    "cowering in the beam of a searchlight tower",
     "being dragged sideways by a surging current",
     "kicking back from a sudden eruption of silt",
     "losing their grip on a guideline in the current",
@@ -4249,7 +4281,7 @@ _OWN_HAULER_CLASS = (
 _OWN_PASSENGER_CLASS = (
     "extending a long boarding gantry",
     "turning slowly with crowds at its promenade windows",
-    "releasing a string of lifeboats from its flank",
+    "launching a string of small round escape pods from its flank",
     "unfolding a broad sunshield over its passenger decks",
     "shepherding a pair of escort fighters alongside",
     "drawing in its docking arms before departure",
@@ -4412,13 +4444,34 @@ _OWN_WINGED = (
     "landing on a jagged outcrop",
 )
 
+_OWN_CLOUD_GRAZER = (
+    "scooping up a swarm of tiny fliers in its gaping mouth",
+    "wheeling away as a smaller hunter snaps at its wing",
+    "bursting up through a bank of cloud",
+    "folding both wings and plunging through a bank of cloud",
+    "sheltering a calf beneath one outspread wing",
+    "gliding at the head of a small flock of its own kind",
+    "drifting asleep on outspread wings",
+)
+
+_OWN_REEF_GRAZER = (
+    "pulling its head into its shell as a hunter strikes",
+    "ramming a rival with the rim of its shell",
+    "bursting up out of the silt in a brown cloud",
+    "ripping up a clump of luminous weed in its mouth",
+    "nibbling a stalk of luminous weed",
+    "carrying a garden of luminous polyps on its shell",
+    "rowing itself over the sea floor with its flippers",
+    "resting half buried in silt with its eyes showing",
+)
+
 _OWN_AQUATIC = (
     "herding a swarm of tiny swimmers into a tight ball",
-    "breaching the surface in a burst of spray",
+    "spiralling up out of the depths after a fleeing swimmer",
     "sifting the silt with its snout",
     "hanging motionless in the current",
     "flaring its fins in a threat display",
-    "darting into a crevice in the reef",
+    "darting into a crevice in the rocks",
 )
 
 _OWN_AMORPHOUS = (
@@ -4556,14 +4609,14 @@ _OWN_STATIC_UNIT = (
 _OWN_BEAST_MACHINE = (
     "springing onto a fleeing intruder's back",
     "lunging at an armoured raider",
-    "rearing up to strike at a looming mech",
+    "ramming an armoured raider off his feet",
     "lowering its head to scan a trail",
     "standing guard over a wounded salvager",
     "pulling a trapped miner out of fallen rubble",
     "shaking a cloud of dust from its plating",
     "curling up around a heat vent to recharge",
-    "leading a lost child by the sleeve",
-    "circling a cornered thief",
+    "hauling a metal supply case twice its size",
+    "leaping over a wide crack in the ground",
 )
 
 _OWN_VOID_FRAME = (
@@ -4578,11 +4631,91 @@ _OWN_VOID_FRAME = (
     "launching off a hull on a burst of plasma",
     "slicing a wrecked hull apart with a plasma cutter",
     "bracing against a hull as its cannon discharges",
-    "smashing through a field of tumbling wreckage",
+    "boosting through tumbling wreckage with its thrusters flaring",
+)
+
+#: It lives on a hull, so every act of it has one underfoot.
+_OWN_HULL_CRAWLER = (
+    "clamping itself flat as debris streaks past",
+    "clinging on as plasma bolts streak past",
+    "crawling out of a jagged hole in the plating",
+    "chasing a smaller robot across the plating",
+    "pulling a stranded spacewalker back to the hull",
+    "prying a blinking mine off the plating",
+    "gripping the plating as the engines flare",
+    "peeling back a buckled hull plate",
+    "welding a seam in the plating in a shower of sparks",
+    "climbing over the rim of a starship's engine bell",
+    "sweeping a sensor beam along the plating",
+    "carrying a spare hull plate on its back",
+    "scraping frost off a viewport",
+    "bolting an antenna mast onto the plating",
+    "clinging motionless with its lights dimmed",
+    "shielding a spacewalker from streaking debris",
+    "fending off a smaller robot with a cutting arm",
+    "plugging a split seam as vapour pours out of it",
+    "hauling a tumbling spacewalker in by a safety line",
+    "burning through sealed plating with a cutting torch",
+    "dragging a torn cable back into place",
+    "lifting a dented plate off a tangle of sparking cables",
+)
+_HULL_CRAWLER_SHARED = (
+    "welding a plate over a hull breach",
+    "sealing a cracked viewport with a foam spray",
+)
+
+_OWN_WAR_MECH = (
+    "slicing through a wrecked starship with a long energy blade",
+    "bracing behind a battered shield as plasma bolts burst against it",
+    "streaking through wreckage with its back thrusters blazing",
+    "firing twin arm cannons at an attacking starship",
+    "tearing the engine off an attacking starship",
+    "bursting out through the side of an exploding starship",
+    "twisting aside as a missile streaks past its shoulder",
+    "firing a volley of missiles from its shoulders",
+    "punching through the armour of an attacking starship",
+    "shielding a small starship from a storm of debris",
+    "cutting a spinning asteroid in half with an energy blade",
+    "diving head first toward a burning starship",
+    "charging forward with an energy lance levelled",
+    "losing an arm in a burst of sparks and flame",
+    "towing a crippled starship by a thick cable",
+    "pushing a crippled starship clear of a debris field",
+    "drawing a long energy blade from its back",
+    "levelling a long rifle at a distant starship",
+    "kicking off a drifting asteroid",
+    "carrying a rescued escape pod against its chest",
+    "flying at the head of a wedge of small fighter starships",
+    "drifting lifeless among wreckage with its eyes dark",
+    "floating guard beside a huge starship",
+)
+
+_OWN_MOON_FORTRESS = (
+    "firing one enormous beam of light out of its largest crater",
+    "firing its gun towers at a swarm of tiny attacking starships",
+    "shuddering as explosions ripple across its craters",
+    "launching a stream of tiny starships like specks of light",
+    "swallowing a tiny captured starship into its hangar mouth",
+    "breaking open along a molten crack that splits it in two",
+    "blasting itself out of orbit on a crown of colossal engines",
+    "being struck by a huge tumbling asteroid",
+    "pouring a river of molten rock out of a broken crater",
+    "flaring every one of its windows alight at once",
+    "dwarfing a passing fleet of tiny starships",
+    "drawing in a long line of tiny cargo starships",
+    "sweeping a searchlight beam across a tiny drifting starship",
+    "shedding a long stream of grey dust and broken rock",
+    "opening a pair of vast armoured gates in its surface",
+    "raising a shimmering energy shield around itself",
+    "bleeding a plume of white vapour from a punctured crater",
+    "towing a tiny wrecked starship on a tractor beam",
+    "eclipsing a blazing star",
+    "hanging dark and silent with a single window alight",
+    "turning slowly to show the city hollowed into its far side",
 )
 
 _OWN_MEGASTRUCTURE = (
-    "shedding a broken section that tumbles slowly away",
+    "trailing a slow stream of broken plating",
     "turning slowly around a small white star",
     "being swarmed by tiny construction starships",
     "dwarfing a passing fleet of starships",
@@ -4792,6 +4925,9 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "vermiform": _CREATURE_ANY + _CREATURE_BODILY + _CREATURE_MOBILE + _CREATURE_BURROWING + _CREATURE_JAWED + _CREATURE_COILED + _OWN_VERMIFORM,
     "winged": _CREATURE_ANY + _CREATURE_BODILY + _CREATURE_MOBILE + _CREATURE_SOARING + _CREATURE_JAWED + _OWN_WINGED,
     "aquatic": _CREATURE_ANY + _CREATURE_BODILY + _CREATURE_MOBILE + _CREATURE_JAWED + _CREATURE_GILLED + _CREATURE_UNDER_ICE + _OWN_AQUATIC,
+    # A grazer carries no kill: the jawed and hunting acts belong to its group's hunters.
+    "cloud-grazing soarer": _CREATURE_ANY + _CREATURE_BODILY + _CREATURE_MOBILE + _CREATURE_SOARING + _OWN_CLOUD_GRAZER,
+    "shell-backed reef grazer": _CREATURE_ANY + _CREATURE_BODILY + _CREATURE_MOBILE + _CREATURE_GILLED + _CREATURE_UNDER_ICE + _OWN_REEF_GRAZER,
     "amorphous": _CREATURE_ANY + _CREATURE_BODILY + _CREATURE_MOBILE + _CREATURE_SWARMING + _CREATURE_ENGULFING + _OWN_AMORPHOUS,
     "sessile growth": _CREATURE_ANY + _CREATURE_ROOTED_BODILY + _CREATURE_ROOTED + _CREATURE_SPORING + _ROOTED_ACTS + _OWN_SESSILE_GROWTH,
     "quadrupedal": _CREATURE_ANY + _CREATURE_BODILY + _CREATURE_MOBILE + _CREATURE_LIMBED + _CREATURE_JAWED + _CREATURE_SPINED + _OWN_QUADRUPEDAL,
@@ -4826,7 +4962,10 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "heavy chassis": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_HEAVY_CHASSIS,
     "beast machine": _SITUATION_BEAST_MACHINE + _MACHINE_EVENTS + _ROBOT_ACTS + _OWN_BEAST_MACHINE,
     "void frame": _SITUATION_DRONE_SPACE + _MACHINE_EVENTS + _OWN_VOID_FRAME,
+    "hull-crawler robot": _OWN_HULL_CRAWLER + _HULL_CRAWLER_SHARED,
     "megastructure": _SITUATION_STATION + _STATION_ACTS + _OWN_MEGASTRUCTURE,
+    "hollowed moon fortress": _OWN_MOON_FORTRESS,
+    "void combat mech": _OWN_WAR_MECH,
     "rail craft": ("idling with its lights on", "slipping through a closing gap at full speed") + _OWN_RAIL_CRAFT,
     "static unit": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_STATIC_UNIT,
     "wheeled/tracked": _SITUATION_VEHICLE + _SITUATION_VEHICLE_SKY + _SITUATION_VEHICLE_FLOOR + _SITUATION_VEHICLE_SKY2 + _SITUATION_VEHICLE_FLOOR2 + _SITUATION_VEHICLE_SUBMERGED + _SITUATION_VEHICLE_FLOOR3 + _OWN_WHEELED_TRACKED,
@@ -5582,15 +5721,15 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
         "beneath a guard tower",
     ),
     "giant frond thicket": _STG_SOME + (
-        "far off between the stalks", "at the foot of a towering frond", "between two arching roots",
-        "on a low rise a little way off",
+        "between two thick stalks", "at the foot of a towering frond", "between two arching roots",
+        "in a trampled clearing",
     ),
     "ruined alien temple complex": _STG_SOME + (
         "on a flight of cracked stone steps", "between two leaning pillars", "at the foot of a toppled idol",
         "far off across the open ground",
     ),
     "starship breaking yard": _STG_SOME + (
-        "beside a heap of cut hull plate", "beneath a towering cutting frame", "in the lee of a stripped hull",
+        "beside a stack of stripped engine parts", "beneath a towering cutting frame", "in the lee of a stripped hull",
         "partway along a line of vehicle tracks", "far off across the open ground",
     ),
     "interior": _STG_INTERIOR,
@@ -5637,12 +5776,14 @@ _ASP_ROOM = (
     "strewn with spilled cargo", "under repair, with wall panels pulled open",
     "frosted over after a coolant leak", "partly flooded with coolant", "overgrown with creeping vines",
 )
-_ASP_CONCOURSE = (
-    "deserted after an evacuation", "decked with festival banners", "strewn with spilled cargo",
+_ASP_CROWD = (
+    "decked with festival banners", "strewn with spilled cargo",
     "barricaded with stacked cargo pods", "littered with debris after a riot", "freshly ransacked",
 )
+_ASP_CONCOURSE = ("deserted after an evacuation",) + _ASP_CROWD
 _ASP_OPEN_AIR = ("in a gusting wind", "beneath a gathering storm", "in a steady downpour", "slick with recent rain")
-_ASP_STREET = _ASP_CONCOURSE + ("in a steady downpour", "slick with recent rain")
+# A crowded place is never "deserted after an evacuation".
+_ASP_STREET = _ASP_CROWD + ("in a steady downpour", "slick with recent rain")
 _ASP_ROOFTOP = _ASP_OPEN_AIR + ("strewn with spilled cargo", "barricaded with stacked cargo pods")
 _ASP_YARD = _ASP_OPEN_AIR + (
     "littered with debris after a riot", "barricaded with stacked cargo pods", "under lockdown, with every gate sealed",
@@ -5660,7 +5801,7 @@ ASPECT_POOLS: dict[str, tuple[str, ...]] = {
     "crowded alien bazaar": _ASP_STREET,
     "megacity tower rooftop": _ASP_ROOFTOP,
     "prison colony yard": _ASP_YARD,
-    "dockside spacer cantina": _ASP_CONCOURSE,
+    "dockside spacer cantina": _ASP_CROWD,
     "interior": _ASP_ROOM,
 }
 
@@ -6030,7 +6171,15 @@ _HATCHLESS_ROOMS = frozenset({
     "alien hive resin chamber", "living bioship corridor", "terraced arboretum dome",
     "rotating habitat ring with curving ground", "dockside spacer cantina",
 })
+#: A building-sized machine fills these wall to wall: a tracked mech was drawn parked in a bar.
+_SMALL_ROOMS = frozenset({
+    "cockpit interior", "spacecraft bridge", "spacecraft corridor", "spacecraft interior", "airlock chamber",
+    "cryogenic stasis bay", "medical bay", "observation cupola", "subterranean moon base corridor",
+    "crew commons", "brig", "armoury", "chapel", "data vault", "maintenance crawlway", "crew quarters",
+    "genetics laboratory", "living bioship corridor", "dockside spacer cantina", "hydroponics bay",
+})
 _PLACE_TOKENS: dict[str, tuple[str, ...]] = {
+    "headroom": tuple(p for p in _ENVIRONMENT_SURFACE + _ENVIRONMENT_INTERIOR if p not in _SMALL_ROOMS),
     "corridor": (
         "spacecraft corridor", "spacecraft interior", "space station interior", "maintenance crawlway",
         "subterranean moon base corridor", "living bioship corridor", "station docking ring interior",
@@ -6248,6 +6397,10 @@ VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
         "cloud-grazing soarer": frozenset({"sky"}),
         "abyssal hunter": frozenset({"submerged"}),
         "shell-backed reef grazer": frozenset({"submerged"}),
+        **{v: frozenset({"floor", "headroom"}) for v in (
+            "combat mech", "mining loader", "siege mech", "terraforming walker", "scout walker",
+            "cargo hauler unit",
+        )},
         "hound unit": frozenset({"floor"}),
         "serpent unit": frozenset({"floor"}),
         "scarab unit": frozenset({"floor"}),
@@ -6268,10 +6421,6 @@ VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
         "ice cutter": frozenset({"floor", "cold"}),
         "walker": frozenset({"floor"}),
         "labour droid": frozenset({"floor"}),
-        "combat mech": frozenset({"floor"}),
-        "mining loader": frozenset({"floor"}),
-        "cargo hauler unit": frozenset({"floor"}),
-        "terraforming walker": frozenset({"floor"}),
         "sentry unit": frozenset({"floor"}),
         "security automaton": frozenset({"floor"}),
         "exosuit walker": frozenset({"floor"}),
@@ -6973,7 +7122,9 @@ _ROBOT_FORM_STANCES: dict[str, frozenset[str]] = {
     # A serpent slides: it neither walks nor rolls.
     **{v: _STANCE_STATIC for v in FORM_POOLS["serpent unit"]},
     # A void frame drifts on its thrusters or clamps onto a hull.
-    **{v: frozenset({"floats", "rests"}) for v in FORM_POOLS["void frame"]},
+    **{v: frozenset({"floats", "rests"}) for v in (
+        FORM_POOLS["void frame"] + FORM_POOLS["void combat mech"] + FORM_POOLS["hull-crawler robot"]
+    )},
 }
 _VEHICLE_FORM_STANCES: dict[str, frozenset[str]] = {
     "boxy tracked hull": _STANCE_WHEEL,
@@ -6986,6 +7137,7 @@ _VEHICLE_FORM_STANCES: dict[str, frozenset[str]] = {
     "low wedge chassis": _STANCE_WHEEL,
     "low skimmer hull": _STANCE_HOVER,
     "teardrop hover hull": _STANCE_HOVER,
+    **{v: _STANCE_HOVER for v in FORM_POOLS["hover skiff"]},
     "twin-pod repulsor hull": _STANCE_HOVER,
     "articulated repulsor-skirt hull": _STANCE_HOVER,
     "plated hover-pallet chassis": _STANCE_HOVER,
@@ -7032,9 +7184,9 @@ def _form_stances() -> dict[str, frozenset[str]]:
     stances.update(_VEHICLE_FORM_STANCES)
     for value in FORM_POOLS["alien creature"]:
         stances.setdefault(value, _STANCE_WALK)
-    for value in FORM_POOLS["winged"]:
+    for value in FORM_POOLS["winged"] + FORM_POOLS["cloud-grazing soarer"]:
         stances[value] = _STANCE_WING
-    for value in FORM_POOLS["aquatic"]:
+    for value in FORM_POOLS["aquatic"] + FORM_POOLS["shell-backed reef grazer"]:
         stances[value] = _STANCE_SWIM
     for value in FORM_POOLS["diffuse being"] + FORM_POOLS["void dweller"]:
         stances[value] = _STANCE_FLOAT
@@ -8746,6 +8898,21 @@ ARCHETYPES: dict[str, Archetype] = {
     ),
 }
 
+#: A war machine in a fight: four parts and a pair of acoustic grilles buried the act.
+ARCHETYPES["war mech"] = replace(
+    ARCHETYPES["machine"], omits=frozenset({"sensors", "extras", "aperture"}), detail_cap=7,
+    detail_priority=("form", "subkind", "material", "primary_color", "scale"),
+    detail_rotation={"armament": 1.2, "markings": 0.6, "surface_detail": 0.5, "emitters": 0.5,
+                     "appendages": 0.4, "accent_color": 0.3},
+)
+#: A moon is rock: any plating, banding or mast spoken about it turns it into a metal ball.
+ARCHETYPES["moon"] = replace(
+    ARCHETYPES["structure"], detail_cap=5, detail_rotation_slots=0, detail_rotation={},
+    omits=frozenset({"material", "primary_color", "surface_detail", "markings", "accent_color", "emitters",
+                     "appendages", "extras", "aperture", "sensors", "armament"}),
+    detail_priority=("form", "subkind", "scale", "condition"),
+)
+
 ARCHETYPE_OF_KIND: dict[str, str] = {
     "starship": "craft",
     "surface vehicle": "craft",
@@ -8767,6 +8934,7 @@ ARCHETYPE_OF_SUBKIND: dict[str, str] = {
        for subkind in _DIFFUSE_CELESTIAL_SUBKINDS + _DIFFUSE_CREATURE_SUBKINDS},
     **{subkind: "giant" for subkind in SUBKIND_GROUPS["gas world"]},
     **{subkind: "ring" for subkind in SUBKIND_GROUPS["disc system"]},
+    "void combat mech": "war mech", "hollowed moon fortress": "moon",
 }
 
 
@@ -8886,7 +9054,7 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "relay array": "relay-array space station",
     "broken ringworld": "shattered ringworld megastructure",
     "stellar collector array": "star-girdling collector megastructure",
-    "hollowed moon fortress": "hollowed-out moon fortress",
+    "hollowed moon fortress": "moon hollowed out into a fortress",
     # Wreck
     "crashed hull": "crashed starship hull",
     "burnt-out star cruiser": "burnt-out star cruiser wreck",
@@ -9021,13 +9189,13 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "amphibious crawler": "amphibious crawler",
     "cargo sled": "cargo hover-hauler",
     "survey glider": "survey gravlift flyer",
-    "hover skiff": "sea-going hover skiff",
+    "hover skiff": "open-decked hover boat riding on jets of air",
     "maglev train": "streamlined maglev train",
-    "hound unit": "hound-shaped robot",
-    "serpent unit": "serpent-shaped robot",
-    "scarab unit": "scarab-shaped robot",
-    "void combat mech": "spaceborne combat mech",
-    "hull-crawler robot": "hull-crawling robot",
+    "hound unit": "robot hound",
+    "serpent unit": "robot serpent",
+    "scarab unit": "robot scarab beetle",
+    "void combat mech": "humanoid war robot",
+    "hull-crawler robot": "hull-crawling robot clamped to the side of a huge starship",
     "salvage construction mech": "zero-gravity construction mech",
     "beached hulk": "beached starship hulk",
     "buried frigate": "half-buried battle starship wreck",
@@ -9105,6 +9273,14 @@ SPOKEN: dict[str, dict[str, str]] = {
 #: Words a model will draw as the Earth object rather than as the subject.
 #: Genre-blind: a fantasy pack lists modern ones.
 SPOKEN[ENVIRONMENT_FIELD] = _SPOKEN_ENVIRONMENT
+# "a wrecked vehicle" was drawn as an army jeep.
+SPOKEN[SITUATION_FIELD] = {
+    "shouldering aside a wrecked vehicle": "shouldering aside a wrecked armoured crawler",
+    # The kill was left out of the picture.
+    "mantling its wings over a fresh kill": "crouching over the torn carcass of a horned beast",
+}
+# "swell" drew the surface waves of a sea inside the deep water.
+SPOKEN["aspect"] = {"stirred by a slow swell": "hazy with stirred-up silt"}
 SPOKEN["kind"] = {"robot or mech": "machine"}
 
 
@@ -9144,6 +9320,8 @@ FOREIGN_NOUN_FIELDS: tuple[str, ...] = (
     "relation_position", "context", "environment",
 )
 FOREIGN_NOUN_ALLOWLIST: frozenset[str] = frozenset({
+    # Render-tested: drawn as an open hull on lift jets, where "skiff" drew a fishing boat.
+    "hover skiff",
     # An astrophysical jet, not an aircraft.
     "plasma jet",
     "radiant polar jet",
@@ -9305,7 +9483,7 @@ VALUE_NEEDS["situation"].update({
     "scanning a drifting wreck with a fan of sensor beams": frozenset({"open-space"}),
     "sealing a cracked viewport with a foam spray": frozenset({"open-space"}),
     "settling onto a landing pad on its thrusters": frozenset({"floor"}),
-    "shaking in the turbulence above a storm": frozenset({"sky"}),
+    "shaking in the turbulence above a storm": frozenset({"sky", "cloud-deck"}),
     "shedding burning plates as it falls": frozenset({"gravity", "sky", "cloud-deck"}),
     "sheltering in the lee of a cloud bank": frozenset({"sky", "cloud-deck"}),
     "shepherding a drifting survey drone back to its bay": frozenset({"open-space"}),
@@ -9664,7 +9842,7 @@ VALUE_NEEDS["situation"].update({
     "releasing a spread of survey probes over the plain": frozenset({"sky"}),
     "rolling along a corridor on a maintenance run": frozenset({"floor", "structure"}),
     "rolling along a trench floor": frozenset({"submerged"}),
-    "shaking in the turbulence above a storm": frozenset({"sky"}),
+    "shaking in the turbulence above a storm": frozenset({"sky", "cloud-deck"}),
     "soaring above a canyon on its gravlift pods": frozenset({"ground", "sky"}),
     "sweeping a corridor with its optics": frozenset({"structure"}),
     "tipping one lift pod over a volcanic vent": frozenset({"sky"}),
@@ -10101,7 +10279,7 @@ SITUATION_TIERS.update({
     "stumbling as the ground gives way underfoot": "event",
     "skidding down a loose slope on their heels": "event",
     "diving flat as something streaks low overhead": "event",
-    "shielding their eyes from a blinding searchlight": "event",
+    "cowering in the beam of a searchlight tower": "event",
     "being dragged sideways by a surging current": "event",
     "kicking back from a sudden eruption of silt": "event",
     "losing their grip on a guideline in the current": "event",
@@ -10120,7 +10298,7 @@ VALUE_NEEDS[SITUATION_FIELD].update({
     "stumbling as the ground gives way underfoot": frozenset({"ground", "gravity"}),
     "skidding down a loose slope on their heels": frozenset({"ground", "gravity"}),
     "diving flat as something streaks low overhead": frozenset({"ground", "sky"}),
-    "shielding their eyes from a blinding searchlight": frozenset({"floor"}),
+    "cowering in the beam of a searchlight tower": frozenset({"floor"}),
     "being dragged sideways by a surging current": frozenset({"submerged"}),
     "kicking back from a sudden eruption of silt": frozenset({"submerged"}),
     "losing their grip on a guideline in the current": frozenset({"submerged"}),
@@ -10155,6 +10333,11 @@ VALUE_STANCES[SITUATION_FIELD].update({
 #: A wreck act left off this list is filtered from every wreck, and
 #: ``scripts/reach_audit.py --gate`` names it as a value nobody draws.
 DORMANT_ACTS: frozenset[str] = frozenset({
+    # A dead war robot and an abandoned moon.
+    "drifting lifeless among wreckage with its eyes dark", "hanging dark and silent with a single window alight",
+    "shedding a long stream of grey dust and broken rock", "breaking open along a molten crack that splits it in two",
+    "being struck by a huge tumbling asteroid", "bleeding a plume of white vapour from a punctured crater",
+    "eclipsing a blazing star",
     # Wrecks, by place.
     "settling deeper into the sand", "breaking up as it falls",
     "standing cold and silent with its windows smashed",
@@ -10529,14 +10712,14 @@ _SPOKEN_ENVIRONMENT.update({
     "basalt mesa badlands":
         "basalt mesa badlands beneath a banded pale-green moon and a thin ochre crescent moon",
     "high orbit above a gas giant": "high orbit above the swirling storm bands of a gas giant",
-    "low orbit above a blue world": "low orbit above a ringed blue ocean world",
+    "low orbit above a blue world": "low orbit above a blue ocean world beside a huge banded orange moon",
     "lunar far-side orbit": "orbit above the far side of an ochre moon streaked with pale ice",
     "high polar orbit": "high polar orbit above a banded amber world",
     "geosynchronous orbital lane": "geosynchronous orbital lane above a cloud-swirled violet world",
     "equatorial transfer lane": "equatorial transfer lane above a banded gas giant",
     "derelict disposal orbit": "derelict disposal orbit above a rust-red dust world",
     # Asteroid boulders and a white smoke plume: a comet stream is ice and dust.
-    "cometary debris stream": "cometary stream of ice grains and fine dust",
+    "cometary debris stream": "stretch of open space inside a comet's tail of drifting ice grains",
     # A commons deck filled itself with crew.
     "crew commons": "deserted starship crew commons deck",
     # Nothing floated.
@@ -11112,7 +11295,7 @@ SITUATION_TIERS.update({
     "lumbering under the weight of its cargo racks": "idle",
     "extending a long boarding gantry": "activity",
     "turning slowly with crowds at its promenade windows": "idle",
-    "releasing a string of lifeboats from its flank": "event",
+    "launching a string of small round escape pods from its flank": "event",
     "unfolding a broad sunshield over its passenger decks": "activity",
     "shepherding a pair of escort fighters alongside": "activity",
     "drawing in its docking arms before departure": "activity",
@@ -11217,11 +11400,11 @@ SITUATION_TIERS.update({
     "shrieking a long territorial call": "event",
     "landing on a jagged outcrop": "activity",
     "herding a swarm of tiny swimmers into a tight ball": "activity",
-    "breaching the surface in a burst of spray": "event",
+    "spiralling up out of the depths after a fleeing swimmer": "event",
     "sifting the silt with its snout": "activity",
     "hanging motionless in the current": "idle",
     "flaring its fins in a threat display": "event",
-    "darting into a crevice in the reef": "event",
+    "darting into a crevice in the rocks": "event",
     "oozing over a fallen cargo container": "activity",
     "splitting into two quivering masses": "event",
     "dissolving a scrap of metal inside itself": "activity",
@@ -11445,7 +11628,7 @@ VALUE_NEEDS["situation"].update({
     "lumbering under the weight of its cargo racks": frozenset(),
     "extending a long boarding gantry": frozenset({"structure"}),
     "turning slowly with crowds at its promenade windows": frozenset(),
-    "releasing a string of lifeboats from its flank": frozenset(),
+    "launching a string of small round escape pods from its flank": frozenset({"open-space"}),
     "unfolding a broad sunshield over its passenger decks": frozenset(),
     "shepherding a pair of escort fighters alongside": frozenset({"open-space"}),
     "drawing in its docking arms before departure": frozenset(),
@@ -11550,11 +11733,11 @@ VALUE_NEEDS["situation"].update({
     "shrieking a long territorial call": frozenset(),
     "landing on a jagged outcrop": frozenset({"ground"}),
     "herding a swarm of tiny swimmers into a tight ball": frozenset({"submerged"}),
-    "breaching the surface in a burst of spray": frozenset(),
+    "spiralling up out of the depths after a fleeing swimmer": frozenset(),
     "sifting the silt with its snout": frozenset({"submerged"}),
     "hanging motionless in the current": frozenset({"submerged"}),
     "flaring its fins in a threat display": frozenset(),
-    "darting into a crevice in the reef": frozenset({"submerged"}),
+    "darting into a crevice in the rocks": frozenset({"submerged"}),
     "oozing over a fallen cargo container": frozenset(),
     "splitting into two quivering masses": frozenset(),
     "dissolving a scrap of metal inside itself": frozenset(),
@@ -11627,7 +11810,7 @@ VALUE_NEEDS["situation"].update({
     "condensing into a shape that mimics a figure": frozenset(),
     "lifting a cargo container in both arms": frozenset(),
     "bracing itself to discharge its shoulder cannon": frozenset(),
-    "shouldering aside a wrecked vehicle": frozenset(),
+    "shouldering aside a wrecked vehicle": frozenset({"floor", "vast"}),
     "venting heat from its back radiators": frozenset(),
     "stomping deep prints into soft ground": frozenset({"ground"}),
     "hammering a support pylon into the ground": frozenset({"ground"}),
@@ -11725,10 +11908,19 @@ VALUE_NEEDS["situation"].update({
 VALUE_STANCES[SITUATION_FIELD].update({
     "diving on prey with its wings folded": frozenset({"flies"}),
     "riding a thermal in slow circles": frozenset({"flies"}),
+    "scooping up a swarm of tiny fliers in its gaping mouth": frozenset({"flies"}),
+    "wheeling away as a smaller hunter snaps at its wing": frozenset({"flies"}),
+    "bursting up through a bank of cloud": frozenset({"flies"}),
+    "folding both wings and plunging through a bank of cloud": frozenset({"flies"}),
+    "gliding at the head of a small flock of its own kind": frozenset({"flies"}),
+    "drifting asleep on outspread wings": frozenset({"flies"}),
+    "ramming a rival with the rim of its shell": frozenset({"swims"}),
+    "bursting up out of the silt in a brown cloud": frozenset({"swims"}),
+    "rowing itself over the sea floor with its flippers": frozenset({"swims"}),
     "herding a swarm of tiny swimmers into a tight ball": frozenset({"swims"}),
-    "breaching the surface in a burst of spray": frozenset({"swims"}),
+    "spiralling up out of the depths after a fleeing swimmer": frozenset({"swims"}),
     "hanging motionless in the current": frozenset({"swims"}),
-    "darting into a crevice in the reef": frozenset({"swims"}),
+    "darting into a crevice in the rocks": frozenset({"swims"}),
     "settling down to rest on its belly": frozenset({"rests"}),
     "standing powered down beside a gate": frozenset({"rests"}),
     "grinding up a steep scree slope": frozenset({"rolls"}),
@@ -11863,7 +12055,7 @@ _STG_COVER = (
     "beside a bank of consoles", "between two rows of growing racks",
     "beside a steaming vent grate", "beside a cluster of antenna masts", "in front of a squat vent stack",
     "beside a heaped market stall", "beneath a striped awning", "between two arching roots",
-    "beside a round gaming table", "just inside the entrance", "beside a heap of cut hull plate",
+    "beside a round gaming table", "just inside the entrance", "beside a stack of stripped engine parts",
     "between two leaning pillars",
 )
 _add_traits("staging", {
@@ -12007,16 +12199,97 @@ _add_needs(SITUATION_FIELD, {
 
 # Round XXXII -- the new subjects' acts and traits.
 SITUATION_TIERS.update({
+    "clamping itself flat as debris streaks past": "event",
+    "clinging on as plasma bolts streak past": "event",
+    "crawling out of a jagged hole in the plating": "event",
+    "chasing a smaller robot across the plating": "event",
+    "pulling a stranded spacewalker back to the hull": "event",
+    "prying a blinking mine off the plating": "event",
+    "gripping the plating as the engines flare": "event",
+    "peeling back a buckled hull plate": "activity",
+    "welding a seam in the plating in a shower of sparks": "activity",
+    "climbing over the rim of a starship's engine bell": "activity",
+    "sweeping a sensor beam along the plating": "activity",
+    "carrying a spare hull plate on its back": "activity",
+    "scraping frost off a viewport": "activity",
+    "bolting an antenna mast onto the plating": "activity",
+    "clinging motionless with its lights dimmed": "idle",
+    "scooping up a swarm of tiny fliers in its gaping mouth": "event",
+    "wheeling away as a smaller hunter snaps at its wing": "event",
+    "bursting up through a bank of cloud": "event",
+    "folding both wings and plunging through a bank of cloud": "event",
+    "sheltering a calf beneath one outspread wing": "activity",
+    "gliding at the head of a small flock of its own kind": "activity",
+    "drifting asleep on outspread wings": "idle",
+    "pulling its head into its shell as a hunter strikes": "event",
+    "ramming a rival with the rim of its shell": "event",
+    "bursting up out of the silt in a brown cloud": "event",
+    "ripping up a clump of luminous weed in its mouth": "event",
+    "nibbling a stalk of luminous weed": "activity",
+    "carrying a garden of luminous polyps on its shell": "activity",
+    "rowing itself over the sea floor with its flippers": "activity",
+    "resting half buried in silt with its eyes showing": "idle",
+    "slicing through a wrecked starship with a long energy blade": "event",
+    "bracing behind a battered shield as plasma bolts burst against it": "event",
+    "streaking through wreckage with its back thrusters blazing": "event",
+    "firing twin arm cannons at an attacking starship": "event",
+    "tearing the engine off an attacking starship": "event",
+    "bursting out through the side of an exploding starship": "event",
+    "twisting aside as a missile streaks past its shoulder": "event",
+    "firing a volley of missiles from its shoulders": "event",
+    "punching through the armour of an attacking starship": "event",
+    "shielding a small starship from a storm of debris": "event",
+    "cutting a spinning asteroid in half with an energy blade": "event",
+    "diving head first toward a burning starship": "event",
+    "charging forward with an energy lance levelled": "event",
+    "losing an arm in a burst of sparks and flame": "event",
+    "towing a crippled starship by a thick cable": "activity",
+    "pushing a crippled starship clear of a debris field": "activity",
+    "drawing a long energy blade from its back": "activity",
+    "levelling a long rifle at a distant starship": "activity",
+    "kicking off a drifting asteroid": "activity",
+    "carrying a rescued escape pod against its chest": "activity",
+    "flying at the head of a wedge of small fighter starships": "activity",
+    "drifting lifeless among wreckage with its eyes dark": "idle",
+    "floating guard beside a huge starship": "idle",
+    "firing one enormous beam of light out of its largest crater": "event",
+    "firing its gun towers at a swarm of tiny attacking starships": "event",
+    "shuddering as explosions ripple across its craters": "event",
+    "launching a stream of tiny starships like specks of light": "event",
+    "swallowing a tiny captured starship into its hangar mouth": "event",
+    "breaking open along a molten crack that splits it in two": "event",
+    "blasting itself out of orbit on a crown of colossal engines": "event",
+    "being struck by a huge tumbling asteroid": "event",
+    "pouring a river of molten rock out of a broken crater": "event",
+    "flaring every one of its windows alight at once": "event",
+    "dwarfing a passing fleet of tiny starships": "activity",
+    "drawing in a long line of tiny cargo starships": "activity",
+    "sweeping a searchlight beam across a tiny drifting starship": "activity",
+    "shedding a long stream of grey dust and broken rock": "activity",
+    "opening a pair of vast armoured gates in its surface": "activity",
+    "raising a shimmering energy shield around itself": "activity",
+    "bleeding a plume of white vapour from a punctured crater": "activity",
+    "towing a tiny wrecked starship on a tractor beam": "activity",
+    "eclipsing a blazing star": "idle",
+    "hanging dark and silent with a single window alight": "idle",
+    "turning slowly to show the city hollowed into its far side": "idle",
+    "shielding a spacewalker from streaking debris": "event",
+    "fending off a smaller robot with a cutting arm": "event",
+    "plugging a split seam as vapour pours out of it": "event",
+    "hauling a tumbling spacewalker in by a safety line": "event",
+    "burning through sealed plating with a cutting torch": "activity",
+    "dragging a torn cable back into place": "activity",
+    "lifting a dented plate off a tangle of sparking cables": "activity",
     "springing onto a fleeing intruder's back": "event",
     "lunging at an armoured raider": "event",
-    "rearing up to strike at a looming mech": "event",
+    "ramming an armoured raider off his feet": "event",
     "lowering its head to scan a trail": "activity",
     "standing guard over a wounded salvager": "activity",
     "pulling a trapped miner out of fallen rubble": "event",
     "shaking a cloud of dust from its plating": "idle",
     "curling up around a heat vent to recharge": "idle",
-    "leading a lost child by the sleeve": "activity",
-    "circling a cornered thief": "event",
+    "hauling a metal supply case twice its size": "activity",
+    "leaping over a wide crack in the ground": "event",
     "grappling with a rival mech above a ruined hull": "event",
     "swinging a plasma blade through a boarding pod": "event",
     "wrenching open the hull of a crippled starship": "event",
@@ -12028,8 +12301,8 @@ SITUATION_TIERS.update({
     "launching off a hull on a burst of plasma": "event",
     "slicing a wrecked hull apart with a plasma cutter": "activity",
     "bracing against a hull as its cannon discharges": "event",
-    "smashing through a field of tumbling wreckage": "event",
-    "shedding a broken section that tumbles slowly away": "event",
+    "boosting through tumbling wreckage with its thrusters flaring": "event",
+    "trailing a slow stream of broken plating": "event",
     "turning slowly around a small white star": "idle",
     "being swarmed by tiny construction starships": "activity",
     "dwarfing a passing fleet of starships": "idle",
@@ -12072,27 +12345,108 @@ SITUATION_TIERS.update({
 TAGS[SITUATION_FIELD].update({
     "springing onto a fleeing intruder's back": "conflict_only",
     "lunging at an armoured raider": "conflict_only",
-    "rearing up to strike at a looming mech": "conflict_only",
+    "ramming an armoured raider off his feet": "conflict_only",
     "lowering its head to scan a trail": "neutral",
     "standing guard over a wounded salvager": "neutral",
     "pulling a trapped miner out of fallen rubble": "neutral",
     "shaking a cloud of dust from its plating": "neutral",
     "curling up around a heat vent to recharge": "neutral",
-    "leading a lost child by the sleeve": "neutral",
-    "circling a cornered thief": "conflict_only",
+    "hauling a metal supply case twice its size": "neutral",
+    "leaping over a wide crack in the ground": "neutral",
     "grappling with a rival mech above a ruined hull": "conflict_only",
     "swinging a plasma blade through a boarding pod": "conflict_only",
     "wrenching open the hull of a crippled starship": "neutral",
     "bolting a hull plate onto a half-built starship": "neutral",
     "hauling a dead engine block by one arm": "neutral",
     "crossing a starship's hull on magnetic clamps": "neutral",
+    "clamping itself flat as debris streaks past": "neutral",
+    "clinging on as plasma bolts streak past": "neutral",
+    "crawling out of a jagged hole in the plating": "neutral",
+    "chasing a smaller robot across the plating": "neutral",
+    "pulling a stranded spacewalker back to the hull": "neutral",
+    "prying a blinking mine off the plating": "neutral",
+    "gripping the plating as the engines flare": "neutral",
+    "peeling back a buckled hull plate": "neutral",
+    "welding a seam in the plating in a shower of sparks": "neutral",
+    "climbing over the rim of a starship's engine bell": "neutral",
+    "sweeping a sensor beam along the plating": "neutral",
+    "carrying a spare hull plate on its back": "neutral",
+    "scraping frost off a viewport": "neutral",
+    "bolting an antenna mast onto the plating": "neutral",
+    "clinging motionless with its lights dimmed": "neutral",
+    "scooping up a swarm of tiny fliers in its gaping mouth": "neutral",
+    "wheeling away as a smaller hunter snaps at its wing": "neutral",
+    "bursting up through a bank of cloud": "neutral",
+    "folding both wings and plunging through a bank of cloud": "neutral",
+    "sheltering a calf beneath one outspread wing": "neutral",
+    "gliding at the head of a small flock of its own kind": "neutral",
+    "drifting asleep on outspread wings": "neutral",
+    "pulling its head into its shell as a hunter strikes": "neutral",
+    "ramming a rival with the rim of its shell": "neutral",
+    "bursting up out of the silt in a brown cloud": "neutral",
+    "ripping up a clump of luminous weed in its mouth": "neutral",
+    "nibbling a stalk of luminous weed": "neutral",
+    "carrying a garden of luminous polyps on its shell": "neutral",
+    "rowing itself over the sea floor with its flippers": "neutral",
+    "resting half buried in silt with its eyes showing": "neutral",
+    "slicing through a wrecked starship with a long energy blade": "neutral",
+    "bracing behind a battered shield as plasma bolts burst against it": "conflict_only",
+    "streaking through wreckage with its back thrusters blazing": "neutral",
+    "firing twin arm cannons at an attacking starship": "conflict_only",
+    "tearing the engine off an attacking starship": "conflict_only",
+    "bursting out through the side of an exploding starship": "conflict_only",
+    "twisting aside as a missile streaks past its shoulder": "conflict_only",
+    "firing a volley of missiles from its shoulders": "conflict_only",
+    "punching through the armour of an attacking starship": "conflict_only",
+    "shielding a small starship from a storm of debris": "neutral",
+    "cutting a spinning asteroid in half with an energy blade": "neutral",
+    "diving head first toward a burning starship": "neutral",
+    "charging forward with an energy lance levelled": "conflict_only",
+    "losing an arm in a burst of sparks and flame": "conflict_only",
+    "towing a crippled starship by a thick cable": "neutral",
+    "pushing a crippled starship clear of a debris field": "neutral",
+    "drawing a long energy blade from its back": "neutral",
+    "levelling a long rifle at a distant starship": "conflict_only",
+    "kicking off a drifting asteroid": "neutral",
+    "carrying a rescued escape pod against its chest": "neutral",
+    "flying at the head of a wedge of small fighter starships": "neutral",
+    "drifting lifeless among wreckage with its eyes dark": "neutral",
+    "floating guard beside a huge starship": "neutral",
+    "firing one enormous beam of light out of its largest crater": "conflict_only",
+    "firing its gun towers at a swarm of tiny attacking starships": "conflict_only",
+    "shuddering as explosions ripple across its craters": "conflict_only",
+    "launching a stream of tiny starships like specks of light": "neutral",
+    "swallowing a tiny captured starship into its hangar mouth": "neutral",
+    "breaking open along a molten crack that splits it in two": "neutral",
+    "blasting itself out of orbit on a crown of colossal engines": "neutral",
+    "being struck by a huge tumbling asteroid": "neutral",
+    "pouring a river of molten rock out of a broken crater": "neutral",
+    "flaring every one of its windows alight at once": "neutral",
+    "dwarfing a passing fleet of tiny starships": "neutral",
+    "drawing in a long line of tiny cargo starships": "neutral",
+    "sweeping a searchlight beam across a tiny drifting starship": "neutral",
+    "shedding a long stream of grey dust and broken rock": "neutral",
+    "opening a pair of vast armoured gates in its surface": "neutral",
+    "raising a shimmering energy shield around itself": "neutral",
+    "bleeding a plume of white vapour from a punctured crater": "neutral",
+    "towing a tiny wrecked starship on a tractor beam": "neutral",
+    "eclipsing a blazing star": "neutral",
+    "hanging dark and silent with a single window alight": "neutral",
+    "turning slowly to show the city hollowed into its far side": "neutral",
+    "shielding a spacewalker from streaking debris": "neutral",
+    "fending off a smaller robot with a cutting arm": "neutral",
+    "plugging a split seam as vapour pours out of it": "neutral",
+    "hauling a tumbling spacewalker in by a safety line": "neutral",
+    "burning through sealed plating with a cutting torch": "neutral",
+    "dragging a torn cable back into place": "neutral",
+    "lifting a dented plate off a tangle of sparking cables": "neutral",
     "catching a tumbling escape pod in both hands": "neutral",
     "shielding a damaged starship from a plasma barrage": "conflict_only",
     "launching off a hull on a burst of plasma": "neutral",
     "slicing a wrecked hull apart with a plasma cutter": "neutral",
     "bracing against a hull as its cannon discharges": "conflict_only",
-    "smashing through a field of tumbling wreckage": "neutral",
-    "shedding a broken section that tumbles slowly away": "neutral",
+    "boosting through tumbling wreckage with its thrusters flaring": "neutral",
+    "trailing a slow stream of broken plating": "neutral",
     "turning slowly around a small white star": "neutral",
     "being swarmed by tiny construction starships": "neutral",
     "dwarfing a passing fleet of starships": "neutral",
@@ -12135,27 +12489,108 @@ TAGS[SITUATION_FIELD].update({
 _add_needs(SITUATION_FIELD, {
     "springing onto a fleeing intruder's back": frozenset({"floor"}),
     "lunging at an armoured raider": frozenset({"floor"}),
-    "rearing up to strike at a looming mech": frozenset({"floor"}),
+    "ramming an armoured raider off his feet": frozenset({"floor"}),
     "lowering its head to scan a trail": frozenset({"floor"}),
     "standing guard over a wounded salvager": frozenset({"floor"}),
     "pulling a trapped miner out of fallen rubble": frozenset({"floor"}),
     "shaking a cloud of dust from its plating": frozenset({"floor", "air"}),
     "curling up around a heat vent to recharge": frozenset({"floor"}),
-    "leading a lost child by the sleeve": frozenset({"floor", "air"}),
-    "circling a cornered thief": frozenset({"floor"}),
+    "hauling a metal supply case twice its size": frozenset({"floor"}),
+    "leaping over a wide crack in the ground": frozenset({"floor", "ground"}),
     "grappling with a rival mech above a ruined hull": frozenset({"open-space"}),
     "swinging a plasma blade through a boarding pod": frozenset({"open-space"}),
     "wrenching open the hull of a crippled starship": frozenset({"open-space"}),
     "bolting a hull plate onto a half-built starship": frozenset({"open-space"}),
     "hauling a dead engine block by one arm": frozenset({"open-space"}),
     "crossing a starship's hull on magnetic clamps": frozenset({"open-space"}),
+    "clamping itself flat as debris streaks past": frozenset({"open-space"}),
+    "clinging on as plasma bolts streak past": frozenset({"open-space"}),
+    "crawling out of a jagged hole in the plating": frozenset({"open-space"}),
+    "chasing a smaller robot across the plating": frozenset({"open-space"}),
+    "pulling a stranded spacewalker back to the hull": frozenset({"open-space"}),
+    "prying a blinking mine off the plating": frozenset({"open-space"}),
+    "gripping the plating as the engines flare": frozenset({"open-space"}),
+    "peeling back a buckled hull plate": frozenset({"open-space"}),
+    "welding a seam in the plating in a shower of sparks": frozenset({"open-space"}),
+    "climbing over the rim of a starship's engine bell": frozenset({"open-space"}),
+    "sweeping a sensor beam along the plating": frozenset({"open-space"}),
+    "carrying a spare hull plate on its back": frozenset({"open-space"}),
+    "scraping frost off a viewport": frozenset({"open-space"}),
+    "bolting an antenna mast onto the plating": frozenset({"open-space"}),
+    "clinging motionless with its lights dimmed": frozenset({"open-space"}),
+    "scooping up a swarm of tiny fliers in its gaping mouth": frozenset({"sky"}),
+    "wheeling away as a smaller hunter snaps at its wing": frozenset({"sky"}),
+    "bursting up through a bank of cloud": frozenset({"sky"}),
+    "folding both wings and plunging through a bank of cloud": frozenset({"sky"}),
+    "sheltering a calf beneath one outspread wing": frozenset(),
+    "gliding at the head of a small flock of its own kind": frozenset({"sky"}),
+    "drifting asleep on outspread wings": frozenset({"sky"}),
+    "pulling its head into its shell as a hunter strikes": frozenset({"submerged"}),
+    "ramming a rival with the rim of its shell": frozenset({"submerged"}),
+    "bursting up out of the silt in a brown cloud": frozenset({"submerged"}),
+    "ripping up a clump of luminous weed in its mouth": frozenset({"submerged"}),
+    "nibbling a stalk of luminous weed": frozenset({"submerged"}),
+    "carrying a garden of luminous polyps on its shell": frozenset({"submerged"}),
+    "rowing itself over the sea floor with its flippers": frozenset({"submerged"}),
+    "resting half buried in silt with its eyes showing": frozenset({"submerged"}),
+    "slicing through a wrecked starship with a long energy blade": frozenset({"open-space"}),
+    "bracing behind a battered shield as plasma bolts burst against it": frozenset({"open-space"}),
+    "streaking through wreckage with its back thrusters blazing": frozenset({"open-space"}),
+    "firing twin arm cannons at an attacking starship": frozenset({"open-space"}),
+    "tearing the engine off an attacking starship": frozenset({"open-space"}),
+    "bursting out through the side of an exploding starship": frozenset({"open-space"}),
+    "twisting aside as a missile streaks past its shoulder": frozenset({"open-space"}),
+    "firing a volley of missiles from its shoulders": frozenset({"open-space"}),
+    "punching through the armour of an attacking starship": frozenset({"open-space"}),
+    "shielding a small starship from a storm of debris": frozenset({"open-space"}),
+    "cutting a spinning asteroid in half with an energy blade": frozenset({"open-space"}),
+    "diving head first toward a burning starship": frozenset({"open-space"}),
+    "charging forward with an energy lance levelled": frozenset({"open-space"}),
+    "losing an arm in a burst of sparks and flame": frozenset({"open-space"}),
+    "towing a crippled starship by a thick cable": frozenset({"open-space"}),
+    "pushing a crippled starship clear of a debris field": frozenset({"open-space"}),
+    "drawing a long energy blade from its back": frozenset({"open-space"}),
+    "levelling a long rifle at a distant starship": frozenset({"open-space"}),
+    "kicking off a drifting asteroid": frozenset({"open-space"}),
+    "carrying a rescued escape pod against its chest": frozenset({"open-space"}),
+    "flying at the head of a wedge of small fighter starships": frozenset({"open-space"}),
+    "drifting lifeless among wreckage with its eyes dark": frozenset({"open-space"}),
+    "floating guard beside a huge starship": frozenset({"open-space"}),
+    "firing one enormous beam of light out of its largest crater": frozenset({"open-space"}),
+    "firing its gun towers at a swarm of tiny attacking starships": frozenset({"open-space"}),
+    "shuddering as explosions ripple across its craters": frozenset({"open-space"}),
+    "launching a stream of tiny starships like specks of light": frozenset({"open-space"}),
+    "swallowing a tiny captured starship into its hangar mouth": frozenset({"open-space"}),
+    "breaking open along a molten crack that splits it in two": frozenset({"open-space"}),
+    "blasting itself out of orbit on a crown of colossal engines": frozenset({"open-space"}),
+    "being struck by a huge tumbling asteroid": frozenset({"open-space"}),
+    "pouring a river of molten rock out of a broken crater": frozenset({"open-space"}),
+    "flaring every one of its windows alight at once": frozenset({"open-space"}),
+    "dwarfing a passing fleet of tiny starships": frozenset({"open-space"}),
+    "drawing in a long line of tiny cargo starships": frozenset({"open-space"}),
+    "sweeping a searchlight beam across a tiny drifting starship": frozenset({"open-space"}),
+    "shedding a long stream of grey dust and broken rock": frozenset({"open-space"}),
+    "opening a pair of vast armoured gates in its surface": frozenset({"open-space"}),
+    "raising a shimmering energy shield around itself": frozenset({"open-space"}),
+    "bleeding a plume of white vapour from a punctured crater": frozenset({"open-space"}),
+    "towing a tiny wrecked starship on a tractor beam": frozenset({"open-space"}),
+    "eclipsing a blazing star": frozenset({"open-space"}),
+    "hanging dark and silent with a single window alight": frozenset({"open-space"}),
+    "turning slowly to show the city hollowed into its far side": frozenset({"open-space"}),
+    "shielding a spacewalker from streaking debris": frozenset({"open-space"}),
+    "fending off a smaller robot with a cutting arm": frozenset({"open-space"}),
+    "plugging a split seam as vapour pours out of it": frozenset({"open-space"}),
+    "hauling a tumbling spacewalker in by a safety line": frozenset({"open-space"}),
+    "burning through sealed plating with a cutting torch": frozenset({"open-space"}),
+    "dragging a torn cable back into place": frozenset({"open-space"}),
+    "lifting a dented plate off a tangle of sparking cables": frozenset({"open-space"}),
     "catching a tumbling escape pod in both hands": frozenset({"open-space"}),
     "shielding a damaged starship from a plasma barrage": frozenset({"open-space"}),
     "launching off a hull on a burst of plasma": frozenset({"open-space"}),
     "slicing a wrecked hull apart with a plasma cutter": frozenset({"open-space"}),
     "bracing against a hull as its cannon discharges": frozenset({"open-space"}),
-    "smashing through a field of tumbling wreckage": frozenset({"open-space"}),
-    "shedding a broken section that tumbles slowly away": frozenset({"open-space"}),
+    "boosting through tumbling wreckage with its thrusters flaring": frozenset({"open-space"}),
+    "trailing a slow stream of broken plating": frozenset({"open-space"}),
     "turning slowly around a small white star": frozenset({"open-space"}),
     "being swarmed by tiny construction starships": frozenset({"open-space"}),
     "dwarfing a passing fleet of starships": frozenset({"open-space"}),
@@ -12199,18 +12634,31 @@ VALUE_STANCES[SITUATION_FIELD].update({
     v: frozenset() for v in (
         *_SITUATION_VEHICLE_COMMON[:2], *_DRONE_ACTS[-2:], *_OWN_VOID_DWELLER[-2:], *_OWN_FILTER_SWARM[-2:],
         *_OWN_BEAST_MACHINE, *_OWN_VOID_FRAME, *_OWN_MEGASTRUCTURE, *_OWN_RAIL_CRAFT,
+        *_OWN_WAR_MECH, *_OWN_MOON_FORTRESS,
         "swerving as a courier drone cuts across its path", "rocking as a plasma bolt scores its flank",
     )
 })
 _add_traits(SITUATION_FIELD, {v: ("hostile-act",) for v in (
     "springing onto a fleeing intruder's back",
     "lunging at an armoured raider",
-    "rearing up to strike at a looming mech",
-    "circling a cornered thief",
+    "ramming an armoured raider off his feet",
     "grappling with a rival mech above a ruined hull",
     "swinging a plasma blade through a boarding pod",
     "shielding a damaged starship from a plasma barrage",
     "bracing against a hull as its cannon discharges",
+    "bracing behind a battered shield as plasma bolts burst against it",
+    "firing twin arm cannons at an attacking starship",
+    "tearing the engine off an attacking starship",
+    "bursting out through the side of an exploding starship",
+    "twisting aside as a missile streaks past its shoulder",
+    "firing a volley of missiles from its shoulders",
+    "punching through the armour of an attacking starship",
+    "charging forward with an energy lance levelled",
+    "losing an arm in a burst of sparks and flame",
+    "levelling a long rifle at a distant starship",
+    "firing one enormous beam of light out of its largest crater",
+    "firing its gun towers at a swarm of tiny attacking starships",
+    "shuddering as explosions ripple across its craters",
 )})
 _add_traits(SITUATION_FIELD, {v: ("labour-act",) for v in (
     "bolting a hull plate onto a half-built starship", "slicing a wrecked hull apart with a plasma cutter",
@@ -12225,6 +12673,14 @@ _add_traits("subkind", {
 })
 _add_traits("subkind", {"broken ringworld": ("ruined-type",)})
 _add_traits("form", {v: ("legless-plan",) for v in FORM_POOLS["serpent unit"]})
+
+
+# Far off, a model drops the action and its victim: only an idle act is placed there.
+_far_stagings, _busy_acts = far_placement_traits(STAGING_POOLS, SITUATION_TIERS)
+_add_traits("staging", _far_stagings)
+_add_traits(SITUATION_FIELD, _busy_acts)
+TRAIT_CONFLICTS = TRAIT_CONFLICTS + (("busy-act", "far-staging"),)
+_TRAIT_REASONS["busy-act|far-staging"] = "an action is lost when its subject stands far off"
 
 
 SCIFI_PACK = GenrePack(

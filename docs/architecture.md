@@ -3123,6 +3123,8 @@ A saved workflow that locked one of these reports "value not in list".
   space, so that weight is spent in few scenes and they were the rarest kind.
 - The new places and types gave creatures and robots a larger share, creatures
   over a fifth of all subjects; both weights dropped to keep the mix.
+- "low orbit above a blue world" is spoken with a banded orange moon where it had
+  a ring, to keep the `ring` motif under its ceiling.
 - "carrying" was considered as a relation and left out. A role belongs to a
   kind, so nothing stops a pixie from carrying a castle.
 - "riding", "guarding", "repairing", "rescuing", "mimicking", "summoning" and

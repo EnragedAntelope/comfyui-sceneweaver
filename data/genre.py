@@ -817,6 +817,23 @@ class Archetype:
         object.__setattr__(self, "sentences", tuple(self.sentences))
 
 
+def feminine(archetype: Archetype) -> Archetype:
+    """A "they" archetype spoken as "she".
+
+    For a subject whose noun already says so: "A bog witch ... They have" drew
+    two witches in three renders of four, "She has" drew one every time.
+    """
+    def sentence(text: str) -> str:
+        text = re.sub(r"\{pronoun\} (wear|show|carry|light)\b",
+                      lambda m: "{pronoun} " + {"carry": "carries"}.get(m[1], m[1] + "s"), text)
+        return text.replace("{pronoun} have", "{pronoun} has").replace(" their ", " {possessive} ")
+
+    return replace(
+        archetype, pronoun="she", possessive="her", pronoun_copula="is", pronoun_object="her",
+        sentences=tuple(replace(s, text=sentence(s.text)) for s in archetype.sentences),
+    )
+
+
 @dataclass(frozen=True, kw_only=True)
 class ProseSpec:
     """How a genre's clauses are ordered and worded.
@@ -2811,6 +2828,27 @@ def scene_globals(pack: GenrePack) -> tuple[str, ...]:
     declaration order -- which is also their widget order, after the relations.
     """
     return tuple(name for name in pack.scene_fields if name not in SCENE_FIELD_NAMES)
+
+
+#: A placement that puts the subject far from the eye, in any genre's words.
+_FAR_PLACEMENT = re.compile(
+    r"\b(?:some (?:distance|way)|further off|far (?:off|out|along|dune)|in the distance|a little way off|"
+    r"(?:high|well) (?:above|clear)|far (?:end|corner|side|edge|wall))\b"
+)
+
+
+def far_placement_traits(
+    staging_pools: Mapping[str, tuple[str, ...]], situation_tiers: Mapping[str, str]
+) -> "tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]]]":
+    """Traits for the pair ``("busy-act", "far-staging")``: placements, then acts.
+
+    A subject drawn far off is drawn small, and a model then leaves out what it is
+    doing and who it is doing it to. Only an idle act survives the distance.
+    """
+    return (
+        {v: ("far-staging",) for pool in staging_pools.values() for v in pool if _FAR_PLACEMENT.search(v)},
+        {v: ("busy-act",) for v, tier in situation_tiers.items() if tier != "idle"},
+    )
 
 
 def variant_mask(
