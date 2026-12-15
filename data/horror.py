@@ -1359,6 +1359,9 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "eldritch horror": ("luminous vein along its flank", "phosphorescent streak along its flank"),
     "strangling thorn vine": (),
     "doppelganger": (),
+    # Carved stone: the cryptid's "burning eye" took the eye's head noun, so its
+    # "blank stone eye" was silenced on every draw.
+    "gargoyle": (),
     # A hands-free light: with only hand-held ones a two-handed shotgun or
     # fire axe could never be drawn beside them.
     "mortal": ("hooded lantern", "guttering candle", "flashlight beam", "headlamp"),
@@ -2613,9 +2616,6 @@ _S_VINE_EV = (
 _S_VINE_EV_TREE = (
     "binding a struggling man upright against a dead tree",
 )
-_S_VINE_EV_GRAVE = (
-    "pulling a screaming priest down into an open grave",
-)
 _S_VINE_EV_GROUND = (
     "bursting up through the soil around a fleeing man",
     "dragging a screaming man down into the soil",
@@ -3031,7 +3031,6 @@ _BUCKETS = (
     (_S_VINE_EV, "event", "n", _A, _A, ""),
     (_S_VINE_EV_GROUND, "event", "n", _GROUND, _A, ""),
     (_S_VINE_EV_TREE, "event", "n", _GROUND | _LIFE, _A, ""),
-    (_S_VINE_EV_GRAVE, "event", "n", _GRAVE, _A, ""),
     (_S_VINE_EV_GORE, "event", "c", _A, _A, ""),
     (_S_VINE_ACT, "activity", "n", _A, _A, ""),
     (_S_VINE_IDLE, "idle", "n", _A, _A, ""),
@@ -3235,7 +3234,6 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "strangling thorn vine": (
         _S_VINE_EV
         + _S_VINE_EV_TREE
-        + _S_VINE_EV_GRAVE
         + _S_VINE_EV_GROUND
         + _S_VINE_EV_GORE
         + _S_VINE_ACT

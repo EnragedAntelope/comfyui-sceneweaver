@@ -3186,6 +3186,36 @@ cable, a hull that has a prow, a scarab. The hull-crawler lost five acts that
 way and gained three acts, each rendered before it shipped, to stay above its
 variety floor.
 
+### Never drawn
+
+The reach audit at 30000 seeds found values the new content had made dead or
+starved:
+
+- The gargoyle had no emitter pool, so it fell through to the cryptid's
+  "burning eye". That gave carved stone a burning eye. The head-noun guard then
+  silenced its "blank stone eye" sensor on every draw. It now declares an
+  empty emitter pool.
+- Four combat acts sat in the `void frame` group pool, which only the salvage
+  construction mech draws, and a salvage mech has no weapon. Moved to the void
+  combat mech and rendered, they failed: "grappling with a rival mech" drew a
+  lone mech twice, and the plasma blade missed its boarding pod once in two.
+  All four were dropped; the combat mech has its own combat acts.
+- The farmer's "driving off a snarling wolf with a flaming torch" was always
+  banned: a farmer does not fight. Dropped. Its first replacement, "diving
+  after an escaped goose", drew outstretched arms and no goose twice; "carrying
+  a squealing piglet under one arm" keeps the farmer's variety floor.
+- The thorn vine never stands in a grave place, so its open-grave act was
+  dropped.
+- Three idle acts of rare types (the relic sphere, the monolith, the maglev
+  train) are `activity` now. At idle weight they were drawn less than once in
+  the audit's whole sample.
+- A winged creature lands in a canyon about once in 6000 scenes, so its canyon
+  act could not be reached. It is the one shipped value this release renames:
+
+| Old value | New value |
+|---|---|
+| drifting on thermals above a canyon | wheeling in slow circles high overhead |
+
 ### Measured
 
 Every type of every pack was locked and drawn on 200 seeds, on 0.8.2 and on this

@@ -35,6 +35,13 @@ was never drawn, and a "scorched" crater drew fire in vacuum. The hound's
 "pinning a raider" act dropped the raider in half its renders; "snarling over
 a fallen armoured raider" drew him in both.
 
+Batch `n6` rendered the values the reach audit revived. The avian's renamed
+act, "wheeling in slow circles high overhead", works. Four combat acts moved to
+the void combat mech failed (the rival mech was never drawn, the boarding pod
+in one of two) and were dropped. The salvage mech's "hauling a dead engine
+block by one arm" tripped the drag-without-grip concern class and became
+"lifting a dead engine block out of a wreck", right in all three `n8` renders.
+
 ## Fantasy
 
 Subjects:
@@ -44,6 +51,10 @@ Subjects:
   reindeer sleigh and dog sled (never worn; a festival or gilded look),
   werewolf (spoken as "he", drawn once), fisher (the act no longer has a
   haggling cook, who was drawn as a clone)
+
+The farmer's wolf act was dropped (a farmer never fights, so it was never
+drawn). Its first replacement, chasing an escaped goose, drew no goose in
+`n6`; "carrying a squealing piglet under one arm" replaced it.
 
 Places: all work.
 
@@ -56,8 +67,12 @@ Subjects:
   of crows, swarm of moths, swarm of bats, swarm of wasps, cackling imp (the
   crucifix is held up by a trembling priest, so the imp no longer holds it)
 - weak: strangling thorn vine, living marionette, antique hearse (the victim
-  is missing in one render of each)
+  is missing in one render of each); the vine's open-grave act was dropped,
+  since the vine never stands in a grave place
 - killed: television set (consistently weak)
+
+The gargoyle's "blank stone eyes" are now drawn (they were silenced by a
+borrowed "burning eye") and work in `n6`.
 
 Places: all work. The upside-down manor hall is spoken as a hall whose
 furniture hangs from the ceiling; "turned upside down" drew upside-down people.

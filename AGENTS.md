@@ -79,7 +79,8 @@ _Last verified: 2026-12-15_
     tight coil" to "thrashing violently in place"; 0.8.0 rewrote the acts aimed
     at "the viewer" and renamed many acts for verb spread; Round XXXI renames
     four acts, listed there; 0.8.2 rewords three sci-fi values, listed in
-    its section; 0.9.0 renames the values tabled in "Round XXXII"). Seeds do not
+    its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
+    renames one sci-fi act, listed in "Round XXXII content"). Seeds do not
     reproduce 0.7.0 prompts: the variant and the new scene fields are drawn. Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no

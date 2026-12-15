@@ -3392,9 +3392,6 @@ _S_FARMER_EV = (
 _S_FARMER_EV_GROUND = (
     "pulling a bleating calf out of a muddy ditch",
 )
-_S_FARMER_EV_WAR = (
-    "driving off a snarling wolf with a flaming torch",
-)
 _S_FARMER_ACT = (
     "herding a flock of honking geese",
     "pushing a wheelbarrow heaped with turnips",
@@ -3408,6 +3405,7 @@ _S_FARMER_ACT = (
     "leading a huge shaggy ox by a rope",
     "cracking open a walnut for a tame crow",
     "polishing a prize red apple on a sleeve",
+    "carrying a squealing piglet under one arm",
 )
 _S_FARMER_ACT_LIFE = (
     "scattering seed from a canvas sling",
@@ -4451,7 +4449,6 @@ _BUCKETS = (
     (_S_FISHER_IDLE_SHORE, "idle", "n", _SHORE, _A, ""),
     (_S_FARMER_EV, "event", "n", _A, _A, ""),
     (_S_FARMER_EV_GROUND, "event", "n", _GROUND, _A, ""),
-    (_S_FARMER_EV_WAR, "event", "c", _AIR, _A, ""),
     (_S_FARMER_ACT, "activity", "n", _A, _A, ""),
     (_S_FARMER_ACT_LIFE, "activity", "p", _GROUND | _LIFE, _A, ""),
     (_S_FARMER_IDLE, "idle", "n", _A, _A, ""),
@@ -4665,7 +4662,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
         _S_FISHER_EV_SHORE + _S_FISHER_EV + _S_FISHER_ACT + _S_FISHER_ACT_SHORE + _S_FISHER_IDLE_SHORE
     ),
     "farmer": (
-        _S_FARMER_EV + _S_FARMER_EV_GROUND + _S_FARMER_EV_WAR + _S_FARMER_ACT + _S_FARMER_ACT_LIFE
+        _S_FARMER_EV + _S_FARMER_EV_GROUND + _S_FARMER_ACT + _S_FARMER_ACT_LIFE
         + _S_FARMER_IDLE + _S_FOLK_IDLE_LIFE
     ),
     "djinn": (
@@ -7427,6 +7424,7 @@ _add_traits("extras", {v: ("hand-occupying",) for v in (
     "wax-sealed scroll",
 )})
 _ROLE_HANDS = (
+    "carrying a squealing piglet under one arm",
     "combing out long dark hair with a bone comb", "throwing a wide rope net over a charging boar",
     "tearing a treaty in two before a shocked envoy",
     "placing a wreath of laurel on a young hero", "juggling four painted balls",
@@ -7505,7 +7503,6 @@ _ROLE_HANDS = (
     "hauling on the halter of a stubborn donkey",
     "toppling off a loaded hay cart",
     "pulling a bleating calf out of a muddy ditch",
-    "driving off a snarling wolf with a flaming torch",
     "milking a brown cow into a wooden bucket",
     "shearing a struggling sheep",
     "carrying a lamb across their shoulders",
