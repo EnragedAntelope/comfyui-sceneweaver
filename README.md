@@ -76,7 +76,7 @@ walkers, welding drones, medical automatons, swarm drones, robot hounds and
 serpents, and combat mechs built to fight in open space.
 
 **Ships, stations, wrecks, worlds and artifacts** - from strike carriers and
-generation ships to gate rings, shattered ringworlds, hollowed-out moon
+generation ships to gate rings, star-girdling collector arrays, hollowed-out moon
 fortresses, monoliths, resonant lattice spires, collapsing stars and
 stripped-out hulks.
 
