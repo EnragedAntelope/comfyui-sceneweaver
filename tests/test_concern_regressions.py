@@ -109,7 +109,7 @@ _NO_AIR = ("high polar orbit", "deep ocean trench of a water world")
 _EARTH = (
     r"\b(ships?|freighters?|frigates?|lamps?|lanterns?|derricks?|cranes?|trucks?|trailers?|sleds?|"
     r"galley|overalls?|vests?|jackets?|batons?|tribal|hitch|exhaust pipes?|desert|beach|lakes?|"
-    r"forest|jungle|swamp|boats?|planes?|convoys?|tankers?|barges?|tugs?|buoys?|crates?|catwalks?|"
+    r"forest|jungle|swamp|(?<!hover )boats?|planes?|convoys?|tankers?|barges?|tugs?|buoys?|crates?|catwalks?|"
     r"satellites?)\b"
 )
 
@@ -131,9 +131,10 @@ CONCERNS: tuple[Concern, ...] = (
         wired_kind="alien creature",
     ),
     Concern(
-        "a locked robot in deep space is anything but a drone",
+        "a locked robot in deep space is neither a drone nor built for the void",
         lambda r, d, t: r.get("form") is None or r.get("subkind") not in (
-            "swarm drone", "courier drone", "repair drone", "survey drone", "welding drone"),
+            "swarm drone", "courier drone", "repair drone", "survey drone", "welding drone",
+            "void combat mech", "hull-crawler robot", "salvage construction mech"),
         widgets={"environment": "deep interstellar void", "entity1_kind": "robot or mech"},
     ),
     Concern(
@@ -1512,15 +1513,72 @@ CONCERNS = CONCERNS + (
             widgets={"entity1_kind": "undead"}, pack=HORROR_PACK),
     Concern("a ghost is made of a dress", lambda r, d, t: "made of" in t,
             widgets={"entity1_kind": "spirit"}, pack=HORROR_PACK),
-    # --- Round XXXII: the render test ---
+    # --- Round XXXII: the render test of the new subjects ---
+    *(
+        Concern(f"a {subkind} is a still life, not a threat",
+                lambda r, d, t: "rests on" in t or bool(r.get("extras")) or bool(r.get("armament")),
+                widgets={"entity1_subkind": subkind}, pack=HORROR_PACK)
+        for subkind in ("living marionette",)
+    ),
+    Concern("a doppelganger alone in the frame",
+            lambda r, d, t: not re.search(r"double|same face|they resemble|they reflect|facing them", said(r, "situation")),
+            widgets={"entity1_subkind": "doppelganger"}, pack=HORROR_PACK),
+    Concern("a headless horseman under a cloak reads as a hooded rider",
+            lambda r, d, t: bool(re.search(r"cloak|hood|helm", t)),
+            widgets={"entity1_subkind": "headless horseman"}, pack=HORROR_PACK),
+    Concern("a ring of candles on a highway", lambda r, d, t: "ring of candles" in t,
+            widgets={"environment": "military roadblock on an empty highway", "entity1_subkind": "horned demon"},
+            pack=HORROR_PACK),
     Concern("a rowing boat inside a church", lambda r, d, t: "boat" in t,
             widgets={"environment": "drowned church nave"}, pack=HORROR_PACK),
+    Concern("nothing says the ghost train is a ghost", lambda r, d, t: "transparent ghostly steam train" not in t,
+            widgets={"entity1_subkind": "ghost train"}, pack=HORROR_PACK),
+    *(
+        Concern(f"a worn or wrecked {subkind}",
+                lambda r, d, t: said(r, "condition") in (
+                    "wrecked", "abandoned", "ruined", "derelict", "weathered", "battle-scarred",
+                    "storm-battered") or "trail-worn" in t,
+                widgets={"entity1_subkind": subkind}, pack=FANTASY_PACK)
+        for subkind in ("dog sled", "reindeer sleigh")
+    ),
+    Concern("a werewolf spoken as they is drawn twice", lambda r, d, t: bool(re.search(r"\bThey\b", t)),
+            widgets={"entity1_subkind": "werewolf"}, pack=FANTASY_PACK),
+    Concern("the fisher's haggling cook is drawn as a second fisher", lambda r, d, t: "haggling cook" in t,
+            widgets={"entity1_subkind": "fisher"}, pack=FANTASY_PACK),
+    Concern("the imp holds the crucifix it laughs at", lambda r, d, t: "crucifix blackens in front of it" in t,
+            widgets={"entity1_subkind": "cackling imp"}, pack=HORROR_PACK),
+    Concern("people in the upside-down manor hang from the ceiling", lambda r, d, t: "turned upside down" in t,
+            widgets={"environment": "upside-down manor hall"}, pack=HORROR_PACK),
+    Concern("a membrane-winged hunter with feathered wings", lambda r, d, t: "feathered wing" in t,
+            widgets={"entity1_subkind": "membrane-winged hunter"}, pack=SCIFI_PACK),
+    Concern("the hound's raider is off-frame", lambda r, d, t: "raider off his feet" in t,
+            widgets={"entity1_subkind": "hound unit"}, pack=SCIFI_PACK),
+    Concern("a fisher with nothing of the trade",
+            lambda r, d, t: not re.search(r"fish|net\b|netting|hook|eel|gaff|catch|creel", t),
+            widgets={"entity1_subkind": "fisher"}, pack=FANTASY_PACK),
     Concern("a golem's boulder fist holds a sword",
             lambda r, d, t: said(r, "appendages") == "boulder fist" and bool(r.get("armament")),
             widgets={"entity1_kind": "construct"}, pack=FANTASY_PACK),
+    Concern("a warship is drawn as a naval battleship", lambda r, d, t: "warship" in said(r, "situation"),
+            widgets={"entity1_subkind": "void combat mech"}, pack=SCIFI_PACK),
+    Concern("a moon fortress behaves like a truss station",
+            lambda r, d, t: bool(re.search(r"habitat ring|truss|rotation|clad in|plated", t)),
+            widgets={"entity1_subkind": "hollowed moon fortress"}, pack=SCIFI_PACK),
+    Concern("a hull-crawler with no hull under it", lambda r, d, t: "clamped to the side of a huge starship" not in t,
+            widgets={"entity1_subkind": "hull-crawler robot"}, pack=SCIFI_PACK),
     Concern("a creature with a single wing or flipper",
             lambda r, d, t: bool(re.search(r"\ba single (?:[\w-]+ )*(?:wing|flipper|paddle fin|fin membrane)\b", t)),
             widgets={"entity1_kind": "alien creature"}, pack=SCIFI_PACK),
+    *(
+        Concern(f"a {subkind} kills", lambda r, d, t: bool(re.search(r"\bkill\b|carcass|prey|survivor|carrion|lure-", t)),
+                widgets={"entity1_subkind": subkind}, pack=SCIFI_PACK)
+        for subkind in ("cloud-grazing soarer", "shell-backed reef grazer")
+    ),
+    *(
+        Concern(f"a {place} is deserted and crowded at once", lambda r, d, t: "deserted" in t,
+                widgets={"environment": place}, pack=SCIFI_PACK)
+        for place in ("megacity thoroughfare", "crowded alien bazaar", "dockside spacer cantina")
+    ),
     *(
         Concern(f"a {pack.slug} act is placed too far off to be drawn",
                 lambda r, d, t, pack=pack: bool(_FAR_PLACEMENT.search(r.get("staging") or ""))
@@ -1530,8 +1588,12 @@ CONCERNS = CONCERNS + (
     Concern("a fantasy gargoyle away from stonework",
             lambda r, d, t: "stonework" not in affordances_of(FANTASY_PACK, d["environment"]),
             widgets={"entity1_subkind": "gargoyle"}, pack=FANTASY_PACK),
+    Concern("a fisher is drawn as the animal", lambda r, d, t: "fisherman" not in t,
+            widgets={"entity1_subkind": "fisher"}, pack=FANTASY_PACK),
     Concern("a servant in an apron is no spectral bride", lambda r, d, t: bool(re.search(r"apron|servant|maid", t)),
             widgets={"entity1_subkind": "spectral bride"}, pack=HORROR_PACK),
+    Concern("a robot hound's head is a tank dome", lambda r, d, t: bool(re.search(r"optic dome|four-legged chassis", t)),
+            widgets={"entity1_subkind": "hound unit"}, pack=SCIFI_PACK),
 )
 
 
@@ -1563,7 +1625,11 @@ def hands_used(pack: GenrePack, record: dict) -> int:
 
 
 #: An act whose "its" or "their" names something other than the subject.
-_PRONOUN_FREE = {"unfurling its wings to their full span", "dragging a disembowelled body by its ankles"}
+_PRONOUN_FREE = {
+    "unfurling its wings to their full span", "dragging a disembowelled body by its ankles",
+    "chasing a fox with a hen in its jaws", "dragging a giant catfish out of the water by its gills",
+    "chasing a screaming woman with their beaks wide open",
+}
 
 
 class PronounTests(unittest.TestCase):

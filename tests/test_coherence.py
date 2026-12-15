@@ -1022,6 +1022,10 @@ class ComponentClauseTests(unittest.TestCase):
         for seed in range(SWEEP_SEEDS):
             _text, document = generate_scene(seed, SCIFI_PACK, entity_count=1)
             for record in document["entities"]:
+                # A hollowed moon is rock: its archetype omits every part,
+                # and its form names the guns.
+                if set(self.COMPONENTS) <= archetype_for(SCIFI_PACK, record).omits:
+                    continue
                 if not any(
                     record.get(name) is not None for name in self.COMPONENTS
                 ):

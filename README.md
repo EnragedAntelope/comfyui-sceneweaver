@@ -72,11 +72,13 @@ order priests, cyborg operatives, and non-human crew like tendril-faced navigato
 four-armed quartermasters, tusked mercenaries and crested pilots.
 
 **Mechs and robots** - siege mechs, scout walkers, terraforming walkers, exosuit
-walkers, welding drones, medical automatons, swarm drones.
+walkers, welding drones, medical automatons, swarm drones, robot hounds and
+serpents, and combat mechs built to fight in open space.
 
 **Ships, stations, wrecks, worlds and artifacts** - from strike carriers and
-generation ships to gate rings, monoliths, resonant lattice spires, collapsing
-stars and stripped-out hulks.
+generation ships to gate rings, star-girdling collector arrays, hollowed-out moon
+fortresses, monoliths, resonant lattice spires, collapsing stars and
+stripped-out hulks.
 
 **And a situation for each one.** Entities are never just *standing there*. They
 are towing a crippled courier starship in a tractor beam, going down under a mass of
@@ -91,13 +93,13 @@ lashing out with a hooked limb. An action in progress is what makes a still fram
 
 **Dragons** of every build - wyverns, fire drakes, sea serpents, lindworms and
 hydras - and **mythic beasts**: unicorns, griffins, phoenixes, manticores,
-kelpies, krakens, basilisks and treants. **Giant-kin** from cave trolls to frost
+kelpies, krakens, basilisks, giant eagles and treants. **Giant-kin** from cave trolls to frost
 giants and ettins; **small folk** from goblin shamans to pixies; **hybrid folk**
-like centaurs, gorgons, naga, minotaurs, merfolk and dryads. **People** with a
-calling - knights, rangers, necromancers, bards, dwarf runesmiths, wood elf
-archers, orc warchiefs. **Elementals and spirits**, **the undead**, **golems,
-gargoyles and brass beasts**, **castles and wizard towers**, **galleons and airships**, and
-**enchanted relics**.
+like centaurs, gorgons, naga, minotaurs, merfolk, dryads, lamias, werewolves and
+lizardfolk. **People** with a calling - knights, rangers, necromancers, queens,
+bards, dwarf runesmiths, wood elf archers, orc warchiefs. **Elementals, djinn and
+spirits**, **the undead**, **golems, gargoyles and brass beasts**, **castles and
+wizard towers**, **galleons, airships and dog sleds**, and **enchanted relics**.
 
 The same coherence rules hold: a sleeping dragon is asleep, a petrified troll
 does not move, a hill giant is twenty feet tall and a pixie six inches, a longship
@@ -110,9 +112,11 @@ and nothing burns under the sea.
 
 **The dead** - ghouls, vampires, bog bodies, drowned revenants. **Spirits** -
 banshees, poltergeists, weeping apparitions. **Cryptids** from werewolves to
-antlered stalkers and living scarecrows, **eldritch horrors**, **cultists,
-stalkers and survivors**, **cursed objects** from porcelain dolls to spirit
-boards, and **haunted places**. Dread is staged, not splattered: stillness is a
+antlered stalkers, gargoyles and living scarecrows, a **headless horseman**,
+**demons and eldritch horrors**, **swarms** of crows, bats and wasps,
+**cultists, stalkers and survivors**, **cursed objects** from porcelain dolls to
+spirit boards, and **haunted places** - some of which, like a ghost train, come to
+you. Dread is staged, not splattered: stillness is a
 situation here, and gore is a filter. The Horror node starts on **No gore**;
 switch it to **Any** or **Gore only** when you want it.
 

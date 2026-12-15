@@ -36,6 +36,7 @@ from collections import OrderedDict
 try:
     from .genre import (
         feminine,
+        masculine,
         CONTEXT_FIELD,
         ENVIRONMENT_FIELD,
         KIND_FIELD,
@@ -64,6 +65,7 @@ try:
 except ImportError:  # pragma: no cover -- standalone/test context
     from data.genre import (
         feminine,
+        masculine,
         CONTEXT_FIELD,
         ENVIRONMENT_FIELD,
         KIND_FIELD,
@@ -167,7 +169,7 @@ ENTITY_FIELDS: "OrderedDict[str, FieldSpec]" = OrderedDict([
     ("condition", FieldSpec(
         group=_IDENTITY, label="Condition",
         tooltip="Age and state -- ancient, battle-scarred, slumbering, petrified.",
-        brief=True, scope=(KIND_FIELD,), omission_weight=0.6, weights=CONDITION_WEIGHTS,
+        brief=True, scope=("subkind", KIND_FIELD), omission_weight=0.6, weights=CONDITION_WEIGHTS,
     )),
     ("variant", FieldSpec(
         group=_IDENTITY, label="Variant",
@@ -355,6 +357,8 @@ _ENV_WILDS = (
     "thorn-wrapped hillside of barrow mounds",
     "jungle temple ruins",
     "desert oasis",
+    "towering bamboo forest",
+    "terraced hillside vineyard",
 )
 _ENV_WATERSIDE = (
     "storm-lashed sea cliffs",
@@ -366,6 +370,7 @@ _ENV_WATERSIDE = (
     "frozen lake shore",
     "rocky coast of a stormy sea",
     "pirate cove",
+    "plunging waterfall gorge",
 )
 _ENV_UNDERWATER = (
     "sunken temple ruins",
@@ -401,6 +406,9 @@ _ENV_SETTLEMENT = (
     "ruined city plaza",
     "gladiatorial arena",
     "tournament jousting field",
+    "bustling night market",
+    "canal city of arched bridges",
+    "weathered ship deck at sea",
 )
 _ENV_INTERIOR = (
     "royal throne room",
@@ -414,6 +422,9 @@ _ENV_INTERIOR = (
     "blacksmith's forge",
     "treasure vault",
     "ice palace hall",
+    "grand palace ballroom",
+    "domed star observatory",
+    "castle kitchen",
 )
 _ENV_OTHERWORLD = (
     "fairy ring glade",
@@ -479,6 +490,48 @@ _CTX_FRESH = (
 _CTX_SNOW = ("squall of snow sweeping across the far slope", "avalanche pouring down a distant mountainside")
 _CTX_SAND = ("sandstorm rolling in from the horizon", "tall dust devil whirling past")
 CONTEXT_POOLS: dict[str, tuple[str, ...]] = {
+    "towering bamboo forest": (
+        "moss-covered stone lantern", "weathered wooden shrine among the bamboo",
+        "old stone well ringed with ferns", "narrow plank bridge over a stream",
+        "row of mossy stone steps climbing between the stalks",
+    ),
+    "terraced hillside vineyard": (
+        "row of staked grapevines", "stone pressing house with a tiled roof",
+        "line of wicker baskets heaped with grapes", "cluster of cypress trees on a ridge",
+        "terrace edged with wild roses",
+    ),
+    "plunging waterfall gorge": (
+        "tall waterfall plunging into the gorge", "rope bridge strung across the gorge",
+        "bank of ferns clinging to the wet rock", "cave mouth behind the falling water",
+        "natural arch of water-worn rock",
+    ),
+    "bustling night market": (
+        "row of paper lanterns strung between the stalls", "steaming food stall under an awning",
+        "carpet stall heaped with patterned rugs", "fortune teller's striped tent",
+        "stack of woven baskets",
+    ),
+    "canal city of arched bridges": (
+        "row of crooked timber-framed houses along the canal", "arched stone bridge over the canal",
+        "painted rowing boat tied to a post", "flight of steps leading down to the water",
+        "line of striped mooring poles",
+    ),
+    "weathered ship deck at sea": (
+        "ship's wheel on a raised deck", "coil of thick rope", "tall mast hung with rigging",
+        "row of lashed-down barrels", "carved wooden railing",
+    ),
+    "grand palace ballroom": (
+        "pair of sweeping marble staircases", "musicians' gallery hung with velvet",
+        "row of tall gilt mirrors", "long table set with crystal goblets",
+        "chandelier hung with crystal drops",
+    ),
+    "domed star observatory": (
+        "great brass telescope", "domed ceiling painted with constellations", "brass orrery",
+        "ladder against a wall of star charts", "globe of the night sky on a stand",
+    ),
+    "castle kitchen": (
+        "huge hearth with a roasting spit", "row of copper pots on hooks",
+        "long chopping table heaped with vegetables", "wall of spice jars", "rack of hanging hams",
+    ),
     # Weather stays on the band key: a place key would stop a user's own "wilds"
     # or "sky" contexts reaching that place. Its needs keep it where it fits.
     "wilds": _CTX_OPEN + ("line of wildfire creeping along a far ridge",),
@@ -696,6 +749,9 @@ KIND_POOLS: dict[str, tuple[str, ...]] = {
                     "spirit or elemental", "undead", "construct", "artifact"),
     "settlement": ("dragon", "mythic beast", "giant-kin", "small folk", "hybrid folk", "folk",
                    "undead", "construct", "structure", "vessel", "artifact"),
+    # A deck holds who sails on it or boards it, never a building or another ship.
+    "weathered ship deck at sea": ("mythic beast", "small folk", "hybrid folk", "folk",
+                                   "spirit or elemental", "undead", "construct", "artifact"),
     "interior": ("small folk", "hybrid folk", "folk", "spirit or elemental", "undead",
                  "construct", "artifact"),
     # A plane of living fire holds what fire cannot kill: a knight was drawn
@@ -704,7 +760,7 @@ KIND_POOLS: dict[str, tuple[str, ...]] = {
     # The frost giants' own realm could not hold a giant.
     "frozen realm of the frost giants": ("dragon", "mythic beast", "giant-kin", "hybrid folk", "folk",
                                          "spirit or elemental", "undead", "construct", "structure",
-                                         "artifact"),
+                                         "vessel", "artifact"),
     "otherworld": ("dragon", "mythic beast", "hybrid folk", "folk", "spirit or elemental",
                    "undead", "construct", "structure", "artifact"),
 }
@@ -718,10 +774,11 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     # mythic beast
     "hoofed beast": ("unicorn", "nightmare steed", "kelpie", "silver stag"),
     "winged beast": ("pegasus", "hippogriff", "griffin", "roc", "phoenix", "thunderbird",
-                     "cockatrice"),
+                     "cockatrice", "giant eagle"),
     "chimeric beast": ("manticore", "chimera", "sphinx"),
     "great beast": ("dire wolf", "cave bear", "great tusked boar", "basilisk", "behemoth",
-                    "giant cave spider", "hellhound", "treant", "woolly mammoth", "giant scorpion"),
+                    "giant cave spider", "hellhound", "treant", "woolly mammoth", "giant scorpion",
+                    "giant toad"),
     "sea beast": ("kraken", "hippocamp", "giant sea turtle"),
     # giant-kin
     "troll": ("cave troll", "bridge troll", "frost troll", "moss troll", "river troll"),
@@ -733,7 +790,8 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "winged fey": ("pixie", "sprite", "imp"),
     # hybrid folk
     "hoofed folk": ("centaur", "satyr", "faun", "minotaur"),
-    "serpent folk": ("gorgon", "naga"),
+    "serpent folk": ("gorgon", "naga", "lamia"),
+    "beast folk": ("werewolf", "lizardfolk warrior"),
     "winged folk": ("harpy",),
     "sea folk": ("merfolk", "selkie"),
     "tree folk": ("dryad",),
@@ -741,7 +799,8 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "adventurer": ("knight", "paladin", "ranger", "cleric", "bard", "rogue", "sorcerer",
                    "hedge witch", "druid", "monk", "necromancer", "warlord", "blacksmith",
                    "herbalist", "travelling merchant", "archer", "beastmaster", "potion-brewer",
-                   "wandering scholar", "gladiator", "pirate captain", "witch hunter"),
+                   "wandering scholar", "gladiator", "pirate captain", "witch hunter", "queen",
+                   "court jester", "fisher", "farmer"),
     "elf": ("wood elf archer", "high elf mage", "elven bladedancer", "dark elf assassin"),
     "dwarf": ("mountain dwarf smith", "dwarf axe-warden", "dwarf runesmith", "dwarf miner"),
     "orc": ("orc warchief", "orc shaman", "orc raider"),
@@ -750,6 +809,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "elemental": ("fire elemental", "water elemental", "air elemental", "storm elemental",
                   "ice elemental", "earth elemental", "magma elemental"),
     "fey spirit": ("will-o'-wisp", "sylph", "undine", "forest spirit"),
+    "greater spirit": ("djinn", "celestial guardian"),
     # undead
     "walking dead": ("skeleton warrior", "ghoul", "death knight", "lich", "mummy", "revenant",
                      "drowned revenant"),
@@ -767,8 +827,10 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "dwelling": ("elven tree palace", "dwarven stronghold gate", "windmill", "lighthouse",
                  "witch's hut"),
     # vessel
-    "sailing ship": ("galleon", "longship", "war galley", "river barge", "pirate sloop"),
-    "flying ship": ("airship", "sky galleon", "cloud skiff"),
+    "sailing ship": ("galleon", "longship", "war galley", "river barge", "pirate sloop",
+                     "river ferry"),
+    "flying ship": ("airship", "sky galleon", "cloud skiff", "hot-air balloon"),
+    "snow sled": ("dog sled", "reindeer sleigh"),
     "land vehicle": ("war chariot", "merchant caravan wagon", "royal carriage", "siege tower",
                      "painted travelling wagon"),
     # artifact
@@ -792,16 +854,18 @@ SUBKIND_POOLS: dict[str, tuple[str, ...]] = {
     "small folk": SUBKIND_GROUPS["goblinoid"] + SUBKIND_GROUPS["gnome-kin"]
     + SUBKIND_GROUPS["winged fey"],
     "hybrid folk": SUBKIND_GROUPS["hoofed folk"] + SUBKIND_GROUPS["serpent folk"]
-    + SUBKIND_GROUPS["winged folk"] + SUBKIND_GROUPS["sea folk"] + SUBKIND_GROUPS["tree folk"],
+    + SUBKIND_GROUPS["winged folk"] + SUBKIND_GROUPS["sea folk"] + SUBKIND_GROUPS["tree folk"]
+    + SUBKIND_GROUPS["beast folk"],
     "folk": SUBKIND_GROUPS["adventurer"] + SUBKIND_GROUPS["elf"] + SUBKIND_GROUPS["dwarf"]
     + SUBKIND_GROUPS["orc"] + SUBKIND_GROUPS["halfling"],
-    "spirit or elemental": SUBKIND_GROUPS["elemental"] + SUBKIND_GROUPS["fey spirit"],
+    "spirit or elemental": SUBKIND_GROUPS["elemental"] + SUBKIND_GROUPS["fey spirit"]
+    + SUBKIND_GROUPS["greater spirit"],
     "undead": SUBKIND_GROUPS["walking dead"] + SUBKIND_GROUPS["restless spirit"],
     "construct": SUBKIND_GROUPS["golem"] + SUBKIND_GROUPS["animated"] + SUBKIND_GROUPS["brass beast"],
     "structure": SUBKIND_GROUPS["fortification"] + SUBKIND_GROUPS["sacred site"]
     + SUBKIND_GROUPS["arcane tower"] + SUBKIND_GROUPS["dwelling"],
     "vessel": SUBKIND_GROUPS["sailing ship"] + SUBKIND_GROUPS["flying ship"]
-    + SUBKIND_GROUPS["land vehicle"],
+    + SUBKIND_GROUPS["land vehicle"] + SUBKIND_GROUPS["snow sled"],
     "artifact": SUBKIND_GROUPS["relic"] + SUBKIND_GROUPS["monument"],
 }
 
@@ -968,6 +1032,16 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "ancient hourglass": ("star-charting", "dragon-hoard", "grave"),
     "singing harp": ("elven", "college", "sea-cursed"),
     "monument": ("giant-raised", "elder-age", "temple-kept"),
+    "giant toad": ("bog-fattened", "warning-striped", "stone-backed"),
+    "beast folk": ("tribe-sworn", "outcast", "trophy-hunting"),
+    "queen": ("warrior", "widowed", "newly crowned"),
+    "court jester": ("carnival", "road-wandering", "masked"),
+    "fisher": ("deep-water", "river-bred", "pearl-diving"),
+    "farmer": ("hill-country", "orchard-keeping", "harvest-hired"),
+    "djinn": ("lamp-bound", "dune-born", "palace-serving"),
+    "celestial guardian": ("star-armoured", "mercy-bearing", "gate-keeping"),
+    "hot-air balloon": ("fairground", "scouting", "royal"),
+    "snow sled": ("festival", "chieftain-built", "fur-trading"),
 }
 _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "orc": (
@@ -1164,6 +1238,16 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "ancient hourglass": ("brass and star-etched glass", "jewel-crusted gold", "bone-framed glass"),
     "singing harp": ("silver-strung birchwood", "lacquered maple", "salt-bleached driftwood"),
     "monument": ("towering rough-split granite", "eroded basalt", "gold-leafed stone"),
+    "giant toad": ("glistening mud-slick skin", "smooth skin ringed in bold stripes", "pebbled grey skin"),
+    "beast folk": ("beaded hide tunic", "ragged hooded cloak", "harness hung with claws and teeth"),
+    "queen": ("gilded breastplate over a velvet gown", "black mourning gown and veil", "cloth-of-gold gown"),
+    "court jester": ("feather-trimmed carnival suit", "patched travelling motley", "diamond-patterned suit"),
+    "fisher": ("tarred canvas coat", "rolled-up linen smock", "rope-belted linen wrap"),
+    "farmer": ("sheepskin jerkin", "fruit-stained canvas apron", "straw-flecked linen shirt"),
+    "djinn": ("thick incense smoke", "whirling sand and smoke", "golden smoke and silk"),
+    "celestial guardian": ("silver plate over pale light", "rose-gold plate and white feathers", "veined marble and gold"),
+    "hot-air balloon": ("bunting-hung canvas and wicker", "drab canvas and rope", "gold-stitched silk and wicker"),
+    "snow sled": ("weather-greyed birchwood", "carved whalebone and ashwood", "tar-sealed pine"),
 }
 _VARIANT_ARMAMENT: dict[str, tuple[str, ...]] = {
     "orc": (
@@ -1358,6 +1442,80 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "black grail": ("wide shallow drinking bowl", "tall tarnished chalice") + ("squat lidded cup", "two-handled loving cup",),
     "singing harp": ("tall standing frame harp", "small bow-shaped frame strung for the lap") + ("small triangular frame", "tall frame with a carved pillar",),
     "weeping idol": ("kneeling robed figure", "hooded figure with bowed head") + ("standing robed figure with clasped hands", "seated figure with a hand over its face",),
+    # Round XXXII
+    "giant eagle": (
+        "golden-naped raptor body",
+        "crested raptor body with banded tail feathers",
+        "white-headed raptor body with a heavy beak",
+        "long-winged raptor body",
+    ),
+    "giant toad": (
+        "squat warty amphibian body",
+        "bloated horned amphibian body",
+        "broad-mouthed body with bulging eyes",
+        "humped amphibian body on long hind legs",
+    ),
+    "lamia": (
+        "human face, torso and arms above a patterned python tail",
+        "human face and slender torso above a long striped serpent tail",
+        "human face, torso and arms above a diamond-scaled tail",
+        "human face and broad torso above a heavy coiled tail",
+    ),
+    "werewolf": (
+        "wolf-headed hulking build",
+        "wolf-headed lean build",
+        "wolf-headed hunched build on clawed hind legs",
+        "wolf-headed broad-shouldered build",
+    ),
+    "lizardfolk warrior": (
+        "crested reptilian build with a heavy tail",
+        "broad scaled build with a crocodile-like head",
+        "lean scaled build with a long tail",
+        "squat scaled build with a spined back",
+    ),
+    "djinn": (
+        "broad-chested humanoid shape trailing into smoke",
+        "long-bearded humanoid shape rising on a smoke tail",
+        "slender robed humanoid shape with a smoke tail",
+        "four-armed humanoid shape of billowing smoke",
+    ),
+    "celestial guardian": (
+        "tall six-winged humanoid shape",
+        "winged armoured humanoid shape",
+        "veiled winged humanoid shape",
+        "robed winged humanoid shape with bare feet",
+    ),
+    "river ferry": (
+        "flat raft-like hull drawn along a rope",
+        "broad flat hull with low rails",
+        "wide flat hull with a thatched shelter",
+        "pole-driven flat hull",
+    ),
+    "hot-air balloon": (
+        "striped gasbag above a wicker basket",
+        "patched round gasbag above a basket",
+        "teardrop gasbag above a carved gondola",
+        "tall ribbed gasbag above a wicker basket",
+    ),
+    "dog sled": (
+        "long birch runner frame",
+        "low basket frame on curved runners",
+        "high-backed runner frame",
+        "cargo frame lashed to twin runners",
+    ),
+    # A fisher away from the water is known by the net, not by a smock.
+    "fisher": (
+        "weathered rangy build with a fishing net slung over one shoulder",
+        "broad sun-browned build with a string of silver fish at the belt",
+        "stooped wiry build under a heap of folded netting",
+        "stocky solid build with a wicker fish basket strapped across the back",
+    ),
+    "reindeer sleigh": (
+        "curved carved body on iron runners",
+        "high-sided box body on runners",
+        "swan-necked carved body on runners",
+        "open bench body on curled runners",
+    ),
 }
 
 
@@ -1511,6 +1669,17 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "ancient hourglass": ("ancient bronze", "enchanted glass", "carved bone") + _VARIANT_MATERIAL["ancient hourglass"],
     "monument": ("rough-cut stone", "polished obsidian", "ancient bronze", "carved bone",
                  "blackened iron", "weathered granite") + _VARIANT_MATERIAL["monument"],
+    # Round XXXII
+    "giant toad": ("slick warty skin", "mottled rubbery hide") + _VARIANT_MATERIAL["giant toad"],
+    "beast folk": ("scavenged hide vest", "rough fur mantle", "bone-toggled leather harness") + _VARIANT_MATERIAL["beast folk"],
+    "queen": ("ermine-trimmed velvet gown", "jewelled brocade gown") + _VARIANT_MATERIAL["queen"],
+    "court jester": ("patchwork motley suit", "bell-hung tunic") + _VARIANT_MATERIAL["court jester"],
+    "fisher": ("oilskin coat", "patched wool smock") + _VARIANT_MATERIAL["fisher"],
+    "farmer": ("homespun linen smock", "patched wool tunic") + _VARIANT_MATERIAL["farmer"],
+    "djinn": ("dark rolling smoke", "blue-tinged smoke and cinders") + _VARIANT_MATERIAL["djinn"],
+    "celestial guardian": ("burnished gold and white feathers", "translucent crystal and gold") + _VARIANT_MATERIAL["celestial guardian"],
+    "hot-air balloon": ("stitched silk and wicker", "painted canvas and wicker") + _VARIANT_MATERIAL["hot-air balloon"],
+    "snow sled": ("iron-shod birchwood", "rawhide-lashed ashwood", "painted carved pine") + _VARIANT_MATERIAL["snow sled"],
 }
 
 
@@ -1555,6 +1724,7 @@ PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
     "earth elemental": ("granite grey", "earth brown", "ochre", "slate grey"),
     "storm elemental": ("storm grey", "violet", "silver-white"),
     "undead": ("stark white", "ashen", "grave-soil brown", "black", "pale grey"),
+    "giant toad": ("olive green", "mottled brown", "ochre", "clay red"),
     "construct": _COLOR_STONE,
     "brass beast": ("gold", "bronze", "copper", "weathered bronze"),
     "structure": _COLOR_STONE,
@@ -1604,12 +1774,18 @@ MARKINGS_POOLS: dict[str, tuple[str, ...]] = {
     "giant cave spider": ("pale banded leg rings", "jagged back patterning"),
     "giant scorpion": ("pale banded leg rings", "jagged back patterning"),
     "woolly mammoth": ("dark saddle patch", "grey-streaked flanks"),
+    "giant toad": ("jagged back patterning", "pale throat banding"),
     "sea beast": ("mottled shell patterning", "pale ridge banding"),
     "giant-kin": ("ochre war paint", "blue woad swirls", "tribal knotted-twine charms"),
     "small folk": ("smeared war paint", "stolen heraldic badges", "bead-and-feather charms"),
     "hybrid folk": ("painted spiral tattoos", "gold arm bands", "braided hair beads"),
+    # Painted tattoos opened the robe to the waist.
+    "lamia": ("gold arm bands", "braided hair beads", "etched bronze scale trim"),
     "folk": ("embroidered heraldry", "stitched heraldic badge", "woven clan tartan",
              "tooled leather patterning", "silver clan jewellery"),
+    # A fisherman or a farmer in heraldry and clan silver is a lord.
+    "fisher": ("darned woollen patches", "faded woven stripes", "knotted rope trim"),
+    "farmer": ("darned woollen patches", "faded woven stripes", "coarse cross-stitched hems"),
     "spirit or elemental": ("slowly shifting spiral patterning", "rippling bands of colour",
                             "veins of colour running through the body", "faint drifting motes"),
     "undead": ("faded heraldry", "tarnished funeral jewellery", "grave-dirt streaking"),
@@ -1624,6 +1800,9 @@ MARKINGS_POOLS: dict[str, tuple[str, ...]] = {
     "flying ship": ("painted serpent designs", "striped sails", "heraldic pennants",
                     "gilded stern carvings"),
     "land vehicle": ("painted scrollwork panels", "heraldic pennants", "painted flower garlands"),
+    "river ferry": ("painted scrollwork panels", "faded painted stripes"),
+    "hot-air balloon": ("painted star patterning", "broad painted stripes", "painted heraldry"),
+    "snow sled": ("painted scrollwork panels", "carved spiral patterning", "banded trim"),
     # Garlands are a carriage's or a caravan's, not a war machine's.
     "war chariot": ("painted scrollwork panels", "heraldic pennants", "painted war sigils"),
     "siege tower": ("heraldic pennants", "painted war sigils"),
@@ -1638,12 +1817,19 @@ SURFACE_DETAIL_POOLS: dict[str, tuple[str, ...]] = {
                      "healed arrow scars", "sleek well-fed flanks"),
     # Flanks and fur are a mammal's; a scorpion shows its scars.
     "giant scorpion": ("old claw scars", "fresh battle wounds", "healed arrow scars"),
+    "giant toad": ("old claw scars", "glistening wet skin", "mud-caked legs"),
+    "beast folk": ("old battle scars", "old claw scars", "travel dust"),
     "hoofed beast": ("burrs matted into the coat", "groomed gleaming hair", "mud-caked legs"),
     "winged beast": ("singed feather tips", "ruffled feathers", "old claw scars"),
     "giant-kin": ("leathery weathered skin", "old pale scars", "caked river mud", "cracked knuckles",
                   "ritual scarification"),
     "small folk": ("dirt-smudged cheeks", "soot-blackened fingers", "torn hems"),
     "hybrid folk": ("sun-weathered skin", "braided hair", "old battle scars"),
+    # A jester and a farmer wore battle-dented armour.
+    "queen": ("gold-thread embroidery", "pearl-sewn hem", "intricately braided hair"),
+    "court jester": ("smeared face paint", "patched elbows", "jingling silver bells"),
+    "fisher": ("silver fish scales stuck to the sleeves", "salt-stained cuffs", "rain-soaked clothing"),
+    "farmer": ("mud-spattered boots", "patched knees", "straw caught in the hair"),
     "folk": ("travel dust", "battle-dented armour", "mud-spattered boots", "weathered skin",
              "neatly mended seams", "rain-soaked clothing"),
     "spirit or elemental": ("constantly shifting ripples", "trailing sparks of light"),
@@ -1658,6 +1844,8 @@ SURFACE_DETAIL_POOLS: dict[str, tuple[str, ...]] = {
     "sailing ship": ("salt-stained timbers", "fresh paint along the hull", "barnacled waterline",
                      "rain-darkened canvas"),
     "flying ship": ("fresh paint along the hull", "rain-darkened canvas", "wind-scoured timbers"),
+    "hot-air balloon": ("patched seams", "rain-darkened canvas", "wind-faded stripes"),
+    "snow sled": ("snow-caked runners", "scuffed runners", "dust-dry weathered timber"),
     "land vehicle": ("mud-caked wheels", "fresh paint along the sides", "rain-darkened canvas",
                      "dust-coated panels"),
     "artifact": ("surface worn smooth with age", "chipped gilding", "dust in the carvings", "hairline cracks"),
@@ -1700,6 +1888,7 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "giant cave spider": ("long leg", "hooked pedipalp"),
     "woolly mammoth": ("long tusk", "bony shoulder hump", "stubby tail"),
     "giant scorpion": ("scorpion tail", "hooked pedipalp"),
+    "giant toad": ("webbed foreleg", "bony brow ridge"),
     "treant": ("branch arm", "root leg", "leafy crown"),
     "kraken": ("sucker-lined tentacle", "long hooked tentacle"),
     "hippocamp": ("finned tail", "webbed foreleg"),
@@ -1726,6 +1915,9 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     # A cobra hood and a braided tail made the naga a snake holding a sword.
     "naga": ("long braid", "jewelled arm band"),
     "harpy": ("feathered arm", "taloned foot"),
+    "lamia": ("long braid", "jewelled arm band"),
+    "werewolf": ("pointed ear", "bushy tail"),
+    "lizardfolk warrior": ("cheek spike", "bony brow ridge"),
     "sea folk": ("fin-edged ear", "webbed hand"),
     "dryad": ("hair woven with living leaves", "twig antler"),
     # folk -- what is worn over the body
@@ -1739,6 +1931,10 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "gladiator": ("fur-trimmed pauldron", "steel gauntlet", "leather bracer"),
     "pirate captain": ("feathered hat", "tattered cape", "leather bracer"),
     "witch hunter": ("hooded mantle", "feathered hat", "leather bracer"),
+    "queen": ("tall jewelled crown", "flowing cape"),
+    "court jester": ("belled cap", "ruffled collar"),
+    "fisher": ("hooded mantle", "broad straw hat"),
+    "farmer": ("broad straw hat", "patched neck scarf"),
     "druid": ("hooded mantle", "tattered cape", "leather bracer"),
     "monk": ("hooded mantle", "tattered cape", "leather bracer"),
     "cleric": ("hooded mantle", "tattered cape", "leather bracer"),
@@ -1757,6 +1953,8 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "earth elemental": ("boulder fist", "jagged stone shoulder"),
     "magma elemental": ("boulder fist", "jagged stone shoulder"),
     "fey spirit": ("trailing tendril", "streaming tail", "branching antler"),
+    "djinn": ("thick iron arm ring", "long braid"),
+    "celestial guardian": ("silver circlet", "flowing cape"),
     # undead
     "walking dead": ("tattered cape", "rusted pauldron", "dangling chain"),
     "lich": ("iron crown", "tattered cape"),
@@ -1789,6 +1987,9 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     # vessel
     "sailing ship": ("tall mast", "square sail", "carved figurehead", "long oar", "lateen sail"),
     "flying ship": ("canvas wing", "rudder fin", "tall mast"),
+    "river ferry": ("long steering pole", "mooring post"),
+    "hot-air balloon": ("trailing mooring rope", "banner pole"),
+    "snow sled": ("curled runner tip", "lantern pole"),
     "land vehicle": ("banner pole", "canvas canopy", "iron-rimmed wheel"),
     "war chariot": ("iron-rimmed wheel", "banner pole"),
     "siege tower": ("banner pole", "iron-rimmed wheel"),
@@ -1848,6 +2049,8 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "sailing ship": ("stern lantern", "enchanted gem", "luminous rune tracery"),
     "flying ship": ("stern lantern", "enchanted gem", "luminous rune tracery"),
     "land vehicle": ("hanging lantern", "enchanted gem"),
+    "hot-air balloon": ("hanging lantern",),
+    "snow sled": ("hanging lantern",),
     "artifact": ("enchanted gem", "luminous rune tracery"),
 }
 
@@ -1864,6 +2067,7 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
     "giant cave spider": ("venomous fang",),
     "woolly mammoth": ("goring tusk",),
     "giant scorpion": ("barbed tail spike",),
+    "giant toad": ("long sticky tongue",),
     "kraken": ("barbed tentacle club",),
     "giant-kin": ("tree-trunk club", "iron-banded war maul", "great throwing stone", "stone-headed axe",
                   "rusted cleaver", "broad hunting knife"),
@@ -1874,6 +2078,9 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
     "hybrid folk": ("longbow", "hunting spear", "curved sword"),
     "minotaur": ("double-bladed axe", "iron-bound club"),
     "sea folk": ("coral trident", "bone spear"),
+    # A werewolf's claws are its hands; in a carry sentence they were held in them.
+    "werewolf": (),
+    "lizardfolk warrior": ("bone spear", "hunting spear"),
     # A harpy's talons are her feet ("taloned foot"); in a carry sentence they
     # read as a talon held in the hand.
     "winged folk": (),
@@ -1903,6 +2110,10 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
     "gladiator": ("battle axe", "flail", "flanged mace", "dagger"),
     "pirate captain": ("rapier", "dagger", "crossbow"),
     "witch hunter": ("crossbow", "longsword", "dagger"),
+    "queen": ("longsword", "dagger"),
+    "court jester": ("dagger",),
+    "fisher": ("long fishing gaff", "dagger"),
+    "farmer": ("hay pitchfork", "harvest sickle"),
     "undead": ("rusted longsword", "notched axe", "cracked shield", "reaping scythe", "bone staff"),
     "lich": ("bone staff", "gnarled staff"),
     "high elf mage": ("gnarled staff",),
@@ -1920,6 +2131,8 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
     "mummy": ("bronze sickle-sword", "gilded crook staff"),
     "clockwork guardian": ("brass war hammer", "brass-bladed spear"),
     "animated armour": ("rune-etched greatsword", "long war spear", "war hammer"),
+    # A gargoyle on all fours leaned on a war spear.
+    "gargoyle": (),
     "fortification": ("ballista", "trebuchet", "mounted crossbow"),
     # A shrine, a tower or a mill has no defences of its own. Without these a
     # native subject fell through to the stranger's longsword and spear, and a
@@ -1929,6 +2142,7 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
     # and bolt throwers onto a siege tower, and anchors onto wagons.
     "sailing ship": ("deck-mounted bolt thrower", "boarding ram"),
     "flying ship": ("deck-mounted bolt thrower", "mounted crossbow"),
+    "river ferry": (), "hot-air balloon": (), "snow sled": (),
     "land vehicle": (),
     "war chariot": ("bladed wheel hub",),
     "siege tower": ("iron-capped battering ram", "mounted crossbow"),
@@ -1940,11 +2154,14 @@ SENSOR_POOLS: dict[str, tuple[str, ...]] = {
     "mythic beast": ("keen eye", "large dark eye", "golden eye"),
     "giant cave spider": ("many-faceted eye",),
     "giant scorpion": ("beady eye",),
+    "giant toad": ("golden eye", "large dark eye"),
     "giant-kin": ("small sunken eye", "rheumy yellowed eye"),
     "cyclops": ("great central eye",),
     "small folk": ("beady eye", "large yellow eye"),
     "hybrid folk": ("keen eye", "dark heavy-lidded eye"),
     "serpent folk": ("unblinking serpent eye", "keen eye"),
+    "werewolf": ("golden eye", "keen eye"),
+    "lizardfolk warrior": ("unblinking serpent eye", "keen eye"),
     "folk": ("keen eye", "scarred eye", "squinting eye"),
     "undead": ("dark eye socket", "pinpoint luminous eye"),
     "construct": ("gem-set eye", "carved stone eye"),
@@ -1954,7 +2171,7 @@ SENSOR_POOLS: dict[str, tuple[str, ...]] = {
     "animated armour": ("gem-set eye",),
     "sailing ship": ("crow's nest",),
     "flying ship": ("crow's nest",),
-    "land vehicle": (),
+    "land vehicle": (), "river ferry": (), "hot-air balloon": (), "snow sled": (),
 }
 
 APERTURE_POOLS: dict[str, tuple[str, ...]] = {
@@ -1964,6 +2181,7 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "hoofed beast": ("soft muzzle", "flaring nostrils"),
     "woolly mammoth": ("soft muzzle", "flaring nostrils"),
     "giant scorpion": ("clicking mouthparts",),
+    "giant toad": ("wide lipless mouth",),
     "pegasus": ("soft muzzle", "flaring nostrils"),
     "winged beast": ("hooked beak", "curved beak"),
     "sphinx": ("serene human mouth",),
@@ -1975,9 +2193,13 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "minotaur": ("flared bull nostrils", "ringed bull muzzle"),
     # A snake's mouth drew a snake's head on a naga meant to have a human face (#755).
     "serpent folk": ("thin-lipped fanged smile", "coldly smiling mouth"),
+    "werewolf": ("snarling muzzle", "fanged maw"),
+    "lizardfolk warrior": ("long toothed jaw",),
     "folk": ("hooded face", "scarf-wrapped face", "weathered bare face"),
     "knight": ("open-faced helm", "closed visor", "raised visor"),
     "paladin": ("open-faced helm", "closed visor", "raised visor"),
+    "queen": ("proud fierce face", "veiled face"),
+    "court jester": ("painted smiling face", "weathered bare face"),
     "warlord": ("open-faced helm", "closed visor", "raised visor"),
     "dwarf axe-warden": ("open-faced helm", "closed visor", "raised visor"),
     "orc warchief": ("open-faced helm", "closed visor", "raised visor"),
@@ -1995,6 +2217,7 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "witch's hut": ("low crooked door", "small round window"),
     "sailing ship": ("stern cabin window", "open cargo hatch", "boarding gangway"),
     "flying ship": ("stern cabin window", "open cargo hatch"),
+    "river ferry": (), "hot-air balloon": (), "snow sled": (),
     "land vehicle": ("curtained side window", "open rear door"),
     # An open war chariot drew a "curtained side window".
     "war chariot": (),
@@ -2018,6 +2241,7 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     "winged fey": ("tiny woven satchel", "thistledown pouch", "stolen silver thimble"),
     # Carried, never worn: this slot is spoken "they carry ...".
     "hybrid folk": ("quiver of arrows", "leather satchel", "waterskin", "bone-carved talisman"),
+    "beast folk": ("bone-carved talisman", "necklace of carved bone beads", "sack slung over one shoulder"),
     # Panpipes are a satyr's and a faun's; a minotaur and a harpy carrying reed
     # pipes into a fight were drawn holding two bamboo flutes.
     "satyr": ("set of panpipes", "wineskin", "leather satchel"),
@@ -2029,6 +2253,10 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     "gladiator": ("coin purse", "hunting horn"),
     "pirate captain": ("rolled map", "coin purse", "hooded lantern"),
     "witch hunter": ("hooded lantern", "leather satchel", "herb pouch"),
+    "queen": ("rolled map", "wax-sealed scroll", "folded silk fan"),
+    "court jester": ("painted wooden puppet", "coin purse"),
+    "fisher": ("coil of tarred rope", "basket of silver fish", "hooded lantern"),
+    "farmer": ("sack of grain", "basket of apples", "waterskin"),
     "necromancer": ("grinning skull", "chained spellbook", "bone-carved talisman", "pouch of grave dirt"),
     # A standard is a martial subkind's item, not every undead's: a lich (a
     # solitary spellcaster) carrying a banner read as a flag lashed to a bare
@@ -2043,6 +2271,9 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     # the same substance-word-collision class as "forked" tongue -> fork.
     "sailing ship": ("rolled banner", "cargo of barrels", "ship's boat", "iron anchor"),
     "flying ship": ("rolled banner", "cargo of barrels", "hanging sandbag ballast"),
+    "river ferry": ("cargo of barrels", "stack of wicker crates", "coil of mooring rope"),
+    "hot-air balloon": ("hanging sandbag ballast", "coil of mooring rope"),
+    "snow sled": ("bundle of thick furs", "cargo of barrels", "lashed-down travel trunks"),
     "land vehicle": ("rolled banner", "cargo of barrels", "lashed-down travel trunks"),
     # What the object rests on or stands among, spoken as such: "bears a carved
     # pedestal" left a small relic floating in the air. "velvet cushion" and
@@ -2060,6 +2291,7 @@ OMITTED_POOLS: frozenset[tuple[str, str]] = frozenset({
     ("armament", "land vehicle"), ("sensors", "land vehicle"), ("armament", "winged folk"),
     ("appendages", "relic"),
     ("emitters", "gnome-kin"),
+    ("armament", "snow sled"), ("sensors", "snow sled"), ("aperture", "snow sled"),
 })
 
 
@@ -2068,6 +2300,8 @@ OMITTED_POOLS: frozenset[tuple[str, str]] = frozenset({
 # ---------------------------------------------------------------------------
 
 CONDITION_POOLS: dict[str, tuple[str, ...]] = {
+    "fisher": ("young", "grizzled", "weathered", "elderly", "stout", "sun-browned", "travel-worn"),
+    "farmer": ("young", "grizzled", "weathered", "elderly", "stout", "sun-browned", "travel-worn"),
     POOL_DEFAULT_KEY: ("ancient", "weathered", "battle-scarred", "gleaming"),
     "dragon": ("ancient", "young", "battle-scarred", "slumbering", "petrified", "gaunt",
                "venerable", "moss-crusted", "gleaming"),
@@ -2088,6 +2322,8 @@ CONDITION_POOLS: dict[str, tuple[str, ...]] = {
                   "weathered", "overgrown", "frost-rimed"),
     "vessel": ("weathered", "battle-scarred", "newly launched", "gilded", "wrecked", "abandoned",
                "storm-battered"),
+    # A sled is drawn with its team and reads as well kept; a worn one read as a wreck.
+    "snow sled": ("gilded", "gleaming", "frost-rimed"),
     "artifact": ("ancient", "cursed", "tarnished", "gleaming", "cracked", "dormant", "pristine",
                  "dust-covered"),
 }
@@ -2103,10 +2339,14 @@ SCALE_POOLS: dict[str, tuple[str, ...]] = {
     "gnome-kin": ("three-foot-tall", "two-foot-tall"),
     "winged fey": ("six-inch-tall", "ten-inch-tall"),
     "hybrid folk": ("small", "large"),
+    # A small lamia was drawn as a child.
+    "lamia": ("large",),
+    "beast folk": ("large",),
     # A small centaur rendered as a dwarfed pony-man blend.
     "centaur": ("large",),
     "folk": ("small", "large"),
     "spirit or elemental": ("tiny", "small", "large", "huge", "colossal"),
+    "greater spirit": ("large", "huge", "colossal"),
     "undead": ("small", "large", "huge"),
     "construct": ("small", "large", "huge", "colossal", "titanic"),
     "brass beast": ("small", "large", "huge"),
@@ -2204,6 +2444,8 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "arrow-slit window",
             "bony shoulder hump", "stubby tail", "bushy tail", "flower-petal cap",
             "thistle-tuft hair", "exposed gear train along its flank", "plated abdomen",
+            "tall jewelled crown", "belled cap", "ruffled collar", "broad straw hat", "patched neck scarf",
+            "bony brow ridge",
         )),
         ("a matched pair", (
             "jewelled arm band",
@@ -2218,7 +2460,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "boulder fist", "jagged stone shoulder", "carved shoulder plate", "piston arm",
             "stone wing", "curled horn", "canvas wing", "taloned foot", "feathered fetlock", "plated wing",
             # "four spectral chains" hung from the ceiling (#1313); a chain on each wrist does not.
-            "manacle chain trailing from its wrists",
+            "manacle chain trailing from its wrists", "curled runner tip",
         )),
         ("a small set", (
             "banner pole",
@@ -2227,11 +2469,11 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "slender spire",
             "floating stone ring", "open balcony", "stone chimney", "square sail",
             "lateen sail", "fallen outlier stone", "lattice sail",
-            "dangling chain", "trailing tatter",
+            "dangling chain", "trailing tatter", "mooring post", "trailing mooring rope", "lantern pole",
         )),
         ("a limb set", (
             "long leg", "branch arm", "root leg", "sucker-lined tentacle", "long hooked tentacle",
-            "trailing tendril", "whirling arm", "long oar",
+            "trailing tendril", "whirling arm", "long oar", "long steering pole",
         )),
         ("a crown", ("serpent-headed neck", "hissing viper")),
     ),
@@ -2274,6 +2516,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "cracked shield", "reaping scythe", "bone staff", "long war spear", "crystal-tipped spear",
             "brass-bladed spear", "barbed tail spike",
             "barbed tentacle club", "tearing beak", "goring tusk", "boarding ram",
+            "long sticky tongue", "long fishing gaff", "hay pitchfork", "harvest sickle",
         )),
         ("a paired arm", ("bladed wheel hub", "rusty dagger", "dagger", "curved thorn dagger")),
         ("a matched pair", ("raking claw", "curved fang", "iron-shod hoof", "hooked talon", "venomous fang")),
@@ -2612,6 +2855,7 @@ _S_UNDEAD_ACT = (
 _S_UNDEAD_CANDLE_WALLS = ("reaching for a guttering candle",)
 _S_BONES_EV = ("collapsing into a heap of bones and rising again", "turning its skull with a jerk")
 _S_BONES_ACT = ("pointing a bony finger", "shuffling in a slow circle")
+_S_UNDEAD_EV_DECK = ("hauling itself over the ship's rail",)
 _S_UNDEAD_EV_GROUND = ("clawing up out of a shallow grave",)
 #: Round XXXII: a coffin is in a tomb and a row of bars is in a gaol or a gate.
 _S_UNDEAD_EV_TOMB = ("clawing out of a stone coffin",)
@@ -2660,6 +2904,19 @@ _S_CONSTRUCT_ACT2 = ("sweeping rubble aside with one arm", "holding a lantern al
 _S_CONSTRUCT_EV_WALLS = ("stepping out of a wall niche", "stepping through a shattered doorway")
 _S_CONSTRUCT_ACT_WALLS = ("patrolling a long corridor",)
 _S_GARGOYLE_EV_SKY = ("launching from a rooftop",)
+_S_GARGOYLE_EV_WAR = (
+    "dangling a screaming thief by the collar",
+    "pinning a fallen knight under one stone claw",
+    "biting through the shaft of a guard's spear",
+)
+_S_GARGOYLE_EV = (
+    "cracking out of a shell of old stone",
+    "spreading both stone wings over a cowering monk",
+)
+_S_GARGOYLE_ACT = (
+    "crouching on a broken pillar with its wings half open",
+    "dragging its claws down a carved column",
+)
 _S_CONSTRUCT_DORMANT = ("standing motionless under a coat of dust", "half-buried in rubble")
 _S_CONSTRUCT_DORMANT_LIFE = ("covered in climbing ivy",)
 # --- brass beasts (Round XXIX) ---
@@ -2791,9 +3048,11 @@ _S_AIRSHIP_EV_ANY = (
     "swinging hard about in mid-air", "shedding cargo crates into the air as it lurches",
 )
 _S_AIRSHIP_ACT_ANY = (
-    "flying a long pennant from its stern mast", "trailing long streamers of torn sailcloth across the sky",
+    "trailing long streamers of torn sailcloth across the sky",
     "carrying a crowd of cheering passengers across the sky", "lowering a long rope ladder over the side",
-    "riding a strong wind with its canvas wings spread",
+)
+_S_AIRSHIP_ACT_RIGGED = (
+    "flying a long pennant from its stern mast", "riding a strong wind with its canvas wings spread",
 )
 _S_AIRSHIP_EV_WAR = (
     "bristling with crossbowmen along its rails", "burning as it drifts across the sky",
@@ -2907,6 +3166,392 @@ _S_ARTIFACT_DORMANT = ("resting under a thick layer of dust", "lying forgotten a
                        "wrapped in cobwebs")
 
 
+# --- Round XXXII: the new types' own acts ---
+_S_LAMIA_EV = (
+    "rearing up to block the way",
+    "uncoiling from the top of a toppled column",
+    "snatching a purse from a startled merchant",
+    "shedding a long papery skin",
+)
+_S_LAMIA_EV_WAR = (
+    "crushing a struggling swordsman in their coils",
+    "sweeping a guard off his feet with their tail",
+    "lunging at a thief who stumbles backwards",
+)
+_S_LAMIA_ACT = (
+    "beckoning a wary traveller closer",
+    "combing out long dark hair with a bone comb",
+    "cupping the chin of a spellbound soldier in one hand",
+    "winding around a heap of gold coins",
+    "pouring wine for a nervous traveller",
+    "admiring their own face in a bronze mirror",
+    "whispering into the ear of an entranced knight",
+    "stroking a hooded cobra",
+    "playing a small harp for a spellbound shepherd",
+    "threading a string of pearls",
+)
+_S_LAMIA_IDLE = (
+    "sunk low on a heap of their own coils",
+    "dozing with their chin on folded arms",
+)
+_S_WEREWOLF_EV = (
+    "tearing out of a ripped shirt mid-change",
+    "throwing their head back in a howl",
+    "snapping a heavy chain stretched between their wrists",
+    "shaking a spray of water from their fur",
+    "wrestling a huge grey wolf",
+)
+_S_WEREWOLF_EV_WAR = (
+    "leaping at a watchman who drops his torch",
+    "lifting a guardsman off his feet by the collar",
+    "scattering a band of torch-bearing villagers",
+    "biting through the shaft of a hunter's spear",
+)
+_S_WEREWOLF_EV_WALLS = (
+    "clawing through a splintering wooden door",
+)
+_S_WEREWOLF_EV_GROUND = (
+    "bounding forward on all fours",
+)
+_S_WEREWOLF_ACT = (
+    "sniffing at a torn scrap of cloth",
+    "staring in horror at their own clawed hands",
+    "crouching over a slain deer",
+    "dragging a broken shackle from one ankle",
+    "licking a wounded paw",
+    "gnawing on a huge bone",
+    "tearing at a silver collar around their neck",
+    "clutching a torn silver locket",
+    "circling a wary hunter",
+)
+_S_WEREWOLF_ACT_LIFE = (
+    "raking deep furrows into a tree trunk",
+    "digging up a buried bundle of clothes",
+)
+_S_WEREWOLF_ACT_SHORE = (
+    "drinking from the water on all fours",
+)
+_S_WEREWOLF_CALM = (
+    "carrying a lost child home on their shoulders",
+)
+_S_WEREWOLF_IDLE = (
+    "sitting hunched with their arms around their knees",
+)
+_S_LIZARD_EV = (
+    "snapping a thick bone in their jaws",
+    "leaping up with a furious hiss",
+)
+_S_LIZARD_EV_WAR = (
+    "throwing a wide rope net over a charging boar",
+    "knocking a swordsman down with a sweep of the tail",
+    "wrestling a huge snapping crocodile",
+    "biting through the shaft of a soldier's spear",
+)
+_S_LIZARD_EV_SHORE = (
+    "hauling a giant catfish up the bank",
+    "bursting out of the shallows in a sheet of spray",
+)
+_S_LIZARD_ACT = (
+    "daubing war paint across their snout",
+    "flicking out a tongue to taste the air",
+    "guarding a clutch of speckled eggs",
+    "threading teeth onto a leather cord",
+    "stretching a hide across a wooden frame",
+    "beating a hide drum with both palms",
+    "trading a string of fish with a wary merchant",
+    "carrying a hatchling on one shoulder",
+    "sharpening a bone spearhead on a flat stone",
+    "wringing the water out of a fishing net",
+    "prying open a giant clam with a knife",
+    "facing down a growling hound with bared teeth",
+)
+_S_LIZARD_ACT_FIRE = (
+    "roasting a whole fish over a campfire",
+)
+_S_LIZARD_ACT_SHORE = (
+    "spearing a fish in the shallows",
+)
+_S_LIZARD_CALM = (
+    "basking flat on a sun-warmed rock",
+)
+_S_LIZARD_IDLE = (
+    "squatting with their tail curled around their feet",
+)
+_S_EAGLE_EV_SKY = ("carrying a whooping rider across the sky", "stooping on a fleeing mountain goat")
+_S_EAGLE_ACT = ("feeding strips of meat to a fluffy chick",)
+_S_TOAD_EV = (
+    "snapping up a huge beetle with its tongue",
+    "leaping clean over a startled goose",
+    "snatching the hat off a startled goblin with its tongue",
+)
+_S_TOAD_ACT = (
+    "puffing out its throat like a bellows",
+    "wearing a lily pad like a hat",
+    "carrying three small goblins on its back",
+)
+_S_QUEEN_EV = (
+    "tearing a treaty in two before a shocked envoy",
+    "rising in fury before a kneeling traitor",
+    "slapping a scroll out of a herald's hands",
+    "sweeping every dish off a banquet table",
+    "snatching a sealed letter from a nervous messenger",
+)
+_S_QUEEN_EV_WAR = (
+    "levelling a sword at a kneeling usurper",
+    "knocking the dagger from an assassin's hand",
+)
+_S_QUEEN_ACT = (
+    "sweeping past a row of bowing courtiers",
+    "handing down a judgement with a raised hand",
+    "placing a medal around a kneeling warrior's neck",
+    "whispering behind a fan to a smirking advisor",
+    "accepting a jewelled box from a bowing ambassador",
+    "inspecting a line of armoured guards",
+    "pushing carved soldiers across a war table beside two generals",
+    "feeding a strip of meat to a falcon on their wrist",
+    "leading a leopard on a golden chain",
+    "pouring wine for a wounded knight",
+    "dropping a gold ring into a beggar's cupped hands",
+)
+_S_QUEEN_CALM = (
+    "placing a wreath of laurel on a young hero",
+    "dancing with a blushing young squire",
+    "accepting a daisy from a small child",
+)
+_S_QUEEN_IDLE = (
+    "sitting bolt upright beside a yawning page boy",
+    "waiting with both hands clasped at the waist",
+)
+_S_JESTER_EV = (
+    "turning a cartwheel before a crowd of onlookers",
+    "toppling off a pair of stilts",
+    "diving through a hoop held by a laughing child",
+    "snatching the wig off a startled nobleman",
+    "leaping over the backs of three kneeling courtiers",
+)
+_S_JESTER_EV_FIRE = (
+    "breathing a plume of fire before a gasping crowd",
+)
+_S_JESTER_ACT = (
+    "juggling four painted balls",
+    "balancing a tall stack of plates",
+    "mimicking a scowling guard",
+    "riding a pig backwards past laughing guards",
+    "dancing a wooden puppet before two giggling children",
+    "pulling a string of scarves from a startled merchant's ear",
+    "walking on their hands past a row of clapping servants",
+    "playing a tiny fiddle for a weeping baron",
+    "bowing so low that their cap brushes the floor",
+    "tossing apples to a scrambling crowd of children",
+    "whispering a joke into a bishop's ear",
+    "walking a tightrope above a gaping crowd",
+    "banging a tambourine beside a dancing dog",
+)
+_S_JESTER_IDLE = (
+    "slumped on a barrel with their chin in both hands",
+)
+_S_FISHER_EV_SHORE = (
+    "hauling a bulging net out of the water",
+    "wrestling a thrashing fish half their own size",
+    "heaving a huge leaping fish out of the water with a long gaff",
+    "dragging a giant catfish out of the water by its gills",
+    "hauling a dripping sea chest up in a net",
+)
+_S_FISHER_EV = (
+    "holding a huge silver fish aloft in triumph",
+    "wrestling a writhing eel into a bucket",
+    "fending off a huge snapping fish with an oar",
+    "beating back a flock of thieving gulls with an oar",
+)
+_S_FISHER_ACT = (
+    "mending a torn fishing net",
+    "gutting a fish on an upturned crate",
+    "baiting a row of iron hooks",
+    "untangling a knotted fishing net",
+    "hanging silver fish on a drying rack",
+    "tossing a fish to a begging cat",
+    "weighing a huge fish on a hanging scale",
+    "selling a basket of silver fish to a haggling cook",
+)
+_S_FISHER_ACT_SHORE = (
+    "casting a wide round net over the water",
+    "lifting a wicker trap full of crabs out of the water",
+    "reeling in an old boot on a fishing line",
+)
+_S_FISHER_IDLE_SHORE = (
+    "sitting on an upturned crate with a fishing line in the water",
+)
+_S_FARMER_EV = (
+    "wrestling a squealing pig",
+    "heaving a giant prize pumpkin onto a cart",
+    "leaping over a wooden fence ahead of a charging bull",
+    "chasing a fox with a hen in its jaws",
+    "hauling on the halter of a stubborn donkey",
+    "toppling off a loaded hay cart",
+)
+_S_FARMER_EV_GROUND = (
+    "pulling a bleating calf out of a muddy ditch",
+)
+_S_FARMER_ACT = (
+    "herding a flock of honking geese",
+    "pushing a wheelbarrow heaped with turnips",
+    "milking a brown cow into a wooden bucket",
+    "shearing a struggling sheep",
+    "carrying a lamb across their shoulders",
+    "feeding a crowd of clucking hens",
+    "stacking hay onto a loaded cart",
+    "carrying two full buckets on a wooden yoke",
+    "haggling with a merchant over a basket of eggs",
+    "leading a huge shaggy ox by a rope",
+    "cracking open a walnut for a tame crow",
+    "polishing a prize red apple on a sleeve",
+    "carrying a squealing piglet under one arm",
+)
+_S_FARMER_ACT_LIFE = (
+    "scattering seed from a canvas sling",
+    "guiding a plough behind two oxen",
+    "filling a basket with red apples",
+)
+_S_FARMER_IDLE = (
+    "leaning on a fence post with a straw between their teeth",
+)
+_S_DJINN_EV = (
+    "pouring out of an overturned brass lamp",
+    "conjuring a heap of gold coins for a wide-eyed merchant",
+    "bursting out of a brass lamp held by a terrified thief",
+    "lifting a screaming merchant into the air on a column of smoke",
+    "turning a greedy thief into a golden statue",
+    "looming out of a cracked jar over a frightened potter",
+)
+_S_DJINN_EV_WAR = (
+    "sweeping a band of raiders away in a spinning sandstorm",
+    "catching a swung sword in one smoky fist",
+)
+_S_DJINN_ACT = (
+    "bowing low to a ragged young thief",
+    "stirring a tiny sandstorm in the palm of one hand",
+    "holding out a golden crown to a ragged beggar",
+    "balancing a brass lamp on one fingertip",
+    "pouring a stream of jewels from one hand to the other",
+    "carrying a laughing princess on one open palm",
+    "laughing over a trembling merchant",
+    "playing chess with an old vizier",
+    "holding a flying carpet steady for a nervous boy",
+    "spinning a ring of gold coins in the air",
+    "whispering into a sultan's ear",
+    "holding up three fingers to a wide-eyed fisherman",
+    "unrolling a bolt of shimmering silk before a young bride",
+)
+_S_DJINN_IDLE = (
+    "floating with folded arms above a brass lamp",
+)
+_S_GUARDIAN_EV = (
+    "unfurling its wings over a kneeling pilgrim",
+    "barring the way with an outstretched hand",
+    "breaking a prisoner's chains with a touch",
+    "catching a falling climber in its arms",
+    "stepping between two duelling knights",
+    "staying a headsman's axe with one hand",
+    "shielding a cowering family behind one spread wing",
+    "lifting a wounded knight out of the rubble",
+)
+_S_GUARDIAN_EV_WAR = (
+    "driving back a horned fiend with a wave of light",
+    "breaking a demon's spear in both hands",
+)
+_S_GUARDIAN_EV_SKY = (
+    "descending toward a crowd of upturned faces",
+)
+_S_GUARDIAN_ACT = (
+    "weighing a small stone heart on golden scales",
+    "helping a weary pilgrim stand",
+    "cupping a small golden flame in both hands",
+    "turning the pages of a great book of names",
+    "spreading its arms wide",
+    "blowing a long golden horn",
+    "lowering its gaze to a kneeling knight",
+    "pointing the way for a lost traveller",
+    "stooping to hear a small child speak",
+)
+_S_GUARDIAN_CALM = (
+    "laying a hand on a bowed head",
+    "keeping watch over a sleeping knight",
+    "carrying a sleeping child in its arms",
+)
+_S_GUARDIAN_IDLE = (
+    "waiting with folded wings and a bowed head",
+)
+_S_BALLOON_EV = (
+    "straining at its ropes above a cheering crowd", "spinning slowly in a fierce crosswind",
+    "snapping its ropes and lurching into the air",
+)
+_S_BALLOON_ACT = ("carrying a mapmaker leaning out with a spyglass", "lifting off with a nervous goat in its basket")
+_S_FERRY_EV_SHORE = (
+    "tipping as a frightened horse rears on its deck",
+    "bumping hard against the bank as its passengers stumble",
+    "swinging sideways on the current as its ferryman strains at the pole",
+    "taking on water as its passengers bail with buckets",
+    "sinking low under a loaded hay cart",
+    "sticking fast on a mudbank as its passengers push",
+    "pulling away from a shouting man on the bank",
+)
+_S_FERRY_ACT_SHORE = (
+    "carrying a farmer and his cow across the water",
+    "waiting at the bank for a hurrying traveller",
+    "carrying a knight and his horse across the water",
+    "carrying a row of hooded pilgrims across the water",
+    "landing a flock of bleating sheep on the bank",
+    "being hauled across the water by two men on a rope",
+    "taking a coin from a cloaked stranger at the bank",
+    "being loaded with barrels by two porters",
+    "carrying a wedding party with a fiddler across the water",
+)
+_S_SLED_EV = (
+    "careening down a snowy slope",
+    "overturning in a spray of snow",
+    "skidding sideways across the ice",
+    "bursting through a snowdrift",
+    "leaping a crack in the ice",
+    "racing neck and neck with a rival team",
+    "plunging over the lip of a snowbank",
+    "ploughing through deep snow in a spray of white",
+)
+_S_SLED_EV_WAR = (
+    "charging past a snarling white bear",
+)
+_S_SLED_ACT = (
+    "threading between tall snowdrifts",
+    "carrying a driver bundled in furs",
+    "being dug out of deep snow",
+    "being loaded with furs and supplies",
+    "pulling up beside a smoking campfire",
+    "towing a smaller cargo sled behind it",
+    "climbing a steep snowy slope",
+    "being pushed uphill by its bundled driver",
+    "carrying a wounded knight under a heap of furs",
+)
+_S_SLED_IDLE = (
+    "resting in the snow with its driver asleep under furs",
+)
+_S_DOGSLED_EV = (
+    "flying over the snow with its driver leaning into the turn",
+    "being dragged sideways as its huskies chase a hare",
+)
+_S_DOGSLED_ACT = (
+    "waiting as its huskies curl up in the snow",
+    "stopping as its driver tosses meat to the huskies",
+)
+_S_SLEIGH_EV = (
+    "dashing over the snow with its bells swinging",
+    "lurching as one reindeer rears up",
+)
+_S_SLEIGH_ACT = (
+    "standing ready as a driver feeds the reindeer",
+    "carrying a laughing couple wrapped in furs",
+)
+#: A ship's deck: the place a sailor stands, not the ship itself.
+_S_FOLK_EV_DECK = ("hauling on a rope as the deck heaves",)
+
 #: The registry. ``(values, tier, tag, needs, stances, life)``: tag is ``c``
 #: conflict, ``p`` peaceful, ``n`` neutral; life is ``d`` for what a dormant,
 #: petrified or ruined thing can do, ``s`` for what a sleeping one can, and
@@ -2924,6 +3569,7 @@ _DUST = frozenset({"dust"})
 _DOCK = frozenset({"dock"})
 _TOMB = frozenset({"tomb"})
 _BARS = frozenset({"bars"})
+_DECK = frozenset({"deck"})
 _FLY = frozenset({"flies"})
 _SWIM = frozenset({"swims"})
 _WALK = frozenset({"walks"})
@@ -3528,6 +4174,7 @@ _BUCKETS = (
     (_S_UNDEAD_EV, "event", "n", _A, _A, ""),
     (_S_UNDEAD_ACT, "activity", "n", _A, _A, ""),
     (_S_UNDEAD_CANDLE_WALLS, "activity", "n", _WALLS, _A, ""),
+    (_S_UNDEAD_EV_DECK, "event", "n", _DECK, _A, ""),
     (_S_UNDEAD_EV_GROUND, "event", "n", _GROUND, _A, ""),
     (_S_BONES_EV, "event", "n", _A, _A, ""),
     (_S_BONES_ACT, "activity", "n", _A, _A, ""),
@@ -3603,6 +4250,7 @@ _BUCKETS = (
     (_S_AIRSHIP_ACT_SKY, "activity", "n", _SKY, _FLY, ""),
     (_S_AIRSHIP_EV_ANY, "event", "n", _SKY, _FLY, ""),
     (_S_AIRSHIP_ACT_ANY, "activity", "n", _SKY, _FLY, ""),
+    (_S_AIRSHIP_ACT_RIGGED, "activity", "n", _SKY, _FLY, ""),
     (_S_AIRSHIP_EV_WAR, "event", "c", _SKY, _FLY, ""),
     (_S_AIRSHIP_DORMANT, "idle", "n", frozenset({"floor"}), _A, "d"),
     (_S_AIRSHIP_DORMANT_SKY, "idle", "n", _SKY, _A, "d"),
@@ -3724,7 +4372,7 @@ _BUCKETS = (
     (_OWN_SERPENT_FOLK_2, "idle", "n", _AIR, _A, ""),
     (_OWN_TREE_FOLK_0, "event", "n", _LIFE, _A, ""),
     (_OWN_TREE_FOLK_1, "activity", "p", _LIFE, _A, ""),
-    (_OWN_TREE_FOLK_2, "idle", "p", _GROUND, _A, ""),
+    (_OWN_TREE_FOLK_2, "activity", "p", _GROUND, _A, ""),
     (_OWN_WINGED_BEAST_0, "idle", "n", _A, _A, ""),
     (_OWN_WINGED_FEY_0, "event", "n", _A, _A, ""),
     (_OWN_WINGED_FEY_1, "activity", "n", _A, _A, ""),
@@ -3759,6 +4407,76 @@ _BUCKETS = (
     (_OWN_UNDINE_1, "activity", "n", _A, _A, ""),
     (_OWN_FOREST_SPIRIT_0, "event", "p", _LIFE, _A, ""),
     (_OWN_FOREST_SPIRIT_1, "activity", "p", _LIFE, _A, ""),
+    (_S_LAMIA_EV, "event", "n", _A, _A, ""),
+    (_S_GARGOYLE_EV_WAR, "event", "c", _A, _A, ""),
+    (_S_GARGOYLE_EV, "event", "n", _A, _A, ""),
+    (_S_GARGOYLE_ACT, "activity", "n", _WALLS, _A, ""),
+    (_S_LAMIA_EV_WAR, "event", "c", _A, _A, ""),
+    (_S_LAMIA_ACT, "activity", "n", _A, _A, ""),
+    (_S_LAMIA_IDLE, "idle", "n", _A, _A, ""),
+    (_S_WEREWOLF_EV, "event", "n", _A, _A, ""),
+    (_S_WEREWOLF_EV_WAR, "event", "c", _AIR, _A, ""),
+    (_S_WEREWOLF_EV_WALLS, "event", "c", _WALLS, _A, ""),
+    (_S_WEREWOLF_EV_GROUND, "event", "n", _GROUND, _WALK, ""),
+    (_S_WEREWOLF_ACT, "activity", "n", _A, _A, ""),
+    (_S_WEREWOLF_ACT_LIFE, "activity", "n", _GROUND | _LIFE, _A, ""),
+    (_S_WEREWOLF_ACT_SHORE, "activity", "n", _SHORE, _A, ""),
+    (_S_WEREWOLF_CALM, "activity", "p", _A, _A, ""),
+    (_S_WEREWOLF_IDLE, "idle", "n", _A, _A, ""),
+    (_S_LIZARD_EV, "event", "n", _A, _A, ""),
+    (_S_LIZARD_EV_WAR, "event", "c", _A, _A, ""),
+    (_S_LIZARD_EV_SHORE, "event", "n", _SHORE, _A, ""),
+    (_S_LIZARD_ACT, "activity", "n", _A, _A, ""),
+    (_S_LIZARD_ACT_FIRE, "activity", "n", _AIR, _A, ""),
+    (_S_LIZARD_ACT_SHORE, "activity", "n", _SHORE, _A, ""),
+    (_S_LIZARD_CALM, "idle", "p", _GROUND | frozenset({"sunlight"}), _A, ""),
+    (_S_LIZARD_IDLE, "idle", "n", _A, _A, ""),
+    (_S_TOAD_EV, "event", "n", _A, _A, ""),
+    (_S_TOAD_ACT, "activity", "n", _A, _A, ""),
+    (_S_QUEEN_EV, "event", "n", _A, _A, ""),
+    (_S_QUEEN_EV_WAR, "event", "c", _A, _A, ""),
+    (_S_QUEEN_ACT, "activity", "n", _A, _A, ""),
+    (_S_QUEEN_CALM, "activity", "p", _A, _A, ""),
+    (_S_QUEEN_IDLE, "idle", "n", _A, _A, ""),
+    (_S_JESTER_EV, "event", "n", _A, _A, ""),
+    (_S_JESTER_EV_FIRE, "event", "n", _AIR, _A, ""),
+    (_S_JESTER_ACT, "activity", "n", _A, _A, ""),
+    (_S_JESTER_IDLE, "idle", "n", _A, _A, ""),
+    (_S_FISHER_EV_SHORE, "event", "n", _SHORE, _A, ""),
+    (_S_FISHER_EV, "event", "n", _A, _A, ""),
+    (_S_FISHER_ACT, "activity", "n", _A, _A, ""),
+    (_S_FISHER_ACT_SHORE, "activity", "n", _SHORE, _A, ""),
+    (_S_FISHER_IDLE_SHORE, "idle", "n", _SHORE, _A, ""),
+    (_S_FARMER_EV, "event", "n", _A, _A, ""),
+    (_S_FARMER_EV_GROUND, "event", "n", _GROUND, _A, ""),
+    (_S_FARMER_ACT, "activity", "n", _A, _A, ""),
+    (_S_FARMER_ACT_LIFE, "activity", "p", _GROUND | _LIFE, _A, ""),
+    (_S_FARMER_IDLE, "idle", "n", _A, _A, ""),
+    (_S_DJINN_EV, "event", "n", _AIR, _A, ""),
+    (_S_DJINN_EV_WAR, "event", "c", _AIR, _A, ""),
+    (_S_DJINN_ACT, "activity", "n", _AIR, _A, ""),
+    (_S_DJINN_IDLE, "idle", "n", _AIR, _A, ""),
+    (_S_GUARDIAN_EV, "event", "n", _A, _A, ""),
+    (_S_GUARDIAN_EV_WAR, "event", "c", _A, _A, ""),
+    (_S_GUARDIAN_EV_SKY, "event", "n", _SKY, _FLY, ""),
+    (_S_GUARDIAN_ACT, "activity", "n", _A, _A, ""),
+    (_S_GUARDIAN_CALM, "activity", "p", _A, _A, ""),
+    (_S_GUARDIAN_IDLE, "idle", "n", _A, _A, ""),
+    (_S_FERRY_EV_SHORE, "event", "n", _SHORE, _A, ""),
+    (_S_FERRY_ACT_SHORE, "activity", "n", _SHORE, _A, ""),
+    (_S_SLED_EV, "event", "n", _COLD, _A, ""),
+    (_S_SLED_EV_WAR, "event", "c", _COLD, _A, ""),
+    (_S_SLED_ACT, "activity", "n", _COLD, _A, ""),
+    (_S_SLED_IDLE, "idle", "n", _COLD, _A, ""),
+    (_S_DOGSLED_EV, "event", "n", _COLD, _A, ""),
+    (_S_DOGSLED_ACT, "activity", "n", _COLD, _A, ""),
+    (_S_SLEIGH_EV, "event", "n", _COLD, _A, ""),
+    (_S_SLEIGH_ACT, "activity", "n", _COLD, _A, ""),
+    (_S_EAGLE_EV_SKY, "event", "n", _SKY, _FLY, ""),
+    (_S_EAGLE_ACT, "activity", "p", _GROUND, _A, ""),
+    (_S_BALLOON_EV, "event", "n", _SKY, _FLY, ""),
+    (_S_BALLOON_ACT, "activity", "n", _SKY, _FLY, ""),
+    (_S_FOLK_EV_DECK, "event", "n", _DECK, _A, ""),
 )
 
 # Shared compositions, as literal concatenations.
@@ -3789,11 +4507,11 @@ _S_HYBRID_CORE = (
 _S_FOLK_CORE = (
     _S_FOLK_EV_WAR + _S_FOLK_EV_FIRE + _S_FOLK_EV + _S_FOLK_ACT + _S_FOLK_CALM + _S_FOLK_IDLE
     + _S_FOLK_EV_FIRE_CAMP + _S_FOLK_ACT_GROUND + _S_FOLK_ACT_WALLS + _S_FOLK_IDLE_LIFE
-    + _S_FOLK_ACT_COLD + _S_FOLK_ACT_DUST
+    + _S_FOLK_ACT_COLD + _S_FOLK_ACT_DUST + _S_FOLK_EV_DECK
 )
 _S_UNDEAD_CORE = (
     _S_UNDEAD_EV_WAR + _S_UNDEAD_EV_WAR_WALLS + _S_UNDEAD_EV + _S_UNDEAD_ACT + _S_UNDEAD_CANDLE_WALLS + _S_UNDEAD_EV_GROUND + _S_UNDEAD_EV_TOMB
-    + _S_UNDEAD_EV_BARS
+    + _S_UNDEAD_EV_BARS + _S_UNDEAD_EV_DECK
     + _S_UNDEAD_ACT_WALLS + _S_UNDEAD_DORMANT + _S_UNDEAD_DORMANT_WALLS + _S_UNDEAD_DORMANT_DEEP
     + _S_UNDEAD_ACT2
 )
@@ -3894,7 +4612,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "restless spirit": _S_UNDEAD_CORE + _S_RESTLESS_EV + _S_RESTLESS_ACT_WALLS + _S_UNDEAD_DEEP + _OWN_RESTLESS_SPIRIT_0 + _OWN_RESTLESS_SPIRIT_1,
     "construct": _S_CONSTRUCT_CORE,
-    "gargoyle": _S_CONSTRUCT_CORE + _S_GARGOYLE_EV_SKY + _OWN_ANIMATED_0 + _OWN_ANIMATED_1 + _OWN_ANIMATED_2 + _OWN_ANIMATED_3 + _OWN_ANIMATED_4,
+    "gargoyle": _S_CONSTRUCT_CORE + _S_GARGOYLE_EV_SKY + _S_GARGOYLE_EV_WAR + _S_GARGOYLE_EV + _S_GARGOYLE_ACT + _OWN_ANIMATED_0 + _OWN_ANIMATED_1 + _OWN_ANIMATED_2 + _OWN_ANIMATED_3 + _OWN_ANIMATED_4,
     # A made animal has no fists or fingers: the construct core is a humanoid's.
     "brass beast": (
         _S_BRASS_EV + _S_BRASS_EV_WAR + _S_BRASS_ACT + _S_BRASS_EV_WALK + _S_BRASS_EV_WALK_WAR
@@ -3916,12 +4634,66 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "dwelling": _S_STRUCTURE_CORE + _S_DWELLING_EV + _S_DWELLING_ACT,
     "windmill": _S_STRUCTURE_CORE + _S_DWELLING_EV + _S_DWELLING_ACT + _S_WINDMILL_ACT,
     "lighthouse": _S_STRUCTURE_CORE + _S_DWELLING_EV + _S_DWELLING_ACT + _S_LIGHTHOUSE_ACT_SHORE,
+    # Round XXXII
+    "lamia": (
+        _S_LAMIA_EV + _S_LAMIA_EV_WAR + _S_LAMIA_ACT + _S_LAMIA_IDLE + _S_NAGA_EV + _OWN_SERPENT_FOLK_0
+        + _OWN_SERPENT_FOLK_1
+    ),
+    "werewolf": (
+        _S_WEREWOLF_EV + _S_WEREWOLF_EV_WAR + _S_WEREWOLF_EV_WALLS + _S_WEREWOLF_EV_GROUND + _S_WEREWOLF_ACT
+        + _S_WEREWOLF_ACT_LIFE + _S_WEREWOLF_ACT_SHORE + _S_WEREWOLF_CALM + _S_WEREWOLF_IDLE
+    ),
+    "lizardfolk warrior": (
+        _S_LIZARD_EV + _S_LIZARD_EV_WAR + _S_LIZARD_EV_SHORE + _S_LIZARD_ACT + _S_LIZARD_ACT_FIRE
+        + _S_LIZARD_ACT_SHORE + _S_LIZARD_CALM + _S_LIZARD_IDLE
+    ),
+    "giant eagle": (
+        _S_BEAST_CORE + _S_WINGBEAST_EV_SKY + _S_WINGBEAST_EV_SKY_WAR + _S_WINGBEAST_ACT_SKY
+        + _S_WINGBEAST_EV_LAND + _S_WINGBEAST_IDLE + _OWN_WINGED_BEAST_0 + _S_EAGLE_EV_SKY + _S_EAGLE_ACT
+    ),
+    "giant toad": _S_BEAST_CORE + _S_GREAT_EV_LIFE + _S_TOAD_EV + _S_TOAD_ACT,
+    "queen": (
+        _S_QUEEN_EV + _S_QUEEN_EV_WAR + _S_QUEEN_ACT + _S_QUEEN_CALM + _S_QUEEN_IDLE
+    ),
+    "court jester": (
+        _S_JESTER_EV + _S_JESTER_EV_FIRE + _S_JESTER_ACT + _S_JESTER_IDLE
+    ),
+    "fisher": (
+        _S_FISHER_EV_SHORE + _S_FISHER_EV + _S_FISHER_ACT + _S_FISHER_ACT_SHORE + _S_FISHER_IDLE_SHORE
+    ),
+    "farmer": (
+        _S_FARMER_EV + _S_FARMER_EV_GROUND + _S_FARMER_ACT + _S_FARMER_ACT_LIFE
+        + _S_FARMER_IDLE + _S_FOLK_IDLE_LIFE
+    ),
+    "djinn": (
+        _S_DJINN_EV + _S_DJINN_EV_WAR + _S_DJINN_ACT + _S_DJINN_IDLE + _S_SPIRIT_IDLE
+    ),
+    "celestial guardian": (
+        _S_GUARDIAN_EV + _S_GUARDIAN_EV_WAR + _S_GUARDIAN_EV_SKY + _S_GUARDIAN_ACT + _S_GUARDIAN_CALM
+        + _S_GUARDIAN_IDLE + _S_SPIRIT_IDLE
+    ),
+    "river ferry": (
+        _S_FERRY_EV_SHORE + _S_FERRY_ACT_SHORE + _S_VESSEL_DORMANT + _S_VESSEL_DORMANT_SHORE
+        + _S_VESSEL_DORMANT_LIFE + _S_SHIP_IDLE_DOCK
+    ),
+    "hot-air balloon": (
+        _S_AIRSHIP_EV_SKY + _S_AIRSHIP_ACT_SKY + _S_AIRSHIP_EV_ANY + _S_AIRSHIP_ACT_ANY + _S_VESSEL_IDLE
+        + _S_AIRSHIP_DORMANT + _S_AIRSHIP_DORMANT_SKY + _S_VESSEL_DORMANT_LIFE + _S_VESSEL_DORMANT_GROUND
+        + _S_BALLOON_EV + _S_BALLOON_ACT
+    ),
+    "dog sled": (
+        _S_SLED_EV + _S_SLED_EV_WAR + _S_SLED_ACT + _S_SLED_IDLE + _S_DOGSLED_EV + _S_DOGSLED_ACT
+    ),
+    "reindeer sleigh": (
+        _S_SLED_EV + _S_SLED_EV_WAR + _S_SLED_ACT + _S_SLED_IDLE + _S_SLEIGH_EV + _S_SLEIGH_ACT
+    ),
     "vessel": _S_VESSEL_CORE,
     "sailing ship": (
         _S_VESSEL_CORE + _S_VESSEL_ACT_HULL + _S_SHIP_EV_SHORE + _S_SHIP_EV_SHORE_WAR + _S_SHIP_ACT_SHORE + _S_SHIP_IDLE_DOCK
     ),
     "flying ship": (
-        _S_AIRSHIP_EV_SKY + _S_AIRSHIP_ACT_SKY + _S_AIRSHIP_EV_ANY + _S_AIRSHIP_ACT_ANY + _S_AIRSHIP_EV_WAR
+        _S_AIRSHIP_EV_SKY + _S_AIRSHIP_ACT_SKY + _S_AIRSHIP_EV_ANY + _S_AIRSHIP_ACT_ANY + _S_AIRSHIP_ACT_RIGGED
+        + _S_AIRSHIP_EV_WAR
         + _S_VESSEL_IDLE + _S_AIRSHIP_DORMANT + _S_AIRSHIP_DORMANT_SKY + _S_AIRSHIP_FALL_SKY
         + _S_VESSEL_DORMANT_LIFE
         + _S_VESSEL_DORMANT_GROUND
@@ -4116,11 +4888,19 @@ _STG_OTHERWORLD = _STG_SOME + (
     "far off across the barren ground", "beside a lone standing stone", "on a low rise",
     "at the edge of a deep chasm",
 )
+_STG_DECK = (
+    "some distance away", "up in the bow", "beside the main mast", "at the far end of the deck",
+    "against the ship's railing", "on the raised afterdeck",
+)
 STAGING_POOLS: dict[str, tuple[str, ...]] = {
     "wilds": _STG_WILDS,
     "ancient oak forest": _STG_FOREST,
     "enchanted forest glade": _STG_FOREST,
     "bramble-choked valley": _STG_FOREST,
+    "towering bamboo forest": _STG_SOME + (
+        "half-hidden among the bamboo stalks", "some way off along a mossy path",
+        "at the edge of a small clearing", "beside a moss-covered boulder",
+    ),
     "forest of giant mushrooms": _STG_SOME + (
         "between two towering mushroom stalks", "beside a ring of smaller mushrooms",
         "some way off along a mossy path", "at the foot of a towering mushroom",
@@ -4159,6 +4939,14 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
     "underground": _STG_UNDERGROUND,
     "settlement": _STG_SETTLEMENT,
     "harbour town quay": _STG_SETTLEMENT + ("at the far end of the quay", "beside a stack of lobster pots"),
+    "bustling night market": _STG_SOME + (
+        "between two market stalls", "at the far end of a row of stalls",
+        "at the top of a short flight of steps", "at the far side of the open space",
+    ),
+    "canal city of arched bridges": _STG_SETTLEMENT + (
+        "at the foot of an arched bridge", "at the edge of the canal",
+    ),
+    "weathered ship deck at sea": _STG_DECK,
     "cobbled market square": _STG_SETTLEMENT + ("at the far side of the square", "between two market stalls"),
     "gladiatorial arena": _STG_SOME + (
         "at the far side of the arena floor", "near the arena wall", "in front of a weathered stone wall",
@@ -4229,7 +5017,14 @@ _ASP_TOWN = (
     "decked with festival bunting", "strewn with the debris of a riot", "scorched by a recent fire",
     "busy with a market-day crowd",
 )
+_ASP_DECK = (
+    "awash with seawater", "littered with snapped rigging", "scorched by a recent boarding fight",
+    "crowded with lashed-down cargo",
+)
 ASPECT_POOLS: dict[str, tuple[str, ...]] = {
+    "weathered ship deck at sea": _ASP_SKY + _ASP_DECK,
+    "grand palace ballroom": _ASP_ROOM + _ASP_FEAST,
+    "castle kitchen": _ASP_ROOM + _ASP_FEAST,
     "wilds": _ASP_SKY + _ASP_SNOW + _ASP_COLD + _ASP_SEASON + _ASP_GROUND + _ASP_DRY,
     "volcanic ashlands": _ASP_SKY + _ASP_GROUND + _ASP_DRY + ("dusted with fresh volcanic ash",),
     "waterside": _ASP_SKY + _ASP_SNOW + _ASP_COLD + _ASP_SEASON + _ASP_SHORE,
@@ -4427,6 +5222,9 @@ PLACE_AFFORDANCES: dict[str, frozenset[str]] = {
     # not a shore, so nothing that needs open water is drawn there.
     "jungle temple ruins": frozenset({"ground", "floor", "sky", "sunlight", "life", "structure"}),
     "desert oasis": frozenset({"ground", "floor", "sky", "vast", "sunlight", "dust", "life"}),
+    "towering bamboo forest": frozenset({"ground", "floor", "sky", "sunlight", "life"}),
+    "terraced hillside vineyard": frozenset({"ground", "floor", "sky", "vast", "sunlight", "life",
+                                             "open-ground"}),
     "old battlefield of rusted banners": frozenset({"ground", "floor", "sky", "vast", "sunlight",
                                                     "open-ground"}),
     # --- waterside ---
@@ -4447,6 +5245,7 @@ PLACE_AFFORDANCES: dict[str, frozenset[str]] = {
     "pirate cove": frozenset({"ground", "floor", "sky", "vast", "sunlight", "shoreline", "navigable"}),
     "reed marsh": frozenset({"ground", "floor", "sky", "vast", "sunlight", "shoreline", "life"}),
     "mangrove fen": frozenset({"ground", "floor", "sky", "vast", "shoreline", "life"}),
+    "plunging waterfall gorge": frozenset({"ground", "floor", "sky", "vast", "sunlight", "shoreline", "life"}),
     # --- underwater ---
     "kelp forest depths": frozenset({"submerged", "life"}),
     "coral reef grotto": frozenset({"submerged", "life"}),
@@ -4475,6 +5274,11 @@ PLACE_AFFORDANCES: dict[str, frozenset[str]] = {
     "dwarven mountain stronghold gate": frozenset({"ground", "floor", "structure", "sky", "cold"}),
     "ruined city plaza": frozenset({"ground", "floor", "structure", "sky", "sunlight", "life", "open-ground"}),
     "gladiatorial arena": frozenset({"floor", "structure", "sky", "sunlight", "open-ground"}),
+    "bustling night market": frozenset({"floor", "structure", "sky", "open-ground"}),
+    "canal city of arched bridges": frozenset({"floor", "structure", "sky", "sunlight", "shoreline",
+                                               "dock"}),
+    # ``deck``: a ship under the feet. ``water`` is all around it, so a drowned thing can climb aboard.
+    "weathered ship deck at sea": frozenset({"floor", "sky", "sunlight", "deck", "water"}),
     "tournament jousting field": frozenset({"ground", "floor", "structure", "sky", "sunlight", "life",
                                             "open-ground"}),
     # --- interior ---
@@ -4545,7 +5349,12 @@ _FORM_KEY_STANCES: dict[str, frozenset[str]] = {
     "centaur": _WALK, "satyr": _WALK, "faun": _WALK, "minotaur": _WALK,
     "gorgon": frozenset({"walks", "slithers"}), "naga": frozenset({"slithers", "swims"}),
     "harpy": _WALK_FLY, "merfolk": _SWIM, "selkie": _WALK_SWIM, "dryad": _WALK,
-    "adventurer": _WALK, "elf": _WALK, "dwarf": _WALK, "orc": _WALK, "halfling": _WALK,
+    "lamia": _SLITHER, "werewolf": _WALK, "lizardfolk warrior": _WALK,
+    "giant eagle": _WALK_FLY, "giant toad": _WALK, "djinn": _SPIRIT,
+    "celestial guardian": frozenset({"walks", "flies", "hovers", "floats"}),
+    "river ferry": _SAIL, "hot-air balloon": frozenset({"flies", "hovers"}),
+    "dog sled": _ROLL, "reindeer sleigh": _ROLL,
+    "fisher": _WALK, "adventurer": _WALK, "elf": _WALK, "dwarf": _WALK, "orc": _WALK, "halfling": _WALK,
     "elemental": frozenset({"floats", "hovers", "walks"}), "earth elemental": _WALK,
     "magma elemental": _WALK, "will-o'-wisp": frozenset({"floats", "hovers"}), "sylph": _SPIRIT,
     "undine": frozenset({"floats", "swims"}), "forest spirit": frozenset({"walks", "floats"}),
@@ -4632,6 +5441,7 @@ DORMANT_ACTS: frozenset[str] = frozenset(v for v, life in _SITUATION_LIFE.items(
 #: What a slumbering thing can be doing, beyond the dormant list.
 SLEEP_ACTS: frozenset[str] = frozenset(v for v, life in _SITUATION_LIFE.items() if life == "s")
 
+_FLOOR_NEED = frozenset({"floor"})
 _SUBKIND_NEEDS: dict[str, frozenset[str]] = {
     **{value: frozenset() for pool in SUBKIND_POOLS.values() for value in pool},
     "river troll": _SHORE,
@@ -4641,6 +5451,12 @@ _SUBKIND_NEEDS: dict[str, frozenset[str]] = {
     "war galley": _SHORE | frozenset({"navigable"}),
     "pirate sloop": _SHORE | frozenset({"navigable"}),
     "river barge": _SHORE,
+    "river ferry": _SHORE,
+    "dog sled": _COLD | _GROUND,
+    "reindeer sleigh": _COLD | _GROUND,
+    "lamia": _FLOOR_NEED, "werewolf": _FLOOR_NEED, "lizardfolk warrior": _FLOOR_NEED,
+    "giant toad": _FLOOR_NEED | _LIFE,
+    "djinn": _AIR, "celestial guardian": _AIR,
     **{value: frozenset({"open-ground"}) for value in SUBKIND_GROUPS["land vehicle"]},
     "frost troll": _COLD,
     "frost giant": _COLD | frozenset({"vast"}),
@@ -4701,6 +5517,10 @@ VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
         "wall of niches stacked with skulls": frozenset({"floor", "structure"}),
         "rusted pickaxe left against the wall": frozenset({"floor", "structure"}),
         "moored fishing boat at the quay": _WALLS | _SHORE | _DOCK,
+        "painted rowing boat tied to a post": _WALLS | _SHORE,
+        "arched stone bridge over the canal": _WALLS | _SHORE,
+        "flight of steps leading down to the water": _WALLS | _SHORE,
+        "line of striped mooring poles": _WALLS | _SHORE | _DOCK,
         "weathered statue of a forgotten king": _GROUND,
         "lone ancient oak on a rise": _GROUND | _LIFE,
         "line of wildfire creeping along a far ridge": _GROUND | _LIFE | frozenset({"open-ground"}),
@@ -4721,11 +5541,13 @@ DEFAULT_NEEDS: dict[str, dict[str, frozenset[str]]] = {
         **{place: _GROUND | _LIFE for place in (
             "ancient oak forest", "enchanted forest glade", "forest of giant mushrooms",
             "bramble-choked valley", "jungle temple ruins", "desert oasis",
+            "towering bamboo forest", "terraced hillside vineyard",
         )},
         **{place: _GROUND | _COLD for place in (
             "high mountain pass", "snowbound mountain peak", "glacier valley",
         )},
         "fungal grotto": frozenset({"floor", "life"}),
+        "weathered ship deck at sea": frozenset({"deck"}),
         "elven treetop village": _WALLS | _LIFE,
         "fairy ring glade": _LIFE, "astral void between worlds": frozenset({"void"}),
         "blazing elemental plane": frozenset({"heat"}), "realm of endless night": frozenset({"dark"}),
@@ -4747,7 +5569,7 @@ VALUE_STANCES: dict[str, dict[str, frozenset[str]]] = {
 _INHERENTLY_VAST = (
     "elder dragon", "leviathan", "kraken", "roc", "behemoth", "bronze colossus",
     # A type named "giant" is never small ("a small gaunt giant sea turtle").
-    "giant sea turtle", "giant cave spider", "giant scorpion", "woolly mammoth",
+    "giant sea turtle", "giant cave spider", "giant scorpion", "woolly mammoth", "giant eagle", "giant toad",
     # A portal is a gateway a body walks through; "a small portal arch" was a trinket.
     "portal arch",
 )
@@ -4768,7 +5590,8 @@ _COMBUSTION = (
     "diving aside from a blast of flame", "stamping out a campfire", "sending up a signal fire",
     "burning fiercely along its whole deck", "blazing with a column of holy fire",
 )
-_CIVIL_ROLES = ("blacksmith", "herbalist", "travelling merchant", "wandering scholar", "bard", "potion-brewer")
+_CIVIL_ROLES = ("blacksmith", "herbalist", "travelling merchant", "wandering scholar", "bard", "potion-brewer",
+                "court jester", "fisher", "farmer")
 
 _SELF_COLOURED = (
     "hammered gold", "tarnished silver", "polished obsidian", "ancient bronze", "verdigris bronze",
@@ -4806,6 +5629,8 @@ VALUE_TRAITS: dict[str, dict[str, tuple[str, ...]]] = {
     ENVIRONMENT_FIELD: {
         **{v: ("aqueous",) for v in _ENV_UNDERWATER},
         **{v: ("interior-place",) for v in _ENV_INTERIOR},
+        # A deck holds nothing the size of the ship.
+        "weathered ship deck at sea": ("interior-place",),
         "volcanic ashlands": ("hot-place",), "magma cavern": ("hot-place",),
         "blazing elemental plane": ("hot-place",),
         # A later key replaces an earlier one in a literal: the forge lost ``interior-place``
@@ -4866,6 +5691,12 @@ _NEAR_PROPS = (
     "toppled suit of armour half-buried in gold",
     "giant war axe half-buried in snow",
     "giant's frozen war horn",
+    "moss-covered stone lantern",
+    "line of wicker baskets heaped with grapes",
+    "stack of woven baskets",
+    "coil of thick rope",
+    "row of lashed-down barrels",
+    "globe of the night sky on a stand",
     "abandoned mine cart on rusted rails",
     "scatter of bones of past challengers",
 )
@@ -5175,6 +6006,13 @@ BODY_FEATURES: dict[str, frozenset[str]] = {
     "imp": frozenset({"hands", "jaws", "wings", "tail"}),
     "hybrid folk": frozenset({"hands", "jaws"}),
     "serpent folk": frozenset({"hands", "jaws", "tail"}),
+    "beast folk": frozenset({"hands", "jaws"}),
+    "werewolf": frozenset({"hands", "jaws", "tail"}),
+    "lizardfolk warrior": frozenset({"hands", "jaws", "tail"}),
+    "giant toad": frozenset({"jaws"}),
+    "greater spirit": frozenset({"hands"}),
+    "celestial guardian": frozenset({"hands", "wings"}),
+    "hot-air balloon": frozenset(), "snow sled": frozenset(),
     "minotaur": frozenset({"hands", "jaws", "horns", "tail"}),
     "sea folk": frozenset({"hands", "jaws", "tail"}),
     "winged folk": frozenset({"hands", "jaws", "wings"}),
@@ -5537,10 +6375,12 @@ ARCHETYPE_OF_SUBKIND: dict[str, str] = {
     **{v: "monument" for v in SUBKIND_GROUPS["monument"]},
     # A made animal is spoken as an animal: "covered in" its plating, its fangs featured, not carried.
     **{v: "creature" for v in SUBKIND_GROUPS["brass beast"]},
-    "hedge witch": "she figure",
+    "queen": "she figure", "hedge witch": "she figure", "lamia": "she being",
+    "werewolf": "he being",
 }
-#: "They" drew a lone witch twice; "she" draws one.
 ARCHETYPES["she figure"] = feminine(ARCHETYPES["figure"])
+ARCHETYPES["she being"] = feminine(ARCHETYPES["being"])
+ARCHETYPES["he being"] = masculine(ARCHETYPES["being"])
 
 
 # ---------------------------------------------------------------------------
@@ -5569,6 +6409,10 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "selkie": "selkie seal-folk",
     "cloud skiff": "flying cloud skiff",
     "forest gnome": "bearded forest gnome",
+    "fisher": "fisherman",
+    # A sleigh alone on the ice is any old cart: the team is what it is.
+    "dog sled": "dog sled behind a team of huskies",
+    "reindeer sleigh": "sleigh behind two harnessed reindeer",
 }
 
 #: In a fantasy frame a type almost always names its own category ("frost troll",
@@ -5845,15 +6689,21 @@ _SPOKEN_ENVIRONMENT = {
     "old battlefield of rusted banners": "old grassy battlefield strewn with rusted blades",
     # A "fairy ring" reads as tiny: a ruined keep there was drawn a dollhouse among fairies.
     "fairy ring glade": "wide forest glade inside a ring of pale mushrooms",
+    # A bare "canal city" drew present-day Amsterdam, railings and all.
+    "canal city of arched bridges": "medieval walled canal city of arched stone bridges",
 }
 SPOKEN["environment"] = _SPOKEN_ENVIRONMENT
-# A subject that fell back to its kind said the label, "a flickering spirit or elemental".
-SPOKEN["kind"] = {"spirit or elemental": "spirit"}
 # "swell" drew the surface waves of a sea inside the deep water.
 SPOKEN["aspect"] = {"stirred by a slow swell": "clouded with stirred-up silt"}
+# A subject that fell back to its kind said the label, "a flickering spirit or elemental".
+SPOKEN["kind"] = {"spirit or elemental": "spirit"}
 # Both lost their article: "rests on moss-covered altar stone", "bears stitched heraldic badge".
 SPOKEN["extras"] = {"moss-covered altar stone": "moss-covered stone altar"}
 SPOKEN["markings"] = {"stitched heraldic badge": "stitched heraldic badges"}
+# The haggling cook was drawn as a second fisher.
+SPOKEN["situation"] = {
+    "selling a basket of silver fish to a haggling cook": "holding up a basket of freshly caught silver fish",
+}
 # #706 a marsh hydra on a snowbound peak.
 # A marsh is a shore, not a coral reef.
 VALUE_NEEDS["subkind"]["marsh hydra"] = frozenset({"shoreline"})
@@ -5910,6 +6760,7 @@ _HELD_KEYS = (
     "cleric", "archer", "ranger", "rogue", "bard", "monk", "sorcerer", "necromancer", "hedge witch",
     "druid", "wandering scholar", "herbalist", "travelling merchant", "gladiator", "pirate captain",
     "witch hunter", "undead", "construct",
+    "queen", "court jester", "fisher", "farmer", "lizardfolk warrior",
     "crystal golem", "mummy", "clockwork guardian", "animated armour",
 )
 _add_traits("armament", {v: ("held-weapon",) for key in _HELD_KEYS for v in ARMAMENT_POOLS.get(key, ())})
@@ -6037,16 +6888,86 @@ _add_traits("subkind", {"banshee": ("land-spirit",)})
 for _place in ("interior", *_ENV_INTERIOR):
     if _place in PLACE_AFFORDANCES:
         PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES[_place] | {"room"}
-# Round XXXII: a cathedral gargoyle crouched in a wild forest: it belongs to a building.
-for _place in (
-    "royal throne room", "castle great hall", "castle courtyard", "ice palace hall", "cobbled market square",
-    "walled city gate", "ruined city plaza", "temple sanctum", "vaulted library", "dungeon cell block",
-    "dwarven mountain stronghold gate", "dwarven great hall", "catacomb crypt", "treasure vault",
-    "wizard's tower study", "overgrown elven ruins", "jungle temple ruins", "realm of endless night",
-):
-    _band = next(b for b, places in ENVIRONMENT_BANDS.items() if _place in places)
-    PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band]) | {"stonework"}
-VALUE_NEEDS["subkind"]["gargoyle"] = VALUE_NEEDS["subkind"]["gargoyle"] | {"stonework"}
+# Round XXXII: where a working person belongs. A farmer stood in a treasure vault, a
+# fisher on a dry mountain and a ferry at the foot of a waterfall.
+_COURT = frozenset({
+    "royal throne room", "castle great hall", "grand palace ballroom", "castle courtyard", "ice palace hall",
+    "tournament jousting field", "gladiatorial arena", "cobbled market square", "canal city of arched bridges",
+})
+_HOMES: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
+    "farmland": (("farmer",), frozenset({
+        "rolling highland hills", "wildflower meadow", "windswept moorland", "terraced hillside vineyard",
+        "ancient oak forest", "field of standing stones", "bramble-choked valley", "towering bamboo forest",
+        "old battlefield of rusted banners", "thorn-wrapped hillside of barrow mounds", "shallow river ford",
+        "reed marsh", "village green", "cobbled market square", "walled city gate", "castle courtyard",
+        "bustling night market",
+    })),
+    # A cathedral gargoyle crouched in a bamboo forest: it belongs to a building.
+    "stonework": (("gargoyle",), _COURT - {"tournament jousting field", "gladiatorial arena"} | {
+        "walled city gate", "ruined city plaza", "temple sanctum", "vaulted library", "dungeon cell block",
+        "dwarven mountain stronghold gate", "dwarven great hall", "catacomb crypt", "treasure vault",
+        "wizard's tower study", "domed star observatory", "overgrown elven ruins", "jungle temple ruins",
+        "realm of endless night",
+    }),
+    # A lamia was drawn in a castle kitchen: it lairs where people no longer live.
+    "serpent-lair": (("lamia",), frozenset({
+        "red sandstone canyon", "desert of shifting dunes", "salt-crusted wasteland", "petrified forest",
+        "overgrown elven ruins", "field of standing stones", "jungle temple ruins", "desert oasis",
+        "mangrove fen", "plunging waterfall gorge", "lake shore below a waterfall", "crystal cavern",
+        "dragon's hoard cavern", "catacomb crypt", "underground river cavern", "abandoned mine tunnels",
+        "ruined city plaza", "temple sanctum", "treasure vault", "dungeon cell block", "realm of endless night",
+    })),
+    "wolf-country": (("werewolf",), frozenset({
+        "ancient oak forest", "windswept moorland", "rolling highland hills", "high mountain pass",
+        "snowbound mountain peak", "glacier valley", "petrified forest", "wildflower meadow",
+        "bramble-choked valley", "overgrown elven ruins", "field of standing stones",
+        "old battlefield of rusted banners", "thorn-wrapped hillside of barrow mounds", "towering bamboo forest",
+        "shallow river ford", "lake shore below a waterfall", "frozen lake shore", "plunging waterfall gorge",
+        "catacomb crypt", "abandoned mine tunnels", "village green", "walled city gate", "castle courtyard",
+        "cobbled market square", "ruined city plaza", "castle great hall", "dungeon cell block",
+        "tavern common room", "realm of endless night",
+    })),
+    "lizard-country": (("lizardfolk warrior",), frozenset({
+        "red sandstone canyon", "desert of shifting dunes", "petrified forest", "overgrown elven ruins",
+        "jungle temple ruins", "desert oasis", "towering bamboo forest", "black sand beach",
+        "lake shore below a waterfall", "shallow river ford", "reed marsh", "mangrove fen", "pirate cove",
+        "plunging waterfall gorge", "underground river cavern", "crystal cavern", "fungal grotto",
+        "forest of giant mushrooms", "gladiatorial arena", "ruined city plaza", "bustling night market",
+        "dungeon cell block", "temple sanctum", "volcanic ashlands", "old battlefield of rusted banners",
+    })),
+    "snowfield": (("dog sled", "reindeer sleigh"), frozenset({
+        "high mountain pass", "snowbound mountain peak", "glacier valley", "frozen lake shore",
+        "frozen realm of the frost giants",
+    })),
+    "fishing": (("fisher",), frozenset({
+        "storm-lashed sea cliffs", "black sand beach", "lake shore below a waterfall", "shallow river ford",
+        "reed marsh", "mangrove fen", "frozen lake shore", "rocky coast of a stormy sea", "pirate cove",
+        "plunging waterfall gorge", "underground river cavern", "harbour town quay",
+        "canal city of arched bridges",
+    })),
+    "ferry-water": (("river ferry",), frozenset({
+        "lake shore below a waterfall", "shallow river ford", "reed marsh", "mangrove fen",
+        "underground river cavern", "harbour town quay", "canal city of arched bridges",
+    })),
+    "revels": (("court jester",), _COURT | {
+        "village green", "walled city gate", "bustling night market", "tavern common room", "castle kitchen",
+        "dungeon cell block", "fairy ring glade", "elven treetop village",
+    }),
+    "realm": (("queen",), _COURT | {
+        "old battlefield of rusted banners", "field of standing stones", "storm-lashed sea cliffs",
+        "snowbound mountain peak", "enchanted forest glade", "walled city gate", "elven treetop village",
+        "dwarven mountain stronghold gate", "dwarven great hall", "ruined city plaza", "temple sanctum",
+        "vaulted library", "treasure vault", "domed star observatory", "catacomb crypt",
+        "realm of endless night", "frozen realm of the frost giants", "fairy ring glade",
+        "weathered ship deck at sea", "dungeon cell block",
+    }),
+}
+for _token, (_types, _places) in _HOMES.items():
+    for _place in _places:
+        _band = next(b for b, places in ENVIRONMENT_BANDS.items() if _place in places)
+        PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band]) | {_token}
+    for _type in _types:
+        VALUE_NEEDS["subkind"][_type] = VALUE_NEEDS["subkind"][_type] | {_token}
 for _v in ("velvet cushion", "silk-draped table"):
     VALUE_NEEDS["extras"][_v] = VALUE_NEEDS["extras"][_v] | frozenset({"room"})
 # #1035 a fortified bridge spanning nothing on a lava plain: it crosses water.
@@ -6458,6 +7379,26 @@ TRAIT_REASONS.update({
 })
 
 
+# ---------------------------------------------------------------------------
+# Round XXXII -- the new places, types and what they rule out
+# ---------------------------------------------------------------------------
+
+VALUE_NEEDS["staging"].update({
+    **{v: frozenset({"deck"}) for v in _STG_DECK if v not in _STG_SOME},
+    "half-hidden among the bamboo stalks": frozenset({"ground", "life"}),
+    "beside a moss-covered boulder": frozenset({"ground", "life"}),
+    "at the far end of a row of stalls": frozenset({"floor", "structure"}),
+    "at the foot of an arched bridge": frozenset({"floor", "structure", "shoreline"}),
+    "at the edge of the canal": frozenset({"floor", "structure", "shoreline"}),
+})
+VALUE_NEEDS["aspect"].update({v: frozenset({"deck"}) for v in _ASP_DECK})
+_add_traits("staging", {
+    v: ("ground-staging",) for v, needs in VALUE_NEEDS["staging"].items()
+    if needs & {"ground", "floor", "shoreline", "deck"}
+})
+_add_traits("staging", {v: ("cover-staging",) for v in (
+    "half-hidden among the bamboo stalks", "beside a moss-covered boulder", "beside the main mast",
+)})
 # A polished scale on a scarred or cracked hide said two things about one skin.
 _add_traits("surface_detail", {"gleaming polished scales": ("flawless-hide",)})
 _add_traits("material", {
@@ -6466,6 +7407,114 @@ _add_traits("material", {
 })
 _add_traits("condition", {"battle-scarred": ("scarred-hide",), "moss-crusted": ("scarred-hide",)})
 _add_traits("markings", {"old battle scars in parallel rows": ("scarred-hide",)})
+_add_traits("subkind", {
+    "river ferry": ("river-craft",), "hot-air balloon": ("cart-sized",),
+    "dog sled": ("cart-sized",), "reindeer sleigh": ("cart-sized",),
+})
+_add_traits("form", {v: ("intact-gasbag",) for v in FORM_POOLS["hot-air balloon"]})
+_add_traits("material", {
+    v: ("self-coloured",) for key in ("djinn", "celestial guardian") for v in MATERIAL_POOLS[key]
+})
+_add_traits("armament", {
+    "long fishing gaff": ("unbladed-weapon", "long-weapon"), "hay pitchfork": ("unbladed-weapon", "long-weapon"),
+    "harvest sickle": ("edged-weapon",),
+})
+_add_traits("extras", {v: ("hand-occupying",) for v in (
+    "painted wooden puppet", "basket of silver fish", "basket of apples", "sack of grain", "folded silk fan",
+    "wax-sealed scroll",
+)})
+_ROLE_HANDS = (
+    "carrying a squealing piglet under one arm",
+    "combing out long dark hair with a bone comb", "throwing a wide rope net over a charging boar",
+    "tearing a treaty in two before a shocked envoy",
+    "placing a wreath of laurel on a young hero", "juggling four painted balls",
+    "turning a cartwheel before a crowd of onlookers", "toppling off a pair of stilts",
+    "balancing a tall stack of plates", "hauling a bulging net out of the water",
+    "wrestling a thrashing fish half their own size", "mending a torn fishing net",
+    "gutting a fish on an upturned crate", "heaving a giant prize pumpkin onto a cart",
+    "baiting a row of iron hooks", "untangling a knotted fishing net",
+    "fending off a huge snapping fish with an oar", "wrestling a writhing eel into a bucket",
+    "holding a huge silver fish aloft in triumph",
+    "pushing a wheelbarrow heaped with turnips", "scattering seed from a canvas sling",
+    "hauling on a rope as the deck heaves",
+    "pouring wine for a nervous traveller",
+    "playing a small harp for a spellbound shepherd",
+    "threading a string of pearls",
+    "stroking a hooded cobra",
+    "snapping a heavy chain stretched between their wrists",
+    "wrestling a huge grey wolf",
+    "dragging a broken shackle from one ankle",
+    "clutching a torn silver locket",
+    "gnawing on a huge bone",
+    "tearing at a silver collar around their neck",
+    "digging up a buried bundle of clothes",
+    "bounding forward on all fours",
+    "drinking from the water on all fours",
+    "carrying a lost child home on their shoulders",
+    "sitting hunched with their arms around their knees",
+    "wrestling a huge snapping crocodile",
+    "hauling a giant catfish up the bank",
+    "threading teeth onto a leather cord",
+    "stretching a hide across a wooden frame",
+    "beating a hide drum with both palms",
+    "sharpening a bone spearhead on a flat stone",
+    "wringing the water out of a fishing net",
+    "prying open a giant clam with a knife",
+    "roasting a whole fish over a campfire",
+    "daubing war paint across their snout",
+    "sweeping every dish off a banquet table",
+    "placing a medal around a kneeling warrior's neck",
+    "whispering behind a fan to a smirking advisor",
+    "accepting a jewelled box from a bowing ambassador",
+    "pushing carved soldiers across a war table beside two generals",
+    "feeding a strip of meat to a falcon on their wrist",
+    "leading a leopard on a golden chain",
+    "pouring wine for a wounded knight",
+    "dropping a gold ring into a beggar's cupped hands",
+    "dancing with a blushing young squire",
+    "accepting a daisy from a small child",
+    "waiting with both hands clasped at the waist",
+    "diving through a hoop held by a laughing child",
+    "snatching the wig off a startled nobleman",
+    "leaping over the backs of three kneeling courtiers",
+    "breathing a plume of fire before a gasping crowd",
+    "dancing a wooden puppet before two giggling children",
+    "pulling a string of scarves from a startled merchant's ear",
+    "walking on their hands past a row of clapping servants",
+    "playing a tiny fiddle for a weeping baron",
+    "tossing apples to a scrambling crowd of children",
+    "walking a tightrope above a gaping crowd",
+    "banging a tambourine beside a dancing dog",
+    "slumped on a barrel with their chin in both hands",
+    "heaving a huge leaping fish out of the water with a long gaff",
+    "dragging a giant catfish out of the water by its gills",
+    "hauling a dripping sea chest up in a net",
+    "beating back a flock of thieving gulls with an oar",
+    "hanging silver fish on a drying rack",
+    "weighing a huge fish on a hanging scale",
+    "selling a basket of silver fish to a haggling cook",
+    "casting a wide round net over the water",
+    "lifting a wicker trap full of crabs out of the water",
+    "reeling in an old boot on a fishing line",
+    "sitting on an upturned crate with a fishing line in the water",
+    "wrestling a squealing pig",
+    "leaping over a wooden fence ahead of a charging bull",
+    "chasing a fox with a hen in its jaws",
+    "hauling on the halter of a stubborn donkey",
+    "toppling off a loaded hay cart",
+    "pulling a bleating calf out of a muddy ditch",
+    "milking a brown cow into a wooden bucket",
+    "shearing a struggling sheep",
+    "carrying a lamb across their shoulders",
+    "feeding a crowd of clucking hens",
+    "carrying two full buckets on a wooden yoke",
+    "leading a huge shaggy ox by a rope",
+    "guiding a plough behind two oxen",
+    "filling a basket with red apples",
+    "cracking open a walnut for a tame crow",
+    "polishing a prize red apple on a sleeve",
+)
+_add_traits(SITUATION_FIELD, {v: ("both-hands-act", "hands-busy", "hands-together") for v in _ROLE_HANDS})
 TRAIT_CONFLICTS = TRAIT_CONFLICTS + (("scarred-hide", "flawless-hide"),)
 TRAIT_REASONS["scarred-hide|flawless-hide"] = "a scarred or crusted hide is not polished"
 

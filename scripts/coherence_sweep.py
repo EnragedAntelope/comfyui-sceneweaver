@@ -291,7 +291,8 @@ def classes(text: str, document: dict) -> "list[str]":
         out.append("context-stance-verb")
     if kind in {"robot or mech", "surface vehicle", "space station"} and BREAKAGE.search(situation):
         out.append("uncaused-breakage")
-    if FIRE.search(situation) and "sky" not in affords:
+    # A star's "streamer of fire" is plasma, as in concern_flags_0916.
+    if kind != "celestial body" and FIRE.search(situation) and "sky" not in affords:
         out.append("open-fire")
     if kind == "alien creature" and CRAFT.search(situation) and (
             indoors or entity.get("scale") in {"tiny", "small"}):

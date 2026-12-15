@@ -817,21 +817,31 @@ class Archetype:
         object.__setattr__(self, "sentences", tuple(self.sentences))
 
 
+def _singular(archetype: Archetype, pronoun: str, possessive: str, obj: str) -> Archetype:
+    def sentence(text: str) -> str:
+        text = re.sub(r"\{pronoun\} (wear|show|carry|light)\b",
+                      lambda m: "{pronoun} " + {"carry": "carries"}.get(m[1], m[1] + "s"), text)
+        text = text.replace("{pronoun} have", "{pronoun} has").replace(" and wear ", " and wears ")
+        return text.replace(" their ", " {possessive} ")
+
+    return replace(
+        archetype, pronoun=pronoun, possessive=possessive, pronoun_copula="is", pronoun_object=obj,
+        sentences=tuple(replace(s, text=sentence(s.text)) for s in archetype.sentences),
+    )
+
+
 def feminine(archetype: Archetype) -> Archetype:
     """A "they" archetype spoken as "she".
 
     For a subject whose noun already says so: "A bog witch ... They have" drew
     two witches in three renders of four, "She has" drew one every time.
     """
-    def sentence(text: str) -> str:
-        text = re.sub(r"\{pronoun\} (wear|show|carry|light)\b",
-                      lambda m: "{pronoun} " + {"carry": "carries"}.get(m[1], m[1] + "s"), text)
-        return text.replace("{pronoun} have", "{pronoun} has").replace(" their ", " {possessive} ")
+    return _singular(archetype, "she", "her", "her")
 
-    return replace(
-        archetype, pronoun="she", possessive="her", pronoun_copula="is", pronoun_object="her",
-        sentences=tuple(replace(s, text=sentence(s.text)) for s in archetype.sentences),
-    )
+
+def masculine(archetype: Archetype) -> Archetype:
+    """A "they" archetype spoken as "he": a werewolf spoken as "they" drew two."""
+    return _singular(archetype, "he", "his", "him")
 
 
 @dataclass(frozen=True, kw_only=True)

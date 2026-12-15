@@ -234,7 +234,9 @@ class RenderingIsRejectedTests(unittest.TestCase):
         # since round XV neither would ``condition``, whose made kinds declare
         # their own key (validator check 32).
         pack = _pack_with("accent_color", "missing every hull plate")
-        caught = any(negation_findings(text) for _, _, text in _sweep_texts(pack, seeds=SWEEP_SEEDS))
+        # One value among the accent pool is spoken about once in 400 scenes, so the
+        # usual sweep width can miss it; ``any`` stops at the first hit.
+        caught = any(negation_findings(text) for _, _, text in _sweep_texts(pack, seeds=SWEEP_SEEDS * 8))
         self.assertTrue(caught)
 
 
