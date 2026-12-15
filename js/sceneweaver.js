@@ -602,11 +602,11 @@ export function readoutHeight(node) {
 export function receiveReadout(node, message) {
   const lines = message?.text;
   if (!Array.isArray(lines) || !lines.length) return;
-  const first = !node.__sceneweaverReadout;
+  const before = readoutHeight(node);
   node.__sceneweaverReadout = lines.slice(0, READOUT_LINES).map(String);
-  if (first) {
-    // Only on the first run, and only ever grows: re-fitting on every run
-    // would undo a height the user chose by dragging.
+  if (readoutHeight(node) > before) {
+    // Only when the strip needs more lines than last run, and only ever grows:
+    // re-fitting on every run would undo a height the user chose by dragging.
     const wanted = node.computeSize?.();
     if (wanted && node.size && node.size[1] < wanted[1]) node.setSize?.(wanted);
   }

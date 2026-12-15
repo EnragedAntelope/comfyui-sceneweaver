@@ -159,6 +159,21 @@ class BadFileTests(unittest.TestCase):
     def test_a_missing_file_is_the_normal_case(self) -> None:
         self.assertEqual(load_user_options(REPO_ROOT / "no-such-file.json"), {})
 
+    def test_a_file_notepad_saved_in_another_encoding_does_not_raise(self) -> None:
+        """A UTF-16 or ANSI file used to crash the import of the whole pack."""
+        saved = REPO_ROOT / "tests" / "_encoded_user_options.json"
+        text = '{"pools": {"primary_color": {"_default": ["caf\u00e9 brown"]}}}'
+        try:
+            for encoding in ("utf-16", "cp1252"):
+                with self.subTest(encoding=encoding):
+                    saved.write_bytes(text.encode(encoding))
+                    with self.assertLogs("data.user_options", "WARNING"):
+                        self.assertEqual(load_user_options(saved), {})
+            saved.write_bytes(text.encode("utf-8-sig"))
+            self.assertIn("pools", load_user_options(saved))
+        finally:
+            saved.unlink()
+
     def test_malformed_json_does_not_raise(self) -> None:
         broken = REPO_ROOT / "tests" / "_broken_user_options.json"
         broken.write_text("{ not json", encoding="utf-8")

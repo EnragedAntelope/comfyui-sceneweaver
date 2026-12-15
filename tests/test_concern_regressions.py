@@ -13,7 +13,7 @@ from typing import Callable, Mapping
 
 from data import fantasy as FANTASY
 from data import horror as HORROR
-from data.genre import POSTURE_VERBS, GenrePack, archetype_for, subjects, type_field, affordances_of, group_of, pool_for, resolved_needs
+from data.genre import POSTURE_VERBS, _FAR_PLACEMENT, GenrePack, archetype_for, subjects, type_field, affordances_of, group_of, pool_for, resolved_needs
 from data.fantasy import FANTASY_PACK
 from data.horror import HORROR_PACK
 from data.scifi import SCIFI_PACK
@@ -1476,6 +1476,62 @@ CONCERNS = CONCERNS + (
     Concern("a huge subject fits in a forge",
             lambda r, d, t: said(r, "scale") in ("huge", "colossal", "titanic"),
             widgets={"environment": "blacksmith's forge"}, pack=FANTASY_PACK),
+    # --- Round XXXII: the audit ---
+    Concern("an act runs through a corridor the place does not have",
+            lambda r, d, t: "corridor" in said(r, "situation"),
+            widgets={"environment": "chapel", "entity1_kind": "spacefarer"}, pack=SCIFI_PACK),
+    Concern("a canyon act over a salt flat", lambda r, d, t: "canyon" in said(r, "situation"),
+            widgets={"environment": "cracked salt flat", "entity1_kind": "surface vehicle",
+                     "entity1_subkind": "survey glider"}, pack=SCIFI_PACK),
+    Concern("a vehicle parks inside a hangar that is not there", lambda r, d, t: "hangar" in said(r, "situation"),
+            widgets={"environment": "glacier plain of an ice world", "entity1_subkind": "cargo sled"}, pack=SCIFI_PACK),
+    Concern("a red scanner sweeps the room on a hive floor or a roof",
+            lambda r, d, t: "across the room" in said(r, "situation"),
+            widgets={"environment": "rotating habitat ring with curving ground", "entity1_kind": "robot or mech"},
+            pack=SCIFI_PACK),
+    Concern("a coffin or a row of bars in a courtyard market",
+            lambda r, d, t: bool(re.search(r"coffin|crypt", said(r, "situation"))),
+            widgets={"environment": "walled city gate", "entity1_kind": "undead"}, pack=FANTASY_PACK),
+    *(
+        Concern(f"a wrecked {subkind} flies under full sail",
+                lambda r, d, t: "torn" not in said(r, "form") or not r.get("situation"),
+                widgets={"environment": "stormy sky above a mountain range", "entity1_kind": "vessel",
+                         "entity1_subkind": subkind, "entity1_condition": "wrecked"}, pack=FANTASY_PACK)
+        for subkind in ("sky galleon", "cloud skiff")
+    ),
+    Concern("a hallway at a roadblock",
+            lambda r, d, t: bool(re.search(r"hallway|doorway|staircase|window|ceiling", said(r, "situation"))),
+            widgets={"environment": "military roadblock on an empty highway"}, pack=HORROR_PACK),
+    Concern("a single single great eye", lambda r, d, t: bool(re.search(r"\bsingle (?:[\w-]+ )?single\b", t)),
+            widgets={"entity1_subkind": "cyclops"}, pack=FANTASY_PACK),
+    Concern("a battle-scarred dragon has flawless scales",
+            lambda r, d, t: "gleaming" in said(r, "surface_detail") and said(r, "condition") == "battle-scarred",
+            widgets={"entity1_kind": "dragon", "entity1_condition": "battle-scarred"}, pack=FANTASY_PACK),
+    Concern("a suit with no article",
+            lambda r, d, t: bool(re.search(r"clad in (?!an? |the )(?:[\w-]+ )*(?:suit|waistcoat|shroud|gown|dress)\b", t)),
+            widgets={"entity1_kind": "undead"}, pack=HORROR_PACK),
+    Concern("a ghost is made of a dress", lambda r, d, t: "made of" in t,
+            widgets={"entity1_kind": "spirit"}, pack=HORROR_PACK),
+    # --- Round XXXII: the render test ---
+    Concern("a rowing boat inside a church", lambda r, d, t: "boat" in t,
+            widgets={"environment": "drowned church nave"}, pack=HORROR_PACK),
+    Concern("a golem's boulder fist holds a sword",
+            lambda r, d, t: said(r, "appendages") == "boulder fist" and bool(r.get("armament")),
+            widgets={"entity1_kind": "construct"}, pack=FANTASY_PACK),
+    Concern("a creature with a single wing or flipper",
+            lambda r, d, t: bool(re.search(r"\ba single (?:[\w-]+ )*(?:wing|flipper|paddle fin|fin membrane)\b", t)),
+            widgets={"entity1_kind": "alien creature"}, pack=SCIFI_PACK),
+    *(
+        Concern(f"a {pack.slug} act is placed too far off to be drawn",
+                lambda r, d, t, pack=pack: bool(_FAR_PLACEMENT.search(r.get("staging") or ""))
+                and pack.value_tiers["situation"].get(r.get("situation")) != "idle", pack=pack)
+        for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK)
+    ),
+    Concern("a fantasy gargoyle away from stonework",
+            lambda r, d, t: "stonework" not in affordances_of(FANTASY_PACK, d["environment"]),
+            widgets={"entity1_subkind": "gargoyle"}, pack=FANTASY_PACK),
+    Concern("a servant in an apron is no spectral bride", lambda r, d, t: bool(re.search(r"apron|servant|maid", t)),
+            widgets={"entity1_subkind": "spectral bride"}, pack=HORROR_PACK),
 )
 
 

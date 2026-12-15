@@ -33,9 +33,11 @@ buckets that declare tier, tag, needs, stances and liveness once.
 from __future__ import annotations
 
 from collections import OrderedDict
+from dataclasses import replace
 
 try:
     from .genre import (
+        feminine,
         CONTEXT_FIELD,
         ENVIRONMENT_FIELD,
         KIND_FIELD,
@@ -55,12 +57,14 @@ try:
         ConstraintRule,
         FieldSpec,
         GenrePack,
+        far_placement_traits,
         HeadPhrase,
         ProseSpec,
         Sentence,
     )
 except ImportError:  # pragma: no cover -- standalone/test context
     from data.genre import (
+        feminine,
         CONTEXT_FIELD,
         ENVIRONMENT_FIELD,
         KIND_FIELD,
@@ -80,6 +84,7 @@ except ImportError:  # pragma: no cover -- standalone/test context
         ConstraintRule,
         FieldSpec,
         GenrePack,
+        far_placement_traits,
         HeadPhrase,
         ProseSpec,
         Sentence,
@@ -411,6 +416,12 @@ CONTEXT_POOLS: dict[str, tuple[str, ...]] = {
         "drifting pews", "sunken rowing boat", "tangle of drowned tree roots",
         "scatter of old bones in the silt",
     ),
+    # A church has no boat in it (a sunken rowing boat is the band's).
+    "drowned church nave": (
+        "drifting pews", "cracked altar furred with silt",
+        "fallen chandelier half-buried in silt", "stained-glass window clouded with weed",
+        "scatter of old bones in the silt",
+    ),
     "town": (
         "row of boarded-up shopfronts", "abandoned bicycle on its side",
         "flickering motel sign", "shuttered gas station", "empty playground swing set",
@@ -618,6 +629,8 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "skeletal dead": ("battlefield", "pirate", "barrow-risen"),
     "drowned dead": ("shipwrecked", "river-taken", "flood-taken"),
     "apparition": ("crinolined", "servant", "wartime", "plague-year"),
+    # "A servant spectral bride" wore a maid's apron and cap.
+    "spectral bride": ("jilted", "storm-drowned", "crypt-buried"),
     "wrathful spirit": ("soot-blackened", "gallows-taken", "tomb-bound"),
     "cursed beast": ("mange-ridden", "trap-scarred", "swamp-bred"),
     "watcher": ("lichen-grown", "ash-dusted", "thorn-wrapped"),
@@ -667,6 +680,7 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "drowned dead": ("barnacle-crusted oilskin coat", "mud-slick cotton dress", "mud-caked nightclothes"),
     "apparition": ("wide crinoline mourning gown", "faded maid's apron and cap", "faded nurse's uniform",
                    "rotted linen nightgown"),
+    "spectral bride": ("torn lace wedding gown", "waterlogged wedding gown", "moth-eaten wedding gown"),
     "wrathful spirit": ("charred tattered rags", "rope-scarred grave shroud", "grave-soiled winding sheet"),
     "cursed beast": ("patchy mange-bald hide", "scar-torn shaggy fur", "slick weed-matted fur"),
     "watcher": ("bark-like hide furred with lichen", "hide dusted with fine ash",
@@ -869,6 +883,8 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     # spirit
     "apparition": ("translucent wedding veil", "pale burial shroud", "grey drifting gauze",
                    "faded mourning dress") + _VARIANT_MATERIAL["apparition"],
+    "spectral bride": ("translucent wedding veil and gown", "yellowed silk wedding gown")
+    + _VARIANT_MATERIAL["spectral bride"],
     "wrathful spirit": ("tattered shroud", "smoke-like drifting rags", "soot-stained wedding dress",
                         "torn mourning dress") + _VARIANT_MATERIAL["wrathful spirit"],
     # cryptid
@@ -1145,8 +1161,12 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
 
 SENSOR_POOLS: dict[str, tuple[str, ...]] = {
     POOL_DEFAULT_KEY: ("staring eye",),
-    "undead": ("milky dead eye", "sunken eye"),
-    "bloodsucker": ("unblinking red-rimmed eye", "cold pale eye"),
+    # A glowing eye is an emitter, so each dead thing also has a sense that is not an
+    # eye: the two spoken together gave one corpse two kinds of eyes (Round XXXII).
+    "undead": ("milky dead eye", "sunken eye", "torn ragged ear", "sniffing rotted nostril"),
+    "bloodsucker": ("unblinking red-rimmed eye", "cold pale eye", "flared thin nostril"),
+    # A bare skull has no eyes to be milky.
+    "skeletal dead": ("hollow eye socket",),
     "spirit": ("hollow black eye", "sorrowful eye", "clouded white eye"),
     "cryptid": ("flared sniffing nostril", "twitching tall ear"),
     # An effigy's eyes are its glowing emitter; a hare's ears were drawn on a straw man.
@@ -1396,7 +1416,8 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "staring eye", "milky dead eye", "sunken eye", "unblinking red-rimmed eye",
             "cold pale eye", "hollow black eye", "sorrowful eye", "clouded white eye",
             "wide staring eye", "dark-circled sleepless eye", "eye behind a mask",
-            "painted glass eye", "watching painted eye",
+            "painted glass eye", "watching painted eye", "torn ragged ear", "sniffing rotted nostril",
+            "flared thin nostril", "hollow eye socket",
         )),
         ("an array", ("bulging eye", "wet black eye")),
     ),
@@ -1604,7 +1625,8 @@ _S_SURVIVOR_EV_GEAR = (
     "swinging a felling axe at something off to one side",
 )
 #: A priest's own acts: a survivor's map and flashlight on a priest read wrong (#957, #968).
-_S_PRIEST_EV = ("backing away with a crucifix raised", "flinging holy water at something off to one side")
+_S_PRIEST_EV = ("backing away with a crucifix raised", "flinging holy water at something off to one side",
+                "shielding a cowering woman with one outstretched arm")
 _S_PRIEST_ACT = (
     "raising a crucifix toward something in the dark", "sprinkling holy water from a small flask",
     "reading last rites from a worn prayer book", "clutching a rosary with white knuckles",
@@ -1651,7 +1673,7 @@ _S_AFFLICTED_WALLS = ("slumped shivering against a wall",)
 _S_SWARM_EV = (
     "surging over a fallen survivor in a glistening wave", "swarming over a screaming man",
     "crawling all over a terrified woman clawing at her face",
-    "engulfing a shrieking victim from head to toe", "streaming up the legs of a man frozen in terror",
+    "pouring over the chest and shoulders of a screaming man", "streaming up the legs of a man frozen in terror",
     "fanning out to surround a lone survivor", "pouring out of a pried-open crate toward a man scrambling backwards",
     "spilling from a torn sack over a sleeping man's legs",
     "dragging a shrieking woman down under its weight", "surging over a fallen man trying to crawl away",
@@ -1910,7 +1932,7 @@ _OWN_WRATHFUL_SPIRIT_0 = (
 
 _OWN_WRATHFUL_SPIRIT_1 = (
     "hurling a chair across a room",
-    "shattering every mirror in a hallway",
+    "shattering every mirror around a screaming woman",
 )
 
 _OWN_ROTTING_DEAD_0 = (
@@ -2489,7 +2511,7 @@ LABELS: dict[str, dict[str, str]] = {
     "emitters": _labels(living="Unnatural light", spirit="Cold light", mortal="Light carried",
                         haunted_place="Lights"),
     "armament": _labels(living="Claws and weapons", mortal="Weapons and implements"),
-    "sensors": _labels(living="Eyes", spirit="Eyes", mortal="Eyes", cursed_object="Eyes"),
+    "sensors": _labels(living="Senses", spirit="Eyes", mortal="Eyes", cursed_object="Eyes"),
     "aperture": _labels(living="Mouth", spirit="Mouth", mortal="Face or mask",
                         cursed_object="Opening", haunted_place="Doorway"),
     "extras": _labels(living="Remnants", spirit="Keepsake", mortal="Carried gear",
@@ -2531,6 +2553,9 @@ _STG_TUNNEL = _STG_SOME + (
     "at the far end of the tunnel", "beside a heap of fallen rubble", "in a niche in the wall",
     "at the foot of a crumbling stair",
 )
+_STG_HALL = (
+    "beside a closed door", "at the far end of the corridor", "halfway down the corridor", "in an open doorway along the corridor",
+)
 _STG_OTHER = _STG_SOME + ("against the far wall", "in a far corner of the room", "at the far end of the space")
 STAGING_POOLS: dict[str, tuple[str, ...]] = {
     "wilds": _STG_WILDS,
@@ -2553,6 +2578,8 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
         "beside a toppled game stall",
     ),
     "interior": _STG_ROOM,
+    "hospital corridor after closing": _STG_HALL,
+    "peeling hotel hallway": _STG_HALL,
     "underground": _STG_TUNNEL,
     "otherworld": _STG_OTHER,
 }
@@ -2915,7 +2942,7 @@ VALUE_NEEDS: dict[str, dict[str, frozenset[str]]] = {
 DEFAULT_NEEDS: dict[str, dict[str, frozenset[str]]] = {
     CONTEXT_FIELD: {
         "wilds": _GROUND, "graveyard": _GRAVE, "waterside": _SHORE, "underwater": _DEEP,
-        "town": _WALLS, "abandoned carnival fairground": _WALLS, "interior": _WALLS,
+        "drowned church nave": _DEEP | _WALLS, "town": _WALLS, "abandoned carnival fairground": _WALLS, "interior": _WALLS,
         "hospital corridor after closing": _WALLS, "hospital morgue": _WALLS,
         "taxidermy parlour": _WALLS, "farmhouse kitchen": _WALLS,
         "abandoned theatre stage": _WALLS, "overgrown greenhouse": _WALLS,
@@ -3342,6 +3369,7 @@ ARCHETYPES: dict[str, Archetype] = {
         head_phrase=_SELF_NAMING_HEAD,
         omits=frozenset({"armament", "sensors"}),
         detail_cap=9,
+        templates={"material": "{a_value}"},
         detail_priority=("form", "subkind", "material", "primary_color", "emitters", "aperture"),
         detail_rotation_slots=1,
         detail_rotation={"appendages": 1.0, "surface_detail": 0.8, "extras": 0.6, "markings": 0.5,
@@ -3349,8 +3377,10 @@ ARCHETYPES: dict[str, Archetype] = {
         sentences=(
             Sentence(text="{subject} {copula} {situation}."),
             Sentence(text="{subject}."),
-            Sentence(text="{pronoun} takes {form}[, made of {material}]."),
-            Sentence(text="{pronoun} {pronoun_copula} made of {material}."),
+            # Every spirit material is a garment: "made of soot-stained wedding dress" was
+            # neither English nor a picture (Round XXXII).
+            Sentence(text="{pronoun} appears as {form}[, draped in {material}]."),
+            Sentence(text="{pronoun} {pronoun_copula} draped in {material}."),
             Sentence(text="{pronoun} {pronoun_copula} {primary_color}."),
             Sentence(text="{pronoun} shows {surface_detail}."),
             Sentence(text="{pronoun} features {appendages}."),
@@ -3520,12 +3550,20 @@ ARCHETYPES: dict[str, Archetype] = {
     ),
 }
 
+#: The dead in clothes: "clad in a torn hospital gown". The mummy and the bog body are
+#: clad in a substance, which takes no article.
+ARCHETYPES["garbed dead"] = replace(ARCHETYPES["dead"], templates={"material": "{a_value}"})
+#: "They" drew a lone witch twice; "she" draws one.
+ARCHETYPES["she figure"] = feminine(ARCHETYPES["figure"])
+
 ARCHETYPE_OF_KIND: dict[str, str] = {
     "undead": "dead", "spirit": "spirit", "cryptid": "creature", "eldritch horror": "creature",
     "mortal": "figure", "cursed object": "object", "haunted place": "place", "swarm": "creature",
 }
 ARCHETYPE_OF_SUBKIND: dict[str, str] = {
     **{v: "furnishing" for v in SUBKIND_GROUPS["furnishing"]},
+    **{v: "garbed dead" for v in SUBKIND_POOLS["undead"] if v not in ("mummy", "bog body")},
+    "bog witch": "she figure",
 }
 
 
@@ -3562,6 +3600,14 @@ _SPOKEN_SUBKIND: dict[str, str] = {
 SPOKEN: dict[str, dict[str, str]] = {
     "subkind": _SPOKEN_SUBKIND,
     "environment": _SPOKEN_ENVIRONMENT,
+    "situation": {
+        "praying quietly by candle stub": "praying on their knees beside a candle stub",
+        "laying out cards by candle stub": "laying out cards beside a candle stub",
+        # "a carcass" drew a hanging rag.
+        "gutting a carcass strung up on a hook": "gutting a dead deer strung up by its hind legs",
+    },
+    # "sheet" drew a bedsheet ghost with two eyeholes.
+    "material": {"grave-soiled winding sheet": "grave-soiled burial gown"},
     "extras": {"bolt-action hunting rifle": "bolt-action hunting rifle slung across the back"},
     "primary_color": _hyphenated(PRIMARY_COLOR_POOL),
     "accent_color": _hyphenated(ACCENT_COLOR_POOL),
@@ -3767,6 +3813,8 @@ _add_traits("material", {"hooded ritual robe": ("head-covering",)})
 _add_traits("emitters", {"headlamp": ("head-covering",)})
 _add_traits(SITUATION_FIELD, {v: ("both-hands-act",) for v in (
     "dragging a heavy sack", "dragging a bloodied sack", "dragging a disembowelled body by its ankles",
+    "praying quietly by candle stub", "kneeling in prayer with head bowed", "laying out cards by candle stub",
+    "bandaging a bleeding arm", "barricading a door",
 )})
 _add_traits("armament", {v: ("carried-weapon",) for v in ARMAMENT_POOLS["cult"] + ARMAMENT_POOLS["stalker"]})
 _add_traits("extras", {v: ("held-item",) for v in ("ring of old iron keys", "burlap sack", "stained rag",
@@ -3798,6 +3846,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("blade-work", "blunt-held"),
     ("head-covering", "head-covering"),
     ("both-hands-act", "held-item"),
+    ("both-hands-act", "hand-occupying"),
     ("timber-built", "masonry-material"),
     ("timber-built", "metal-material"),
     ("stone-built", "timber-material"),
@@ -3809,6 +3858,7 @@ TRAIT_REASONS.update({
     "aqueous|combustion": "nothing is freshly scorched under water",
     "inherently-small|big-scale": "a small likeness is never large",
     "inherently-large|small-scale": "a life-sized likeness is never small",
+    "both-hands-act|hand-occupying": "both hands are busy, so neither holds a light",
     "blade-work|blunt-held": "cutting is done with a blade, not a cane or a crowbar",
     "head-covering|head-covering": "one hood, hat, mask or lamp on one head",
     "both-hands-act|held-item": "both hands are busy with the act",
@@ -3989,6 +4039,8 @@ VALUE_NEEDS["staging"] = {
     "beneath a stalled ride": frozenset({"fairground"}),
     "beside a toppled game stall": frozenset({"fairground"}),
     **_needing(_STG_ROOM, {"room", "structure"}),
+    "at the foot of the stairs": frozenset({"room", "structure", "stairs"}),
+    **_needing(_STG_HALL, {"structure", "hall"}),
     **_needing(_STG_TUNNEL[len(_STG_SOME):], {"structure", "dark"}),
     "at the far end of the space": frozenset({"vast"}),
 }
@@ -4072,6 +4124,76 @@ for _field, _owners in VALUE_VARIANTS.items():
         _inherited = tuple(sorted(set(VALUE_TRAITS.get(_field, {}).get(_value, ())) - _COLOUR_TRAITS))
         if _inherited:
             _add_traits("variant", {v: _inherited for v in _variants})
+
+
+# ---------------------------------------------------------------------------
+# Round XXXII -- acts that name a feature of the place
+# ---------------------------------------------------------------------------
+#
+# ``structure`` only says something is built here, so a vampire moved "down a hallway"
+# at a military roadblock and a ghost watched "from a doorway" on a moor. Each feature
+# an act can name is a token of its own, granted to the places that have one.
+_FEATURES: dict[str, frozenset[str]] = {
+    "hall": frozenset({
+        "hospital corridor after closing", "peeling hotel hallway", "endless crimson hallway", "dusty manor ballroom",
+    }),
+    "stairs": frozenset({
+        "dusty manor ballroom", "peeling hotel hallway", "flooded cellar", "basement boiler room", "lighthouse lamp room",
+        "abandoned theatre stage", "crypt beneath a chapel",
+    }),
+    "tomb": frozenset({
+        *_ENV_GRAVES, "catacomb ossuary", "crypt beneath a chapel", "abandoned chapel",
+    }),
+    "door": frozenset({
+        *_ENV_INTERIOR, *_ENV_OTHERWORLD, *_ENV_TOWN, "drowned village shoreline", "barricaded farmyard",
+        "crypt beneath a chapel", "concrete fallout shelter",
+    }) - {"flesh-walled chamber", "void of drifting furniture", "military roadblock on an empty highway",
+          "highway jammed with abandoned cars"},
+    "window": frozenset({
+        *_ENV_INTERIOR, *_ENV_TOWN, "drowned village shoreline", "barricaded farmyard",
+    }) - {"flooded cellar", "basement boiler room", "hospital morgue",
+          "military roadblock on an empty highway", "highway jammed with abandoned cars"},
+    "ceiling": frozenset({*_ENV_INTERIOR, *_ENV_UNDERGROUND, *_ENV_OTHERWORLD}) - {"void of drifting furniture"},
+}
+for _token, _places in _FEATURES.items():
+    for _place in _places:
+        _band = next(b for b, places in ENVIRONMENT_BANDS.items() if _place in places)
+        PLACE_AFFORDANCES[_place] = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band]) | {_token}
+for _token, _acts in {
+    "hall": ("moving soundlessly down a hallway", "drifting slowly down a hallway",
+             "standing motionless at the end of the hall"),
+    "stairs": ("watching from the top of a staircase", "waiting motionless at the top of the stairs",
+               "pouring down the stairs toward a trapped survivor"),
+    "tomb": ("slumped against a crypt wall", "lying in an open coffin", "rising slowly from an open coffin"),
+    "door": ("scratching slowly at a door", "standing perfectly still in a doorway", "watching from a doorway",
+             "kicking in a door", "standing silently in a doorway", "carving a sigil into a door",
+             "nailing a crucifix above a door", "barricading a door", "listening at a closed door",
+             "streaming out from under a door", "watched from a doorway by a wide-eyed old woman clutching a rosary",
+             "slamming every door in the room"),
+    "window": ("clawing at a boarded-up window", "pressing its face against a window",
+               "peering through a gap in the boards"),
+    "ceiling": ("crawling along the ceiling", "leaping down from the ceiling onto a startled intruder",
+                "crawling up the walls and across the ceiling"),
+    "room": ("hurling a chair across a room", "shattering every mirror around a screaming woman",
+             "sitting perfectly still in a rocking chair", "bursting through a curtain",
+             "searching a dark room by flashlight", "hiding behind an overturned table"),
+    "sky": ("unfolding from a crouch on a rooftop",),
+    "road": ("standing perfectly still beside a parked car",),
+}.items():
+    for _act in _acts:
+        VALUE_NEEDS[SITUATION_FIELD][_act] = (
+            VALUE_NEEDS[SITUATION_FIELD].get(_act, frozenset()) | _WALLS | {_token}
+            if _token != "road" else frozenset({"road"})
+        )
+VALUE_NEEDS["staging"]["in a shop doorway"] = frozenset({"road", "structure", "door"})  # not at a roadblock
+
+
+# Far off, a model drops the action and its victim: only an idle act is placed there.
+_far_stagings, _busy_acts = far_placement_traits(STAGING_POOLS, SITUATION_TIERS)
+_add_traits("staging", _far_stagings)
+_add_traits(SITUATION_FIELD, _busy_acts)
+TRAIT_CONFLICTS = TRAIT_CONFLICTS + (("busy-act", "far-staging"),)
+TRAIT_REASONS["busy-act|far-staging"] = "an action is lost when its subject stands far off"
 
 
 HORROR_PACK = GenrePack(
