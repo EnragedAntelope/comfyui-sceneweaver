@@ -6693,7 +6693,7 @@ _SPOKEN_ENVIRONMENT = {
 }
 SPOKEN["environment"] = _SPOKEN_ENVIRONMENT
 # "swell" drew the surface waves of a sea inside the deep water.
-SPOKEN["aspect"] = {"stirred by a slow swell": "hazy with stirred-up silt"}
+SPOKEN["aspect"] = {"stirred by a slow swell": "clouded with stirred-up silt"}
 # A subject that fell back to its kind said the label, "a flickering spirit or elemental".
 SPOKEN["kind"] = {"spirit or elemental": "spirit"}
 # Both lost their article: "rests on moss-covered altar stone", "bears stitched heraldic badge".

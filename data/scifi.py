@@ -9280,7 +9280,7 @@ SPOKEN[SITUATION_FIELD] = {
     "mantling its wings over a fresh kill": "crouching over the torn carcass of a horned beast",
 }
 # "swell" drew the surface waves of a sea inside the deep water.
-SPOKEN["aspect"] = {"stirred by a slow swell": "hazy with stirred-up silt"}
+SPOKEN["aspect"] = {"stirred by a slow swell": "clouded with stirred-up silt"}
 SPOKEN["kind"] = {"robot or mech": "machine"}
 
 
