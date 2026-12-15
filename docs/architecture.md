@@ -3058,11 +3058,11 @@ into a defensive ring" is "looping itself into a defensive circle". The motif
 measures 14.70%. CI now samples 1000 seeds per pack, as `AGENTS.md` does. A
 workflow that locked one of the three old values reports "value not in list".
 
-## Round XXXII: the 0.9.0 audit
+## Round XXXII: the 0.9.0 fix round
 
-An audit of 0.8.2 found nine defects, fixed here with a content round. The new
-places, subjects and relations are listed once, as the test tables
-`RoundXXXIITests.PLACES` and `SUBJECTS` in `tests/test_content_additions.py`.
+An audit of 0.8.2 and a render test found the defects below. 0.9.0 fixes them
+and adds nothing new to draw: the new subjects, places and relations written in
+the same round are held on `temp/content-round-xxxii` until they render well.
 
 ### What was wrong
 
@@ -3070,26 +3070,28 @@ places, subjects and relations are listed once, as the test tables
 | --- | --- | --- |
 | A `user_options.json` saved by Notepad with a byte order mark, or in another encoding, was refused or raised | The loader read plain `utf-8` | `utf-8-sig`, and a warning for a file that is not UTF-8 |
 | A field left empty when its head noun repeated another field's and the re-draw had nothing to offer | `_silence_head_noun_repeats` wrote the empty result | It keeps the value ("re-drawn, never nulled") |
-| An act naming a place the scene is not in: a corridor chase in a chapel, a canyon dive over a salt flat | The act needed only what its whole band affords | Place tokens, below |
-| "clad in burial suit" with no article, and a ghost "made of" a wedding dress | Garments were missing from the spoken forms, and the spirit sentence said what it is made of | Spoken forms, a spirit sentence that wears its garment, and more `_MASS_HEADS` |
-| A cyclops with "a single single great eye" | The value said the number the count already says | "great central eye" |
+| An act naming a place the scene is not in: a corridor chase in a chapel, a canyon dive over a salt flat, a hallway at a roadblock | The act needed only what its whole band affords | Place tokens, below |
+| An act placed "far off" or "on the horizon" was drawn without its act or its victim | Nothing tied placement to the act | `far_placement_traits` in `data/genre.py`: far off, only an idle act |
+| "clad in burial suit" with no article, and a ghost "made of" a wedding dress | Garments were missing from the spoken forms, and the spirit sentence said what it is made of | A `garbed dead` archetype, a spirit sentence that is draped in its garment, and `_MASS_HEADS` no longer counting glass, rock, stone or membrane as mass nouns |
+| A cyclops with "a single single great eye"; a creature with "a single membranous wing" | The value said the number the count already says; wings had no cardinality class | "great central eye"; a `body pair` class |
 | A flawless hide with a scar across it | No trait on either side | Traits and one conflict |
+| A corpse with two kinds of eyes | A glowing eye is an emitter and the senses were all eyes too | Non-eye senses for the dead; the label is "Senses" |
+| A lone bog witch or hedge witch drawn twice | "They" reads as two people | `feminine()` makes a "she" archetype, and `_agree` fixes the act's pronouns |
+| A death knight wearing a crown and holding one; a wrecked sky galleon under full sail; a golem's boulder fist holding a sword | Wording, and missing conflicts | Reworded acts and new conflicts |
+| A servant's apron on a spectral bride; a rowing boat in a drowned church | The bride drew the apparition group's variant; the church drew its band's context | Its own variants and materials; its own contexts |
 | The node's readout clipped when a later run had more lines | The node only grew on the first run | It grows whenever the strip needs more lines, and never shrinks |
 | The guest homes cache never hit, and grew with every wired scene | Its key held every drawn field | The key is kind, type, form and scale, which is all placement reads |
-| A README sentence and both sample prompts described an older version | Stale text | Replaced with current output |
 
 ### Place tokens
 
 A place token (`_PLACE_TOKENS` in sci-fi, the `Round XXXII` tables in fantasy and
-horror) grants a token ("corridor", "canyon", "stairs") to
-the places that really have the feature, and an act that names the feature needs
-the token. A token that only one or two places hold makes the act so rare that
-30000 seeds never draw it, and `reach_audit.py` fails it. When that happened the
-act was reworded to fit more places; the token list was not widened to places
-that lack the feature.
-
-`test_an_act_that_names_a_feature_is_only_feasible_where_it_is` keeps the rule
-for the words that were reported. A new feature word needs a row there.
+horror) grants a token ("corridor", "canyon", "stairs") to the places that really
+have the feature, and an act that names the feature needs the token. A token that
+only one or two places hold makes the act so rare that 30000 seeds never draw it,
+and `reach_audit.py` fails it. When that happened the act was reworded to fit
+more places; the token list was not widened to places that lack the feature. The
+acts a token took from a place are replaced with new ones there, so the variety
+floors hold.
 
 ### Renamed values
 
@@ -3102,6 +3104,10 @@ A saved workflow that locked one of these reports "value not in list".
 | sci-fi | stalling in a crosswind above a canyon | stalling nose-up in a violent crosswind |
 | sci-fi | barricaded with stacked crates | barricaded with stacked cargo pods |
 | sci-fi | passing food mouth to mouth along a line | passing thick nectar mouth to mouth along a line |
+| sci-fi | shielding their eyes from a blinding searchlight | cowering in the beam of a searchlight tower |
+| sci-fi | releasing a string of lifeboats from its flank | launching a string of small round escape pods from its flank |
+| sci-fi | breaching the surface in a burst of spray | spiralling up out of the depths after a fleeing swimmer |
+| sci-fi | darting into a crevice in the reef | darting into a crevice in the rocks |
 | fantasy | shrieking from a cliff ledge | shrieking with both wings flung wide |
 | fantasy | banking hard between two peaks | banking hard on one wingtip |
 | fantasy | springing off its pedestal at a startled tomb robber | lunging at a startled burglar |
@@ -3112,38 +3118,19 @@ A saved workflow that locked one of these reports "value not in list".
 | fantasy | perching on a gallows beam | perching hunched with folded wings |
 | fantasy | guarding a mountain pass | guarding a heap of gnawed bones |
 | fantasy | lowering its muzzle to a forest pool | lowering its muzzle to the water |
+| fantasy | raising a tarnished crown in salute | raising a tarnished goblet in a toast |
 | fantasy | single great eye | great central eye |
 | fantasy | gleaming unmarked plating | gleaming polished scales |
 | fantasy | bronze-edged scales | dark-edged scales |
+| horror | engulfing a shrieking victim from head to toe | pouring over the chest and shoulders of a screaming man |
 | horror | shattering every mirror in a hallway | shattering every mirror around a screaming woman |
 
-### Content decisions
-
-- A celestial body has twice its old weight. Worlds are offered only in deep
-  space, so that weight is spent in few scenes and they were the rarest kind.
-- The new places and types gave creatures and robots a larger share, creatures
-  over a fifth of all subjects; both weights dropped to keep the mix.
-- "low orbit above a blue world" is spoken with a banded orange moon where it had
-  a ring, to keep the `ring` motif under its ceiling.
-- "carrying" was considered as a relation and left out. A role belongs to a
-  kind, so nothing stops a pixie from carrying a castle.
-- "riding", "guarding", "repairing", "rescuing", "mimicking", "summoning" and
-  "warding off" are drawn only between the kinds whose roles fit.
-
-### Instruments
-
-Three checks fired on content that is right. `concern_flags.py` reports a mech in
-open space; the new `void frame` group is built for it and is exempt.
-`coherence_sweep.py` reports fire where there is no air; a star's streamer of
-fire is plasma, which `concern_flags_0916.py` already allowed, so a celestial
-body is exempt there too. The regression row for a robot in deep space also
-accepts the three types built for the void.
-
-### Measured
-
-Every type of every pack was locked and drawn on 200 seeds, on 0.8.2 and on this
-version. No type lost more than a fifth of its distinct places, acts, forms,
-materials or variants, and every type gave 200 different prompts. In a free draw
-of 4000 scenes per pack the entropy of acts, places, forms, types and contexts
-rose in all three packs. The narrowest type is horror's "thing beneath the ice",
-which by definition has one place; its acts are what vary.
+Some values keep their dropdown name and change only what is spoken (`SPOKEN`),
+so a saved workflow still loads: "stirred by a slow swell" is spoken "clouded
+with stirred-up silt", "a wrecked vehicle" is "a wrecked armoured crawler", a
+"fresh kill" is "the torn carcass of a horned beast", a "carcass strung up on a
+hook" is "a dead deer strung up by its hind legs", and a "winding sheet" is a
+"burial gown". "hazy" was tried for the silt and is a banned rendering word
+(`tests/boundary.py`). The mimic's "holding perfectly still among the debris"
+was idle and never drawn at 30000 seeds; its stillness is an ambush, so it is
+an `activity` spoken "lying in ambush among the debris".

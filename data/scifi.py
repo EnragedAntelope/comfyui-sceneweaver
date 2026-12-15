@@ -9278,6 +9278,8 @@ SPOKEN[SITUATION_FIELD] = {
     "shouldering aside a wrecked vehicle": "shouldering aside a wrecked armoured crawler",
     # The kill was left out of the picture.
     "mantling its wings over a fresh kill": "crouching over the torn carcass of a horned beast",
+    # A mimic holding still was idle and never drawn; its stillness is an ambush.
+    "holding perfectly still among the debris": "lying in ambush among the debris",
 }
 # "swell" drew the surface waves of a sea inside the deep water.
 SPOKEN["aspect"] = {"stirred by a slow swell": "clouded with stirred-up silt"}
@@ -11454,7 +11456,7 @@ SITUATION_TIERS.update({
     "shifting its skin to match the rock beside it": "idle",
     "unfolding from what looked like a cargo container": "event",
     "luring prey with a flower-like frond": "activity",
-    "holding perfectly still among the debris": "idle",
+    "holding perfectly still among the debris": "activity",
     "peeling away from a wall it was mimicking": "event",
     "copying the outline of a nearby suited figure": "event",
     "straining a cloud of drifting motes": "activity",

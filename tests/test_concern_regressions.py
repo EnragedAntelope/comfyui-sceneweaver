@@ -1530,7 +1530,7 @@ CONCERNS = CONCERNS + (
             widgets={"environment": "military roadblock on an empty highway", "entity1_subkind": "horned demon"},
             pack=HORROR_PACK),
     Concern("a rowing boat inside a church", lambda r, d, t: "boat" in t,
-            widgets={"environment": "drowned church"}, pack=HORROR_PACK),
+            widgets={"environment": "drowned church nave"}, pack=HORROR_PACK),
     Concern("nothing says the ghost train is a ghost", lambda r, d, t: "transparent ghostly steam train" not in t,
             widgets={"entity1_subkind": "ghost train"}, pack=HORROR_PACK),
     *(

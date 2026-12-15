@@ -24,9 +24,9 @@ _Last verified: 2026-12-14_
   drops the nodes' `NaN` cache fingerprint, which re-ran every downstream node
   on each queue ("0.8.2: the input cache is ComfyUI's" in
   `docs/architecture.md`), and rewords three sci-fi values that pushed the
-  `ring` motif over its ceiling. 0.9.0 is Round XXXII: nine audit fixes, acts
-  that name a place drawn only in that place, and new places, subjects and
-  relations in all three packs. Registry: 0.8.1 was still Flagged on 2026-11-24 on
+  `ring` motif over its ceiling. 0.9.0 is Round XXXII, fixes only: an audit's
+  bugs, acts that name a place feature the scene lacks, far placements that
+  erased the act, and render-test fixes to shipped values. Registry: 0.8.1 was still Flagged on 2026-11-24 on
   the recreate code's known false positive, review request open (see
   `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
@@ -41,8 +41,8 @@ _Last verified: 2026-12-14_
   is green. The mechanisms and every round's decisions and measurements are in
   `docs/architecture.md` ("Round XV" to "Round XXVIII" are the render-test rounds;
   "Round XXIX" is the subgenre content round; "Round XXX" is the variety round;
-  "Round XXXI" gives the audits `--pack` and fixes what they found; "Round XXXII"
-  is the 0.9.0 audit and content round). Scene
+  "Round XXXI" gives the audits `--pack` and fixes what they found; "Round
+  XXXII" is the 0.9.0 fix round). Scene
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
 - **In progress:** nothing unmerged. Every merge to `main` beyond docs carries a
@@ -51,9 +51,11 @@ _Last verified: 2026-12-14_
   render-testing;
   each reported image becomes a fix plus a regression row. Head cropping on tall
   subjects was seen and deliberately not addressed yet (no forced "full figure"
-  framing until it recurs). The Round XXXII content has not been render-tested.
-  Not built: an exorcist and a mortician (they would only reskin the village
-  priest).
+  framing until it recurs). New Round XXXII subjects, places, acts and
+  relations are held unmerged on the branch `temp/content-round-xxxii`, with
+  a per-subject render verdict in `docs/round-xxxii-render-status.md` there;
+  ship only what renders well. Not built: an exorcist and a mortician (they
+  would only reskin the village priest).
 - **Known gaps:**
   - A situation can disagree with the pose a model draws (a fire drake breathing
     fire instead of snapping at a spear) with no text contradiction behind it.
@@ -73,7 +75,7 @@ _Last verified: 2026-12-14_
     tight coil" to "thrashing violently in place"; 0.8.0 rewrote the acts aimed
     at "the viewer" and renamed many acts for verb spread; Round XXXI renames
     four acts, listed there; 0.8.2 rewords three sci-fi values, listed in
-    its section; Round XXXII lists its own). Seeds do not
+    its section; 0.9.0 renames the values tabled in "Round XXXII"). Seeds do not
     reproduce 0.7.0 prompts: the variant and the new scene fields are drawn. Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no

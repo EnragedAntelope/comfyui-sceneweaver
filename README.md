@@ -35,28 +35,24 @@ Most prompt randomizers hand you a comma-pile: `starship, red, damaged, space,
 detailed, 8k`. SceneWeaver writes **prose**, and it knows what it is describing.
 
 ```
-A science fiction scene set in a grove of glass-bladed spires, littered with the
-wreckage of a crashed starship. At the foot of a jagged rock spire, a tiny
-ancient hexapodal frame, an alien creature, is brooding over a clutch of luminous
-cysts. It is an insectoid, covered in charcoal silicate shell. It shows moulting
-flake patches. It has a pair of jointed limbs, a single serrated mandible and a
-pair of compound eyes. It bears a segmented maw. Beyond it, a column of dust on
-the horizon is visible.
+A science fiction scene set in a derelict shipyard orbit, busy with orbital
+traffic, out in open space. A small scorched battle starship is limping out of a
+battle trailing torn debris. It has a three-pod gravlift hull, clad in zinc-white
+carbon composite. It is marked with blast scoring streaks. It bears a single cyan
+reactor exhaust port.
 ```
 
 ```
-A fantasy scene set in a red sandstone canyon, in swirling snow. At the foot of a
-rocky outcrop, a battle-scarred moon-blessed unicorn is rearing high on its hind
-legs. It has a powerful warhorse body, covered in moon-dappled coat. It features
-a single flowing tail and a pair of large dark eyes. It bears a single pale-cyan
-star-flecked mane and flaring nostrils. In the distance, a toppled colossal stone
-statue is visible.
+A fantasy scene set in a frozen realm of the frost giants, in a thin cold
+drizzle. A grizzled temple-kept manticore is lashing its tail and snarling. It
+has a spine-maned lion body, covered in gold-dusted groomed fur. It features a
+single shaggy mane and a pair of keen eyes. It bears a fanged maw.
 ```
 
 A starship is *clad in* its material. A creature is *covered in* one. A
 spacefarer *wears* one. A nebula, having no surface at all, is never given one to
-describe. That grammar is data, not a template - which is why each genre is a data
-module rather than a rewrite.
+describe. That grammar is data, not a template - which is why each genre is a
+data module rather than a rewrite.
 
 And it is **deep**. Every entity is drawn across a whole morphology - silhouette,
 material, primary and accent colour, markings, surface detail, appendages *and
