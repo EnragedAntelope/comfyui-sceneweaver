@@ -1594,6 +1594,19 @@ CONCERNS = CONCERNS + (
             widgets={"entity1_subkind": "spectral bride"}, pack=HORROR_PACK),
     Concern("a robot hound's head is a tank dome", lambda r, d, t: bool(re.search(r"optic dome|four-legged chassis", t)),
             widgets={"entity1_subkind": "hound unit"}, pack=SCIFI_PACK),
+    # Audit of 0.10.0: the weak horror acts, re-rendered; the victim was missing.
+    Concern("a marionette drags a man nobody draws",
+            lambda r, d, t: "dragging a screaming man" in said(r, "situation"),
+            widgets={"entity1_subkind": "living marionette"}, pack=HORROR_PACK),
+    Concern("a thorn vine pins a man nobody draws",
+            lambda r, d, t: said(r, "situation").startswith("pinning a screaming man"),
+            widgets={"entity1_subkind": "strangling thorn vine"}, pack=HORROR_PACK),
+    *(
+        Concern(f"a {subkind} passes through a traveller nobody draws",
+                lambda r, d, t: "passing straight through" in said(r, "situation"),
+                widgets={"entity1_subkind": subkind}, pack=HORROR_PACK)
+        for subkind in ("antique hearse", "ghost train", "ghost ferry")
+    ),
 )
 
 

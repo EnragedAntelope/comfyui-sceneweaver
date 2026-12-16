@@ -1636,8 +1636,8 @@ frequency sweep (2000 seeds per pack, `doc["environment"]` and a lowercased
 `text` substring count) run to turn "too many X" reports into a number
 instead of an impression - the same instrument class `sample_distribution.py`
 already is for sci-fi, applied ad hoc to all three packs since a dedicated
-per-pack version does not exist yet (left for a future round; see Known gaps
-in `AGENTS.md`).
+per-pack version does not exist yet (left for a future round; built since:
+`sample_distribution.py --pack`).
 
 ### Findings and fixes
 
@@ -1751,7 +1751,8 @@ scifi/fantasy/horror` (no new never-drawn values introduced by this round's
 six fixes; the two packs' pre-existing gaps are unchanged, see above). The
 word-frequency sweep is new maintainer tooling for this round only
 (`.omo/`-equivalent throwaway script, not committed) - a permanent per-pack
-`sample_distribution.py` is future work, not built this round.
+`sample_distribution.py` is future work, not built this round (built since:
+`--pack`).
 
 ## Round XVIII: the 922-concern batch
 
@@ -3224,3 +3225,88 @@ materials or variants, and every type gave 200 different prompts. In a free draw
 of 4000 scenes per pack the entropy of acts, places, forms, types and contexts
 rose in all three packs. The narrowest type is horror's "thing beneath the ice",
 which by definition has one place; its acts are what vary.
+
+## 0.10.1: a locked type alone, three weak horror acts, and a guest's own parts
+
+An audit of 0.10.0 re-rendered every entry `docs/round-xxxii-render-status.md`
+marked weak, with the Round XXXII graph (Krea2 turbo, 10 steps), and found an
+engine bug on the way. Probing a random guest-genre slot found a second one, in
+the wired cross-genre path.
+
+### A guest's parts came from the host's stranger pool
+
+A wired Scene Entity of another genre lost its own parts to the host's
+`_default` pools: a manticore in a sci-fi scene had "a pair of folding vanes", a
+starship in a fantasy one "a single hanging chain". Over 300 seeds per genre
+pair, a fantasy guest's appendages were replaced in 288 scenes. Three engine
+steps re-drew a value the host never offers:
+
+* `_redraw_stale_counts` walked each count pair from both ends, since
+  `count_partner` names both, and so re-drew a *noun* it judged stale from its
+  count's side. It now walks `pack.counts` (noun to count) only, and leaves a
+  count alone when the noun is not the host's: the host cannot say how many of a
+  guest's part there are.
+* The constraint fixed point re-drew a guest's type when a host rule named the
+  same word (the host's own werewolf rule fired on a horror werewolf), drew None
+  from a host pool keyed by the guest's kind, and left "a cryptid covered in
+  weathered stone, with a carved finial". A control whose re-draw comes back
+  empty, and whose value the host's own scope never offers, now keeps its value.
+* `_silence_head_noun_repeats` re-drew a guest's repeated head noun from the host
+  pool. The guest's pack already ran the guard when it drew the entity, so a
+  value the host's scope never offers is skipped, as `_mask_drawn_wired_values`
+  already skipped it.
+
+Native scenes are byte-identical (a native value is always in its own scope's
+pool). After the fix, 600 seeds per pair leave no guest value outside its own
+pack's pools, and the guest keeps its type. `CrossGenreVocabularyTests` in
+`tests/test_wired_placement.py` is the regression.
+
+### A locked type with Kind on Random
+
+With Kind on Random the Type dropdown lists every type, so "Type: antique hearse"
+alone is a natural setting. `_environments_ruled_out_by_fixed_subjects` only read
+a locked kind, so the place was drawn as if nothing were locked. When it drew a
+place no kind owning that type can stand in (an attic for a hearse, a salt flat
+for a gas giant), the slot came out empty and the prompt was the place alone.
+Locking each type of each pack alone over 20 seeds gave an empty scene in about
+half the seeds for buildings, vehicles, worlds and cursed objects.
+
+The fix narrows the place by the kind that owns the locked type, exactly as if
+that kind were locked (every type has one owner in all three packs; a type with
+two owners narrows nothing). After it, the same sweep has no empty scene.
+Unlocked, multi-subject and kind-locked scenes are byte-identical to 0.10.0;
+only a scene with a locked type and Kind on Random draws a different place for
+the same seed. `LockedTypeEnvironmentTests` in `tests/test_constraints.py` is the
+regression.
+
+### The weak acts
+
+| Subject | Act | Victim drawn | Decision |
+|---|---|---|---|
+| living marionette | dragging a screaming man along by one ankle | 0 of 4 | renamed |
+| strangling thorn vine | pinning a screaming man flat on his back | 2 of 4 | renamed |
+| antique hearse, ghost train, ghost ferry | passing straight through a screaming traveller | 0 of 8 | dropped |
+
+The marionette never dragged anyone: it stood or crawled alone, or the man
+became a bystander. "Straddling the chest of a screaming man on the floor" drew
+the man pinned under it in 3 of 3; "gripping the ankle of a screaming man
+sprawled on the floor" lost contact once. The vine's "coiled around a screaming
+man lying on his back" drew him in 3 of 3; "holding a screaming man down on the
+ground in its coils" merged vine and man into one figure once. A vehicle passing
+through a person is never drawn: the hearse stood parked. Two replacements were
+tried and neither is production quality ("trapping a screaming man behind its
+glass" reads as a passenger, "rolling to a stop over a screaming man" as a
+corpse), so the act was dropped and no replacement ships.
+
+| Old value | New value |
+|---|---|
+| dragging a screaming man along by one ankle | straddling the chest of a screaming man on the floor |
+| pinning a screaming man flat on his back | coiled around a screaming man lying on his back |
+| passing straight through a screaming traveller | (removed) |
+
+Both new acts are drawn only in places that afford a floor or ground.
+
+The salvage construction mech's one miss (read as a ship) did not recur: six
+renders on its three generic `_MACHINE_EVENTS` acts all drew a mech. Those acts
+are hard to read in a still (no gap, no obstacle is drawn), but the subject is
+right, so nothing changed.
