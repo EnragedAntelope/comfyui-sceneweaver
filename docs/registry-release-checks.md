@@ -28,7 +28,9 @@ behavior if found; otherwise seek review. Previous clearance does not
 guarantee the next release avoids a flag.
 
 The same finding, on the same line, flags 0.8.2, 0.9.0 and 0.10.0 as well
-(checked 2026-12-15), so 0.8.0 is still the newest Active version.
+(checked 2026-12-16), so 0.8.0 is still the newest Active version. 0.10.1 and
+0.11.0 were Pending, with `js/` unchanged since 0.10.0; a follow-up listing
+all six version IDs was posted on the review request on 2026-12-16.
 
 Review request: https://github.com/Comfy-Org/registry-backend/issues/296
 
