@@ -3226,11 +3226,40 @@ of 4000 scenes per pack the entropy of acts, places, forms, types and contexts
 rose in all three packs. The narrowest type is horror's "thing beneath the ice",
 which by definition has one place; its acts are what vary.
 
-## 0.10.1: a locked type alone, and three weak horror acts
+## 0.10.1: a locked type alone, three weak horror acts, and a guest's own parts
 
 An audit of 0.10.0 re-rendered every entry `docs/round-xxxii-render-status.md`
 marked weak, with the Round XXXII graph (Krea2 turbo, 10 steps), and found an
-engine bug on the way.
+engine bug on the way. Probing a random guest-genre slot found a second one, in
+the wired cross-genre path.
+
+### A guest's parts came from the host's stranger pool
+
+A wired Scene Entity of another genre lost its own parts to the host's
+`_default` pools: a manticore in a sci-fi scene had "a pair of folding vanes", a
+starship in a fantasy one "a single hanging chain". Over 300 seeds per genre
+pair, a fantasy guest's appendages were replaced in 288 scenes. Three engine
+steps re-drew a value the host never offers:
+
+* `_redraw_stale_counts` walked each count pair from both ends, since
+  `count_partner` names both, and so re-drew a *noun* it judged stale from its
+  count's side. It now walks `pack.counts` (noun to count) only, and leaves a
+  count alone when the noun is not the host's: the host cannot say how many of a
+  guest's part there are.
+* The constraint fixed point re-drew a guest's type when a host rule named the
+  same word (the host's own werewolf rule fired on a horror werewolf), drew None
+  from a host pool keyed by the guest's kind, and left "a cryptid covered in
+  weathered stone, with a carved finial". A control whose re-draw comes back
+  empty, and whose value the host's own scope never offers, now keeps its value.
+* `_silence_head_noun_repeats` re-drew a guest's repeated head noun from the host
+  pool. The guest's pack already ran the guard when it drew the entity, so a
+  value the host's scope never offers is skipped, as `_mask_drawn_wired_values`
+  already skipped it.
+
+Native scenes are byte-identical (a native value is always in its own scope's
+pool). After the fix, 600 seeds per pair leave no guest value outside its own
+pack's pools, and the guest keeps its type. `CrossGenreVocabularyTests` in
+`tests/test_wired_placement.py` is the regression.
 
 ### A locked type with Kind on Random
 

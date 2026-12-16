@@ -30,8 +30,9 @@ _Last verified: 2026-12-15_
   Round XXXII content 0.9.0 held back (new subjects, places, acts and
   relations in all three packs), only what rendered well, and dilutes the
   sci-fi `ring` motif. 0.10.1 fixes a locked type with Kind on Random,
-  which emptied the slot in about half the seeds, and replaces or drops three
-  horror acts that rendered without their victim. Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
+  which emptied the slot in about half the seeds, replaces or drops three
+  horror acts that rendered without their victim, and stops a wired entity of
+  another genre losing its own parts to the host's stranger pools. Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
   and 0.10.0 are all Flagged on the recreate code's known false positive, so
   0.8.0 is the newest Active version a Manager install gets; the review
   request is open (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;

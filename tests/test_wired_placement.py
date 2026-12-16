@@ -5,7 +5,7 @@ import random
 import unittest
 
 from data.fantasy import FANTASY_PACK
-from data.genre import affordances_of
+from data.genre import affordances_of, pool_options
 from data.horror import HORROR_PACK
 from data.scifi import SCIFI_PACK
 from engine.scene import JSON_SCHEMA_VERSION, generate_entity, generate_scene
@@ -134,3 +134,28 @@ class CrossGenrePlacementTests(unittest.TestCase):
                     self.assertNotIn(
                         "open-landscape", host.value_traits["environment"].get(document["environment"], ())
                     )
+
+
+class CrossGenreVocabularyTests(unittest.TestCase):
+    """0.10.1: a guest keeps its own parts; the host's stranger pool never replaces them."""
+
+    def test_every_guest_value_is_one_its_own_pack_can_draw(self) -> None:
+        # A manticore in a sci-fi scene had "a pair of folding vanes" and a
+        # werewolf in a pirate cove became "a cryptid ... with a carved finial".
+        packs = (SCIFI_PACK, FANTASY_PACK, HORROR_PACK)
+        for host in packs:
+            for guest in packs:
+                if guest is host:
+                    continue
+                for seed in (0, 1, 2, 4, 5, 64, 205, 266):
+                    _text, payload = generate_entity(seed * 7 + 1, guest)
+                    _text, document = generate_scene(
+                        seed, host, wired_entities={1: payload}, entity_count=1
+                    )
+                    entity = document["entities"][0]
+                    with self.subTest(host=host.slug, guest=guest.slug, seed=seed):
+                        self.assertEqual(entity["subkind"], payload["fields"]["subkind"])
+                        for name in guest.entity_fields:
+                            value = entity.get(name)
+                            if isinstance(value, str) and value != payload["fields"].get(name):
+                                self.assertIn(value, pool_options(guest, name), name)

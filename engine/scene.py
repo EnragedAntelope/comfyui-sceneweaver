@@ -1451,6 +1451,12 @@ def _apply_constraints(
                     # met, and re-drawing an empty field every pass would never
                     # settle.
                     continue
+                if replacement is None and is_control and current not in pool_for(
+                    pack, definition.base, scope
+                ):
+                    # Re-drawn, never nulled: a guest werewolf met the host's own
+                    # werewolf rule, and its kind has no host pool to re-draw from.
+                    continue
                 state[target] = replacement
                 if replacement is None:
                     nulled.add(target)
@@ -1538,13 +1544,17 @@ def _redraw_stale_counts(
     the count is stale, so every other scene is unchanged.
     """
     for slot in range(1, slots + 1):
-        for name, spec in pack.entity_fields.items():
-            partner = spec.count_partner
-            if partner is None:
-                continue
+        # Noun to count only: ``count_partner`` names both ends, and read from the
+        # count's side it re-drew a wired guest's noun ("finned tail") from the
+        # host's stranger pool, which never holds it.
+        for name, partner in pack.counts.items():
             partner_path = slot_path(slot, partner)
             count = state.get(partner_path)
-            if count is None or partner_path in locked_paths or state.get(slot_path(slot, name)) is None:
+            noun = state.get(slot_path(slot, name))
+            if count is None or partner_path in locked_paths or noun is None:
+                continue
+            if noun not in pool_options(pack, name):
+                # A guest's own noun: the host cannot say how many of it there are.
                 continue
             definition = address_of.get(partner_path)
             if definition is None:
@@ -1651,6 +1661,10 @@ def _silence_head_noun_repeats(
             if definition is None:
                 continue
             scope = _scope_for(pack, state, path)
+            if value not in pool_for(pack, name, scope):
+                # A guest's own value, already guarded by the pack that drew it;
+                # the host could only replace it with its stranger vocabulary.
+                continue
             taken = set(head_owner)
             forbidden = {
                 v
