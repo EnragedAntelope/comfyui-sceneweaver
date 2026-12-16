@@ -35,8 +35,9 @@ _Last verified: 2026-12-15_
   another genre losing its own parts to the host's stranger pools. 0.11.0 adds
   the Guest genre control: one subject from another genre, always or about one
   scene in three, placed in a home of its own ("0.11.0: the guest genre" in
-  `docs/architecture.md`). Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
-  and 0.10.0 are all Flagged on the recreate code's known false positive, so
+  `docs/architecture.md`). Registry (checked 2026-12-16): 0.8.1, 0.8.2, 0.9.0
+  and 0.10.0 are all Flagged on the recreate code's known false positive and
+  0.10.1 and 0.11.0 are Pending, so
   0.8.0 is the newest Active version a Manager install gets; the review
   request is open (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
