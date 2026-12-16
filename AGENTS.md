@@ -8,7 +8,7 @@ genre is a data module and two registration lines.
 
 ## Current state
 
-_Last verified: 2026-12-15_
+_Last verified: 2026-12-16_
 
 - **Status:** `main` is v0.11.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
@@ -35,7 +35,12 @@ _Last verified: 2026-12-15_
   another genre losing its own parts to the host's stranger pools. 0.11.0 adds
   the Guest genre control: one subject from another genre, always or about one
   scene in three, placed in a home of its own ("0.11.0: the guest genre" in
-  `docs/architecture.md`). Registry (checked 2026-12-16): 0.8.1, 0.8.2, 0.9.0
+  `docs/architecture.md`). 0.11.1 fixes a guest that never appeared when
+  every counted slot was wired or locked (a Scene Entity wired into a
+  one-subject scene): the guest is now added as one more subject, and the
+  node readout names the guest and its slot. 0.11.1 also drops the pack's own
+  recreate (the scanner-flagged line) and fixes a wired `entity_1_in` that could
+  not be dragged off on frontend 1.61. Registry (checked 2026-12-16): 0.8.1, 0.8.2, 0.9.0
   and 0.10.0 are all Flagged on the recreate code's known false positive and
   0.10.1 and 0.11.0 are Pending, so
   0.8.0 is the newest Active version a Manager install gets; the review
@@ -113,9 +118,14 @@ _Last verified: 2026-12-15_
   - The example workflows need Krea2T-Enhancer and `ShowText|pysssss`. A
     core-nodes-only graph is a very-low-priority idea; it must be exported from a
     running ComfyUI, never hand-written.
-  - ComfyUI-Manager's own "Fix node (recreate)" leaves a duplicate node
-    (Comfy-Org/ComfyUI-Manager#3126); `js/sceneweaver.js` replaces it on this
-    pack's nodes. KJNodes' "Recreate node" submenu coexists with it.
+  - "Fix node (recreate)" is ComfyUI-Manager's own again since 0.11.1: its
+    duplicate-node bug (Comfy-Org/ComfyUI-Manager#3126) is fixed upstream
+    (Manager `main` and 4.6). Manager's recreate keeps links but resets every
+    widget to its default; a Manager older than the fix still leaves a
+    duplicate node.
+  - Frontend 1.61 hit-tests the sockets of hidden widgets, all parked on the
+    node's top row; `isParkedSocket` in `js/sceneweaver.js` moves the hidden,
+    unlinked ones off the node, or `entity_1_in` cannot be dragged off.
   - There are no section headings on the node face (both approaches were tried
     and removed; `js/sceneweaver.js` records why). `markings` ships no readable
     text on purpose. `pytest tests` needs the pack directory named

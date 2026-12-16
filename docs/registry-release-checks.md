@@ -32,6 +32,9 @@ The same finding, on the same line, flags 0.8.2, 0.9.0 and 0.10.0 as well
 0.11.0 were Pending, with `js/` unchanged since 0.10.0; a follow-up listing
 all six version IDs was posted on the review request on 2026-12-16.
 
+0.11.1 removes the flagged code: Manager fixed its own recreate upstream, so
+the pack's replacement, and the `connect` call the scanner matched, are gone.
+
 Review request: https://github.com/Comfy-Org/registry-backend/issues/296
 
 ## Manager metadata is a separate path
