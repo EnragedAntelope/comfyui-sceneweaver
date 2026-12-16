@@ -3310,3 +3310,57 @@ The salvage construction mech's one miss (read as a ship) did not recur: six
 renders on its three generic `_MACHINE_EVENTS` acts all drew a mech. Those acts
 are hard to read in a still (no gap, no obstacle is drawn), but the subject is
 right, so nothing changed.
+
+## 0.11.0: the guest genre
+
+The scene node gains one control, **Guest genre** (`guest_genre`), appended last
+to `widget_order`, so a saved workflow loads with it at `Off`. Its options are
+`Off`, then `Any genre` and every other installed genre, each as `always` or
+`sometimes`. The options come from the packs `__init__.py` passes to
+`build_scene_node`; `nodes/` still names no genre.
+
+### How a guest is drawn
+
+A guest is a whole Scene Entity of the guest's genre, drawn under the host's
+content filter and handed to the wired path as if it were connected to a slot.
+Everything the wired path already does for a foreign entity applies: its own
+pack speaks it, gives it its act and keeps its parts (0.10.1), and the place is
+narrowed to the guest's homes before anything else is drawn.
+
+* **The slot** is the last one within Entity count whose widgets are all
+  `Random` and which has no wire. A slot with a locked value was written for a
+  native subject, so a guest never overrules it; with no such slot the scene
+  draws without a guest and says why in `_meta.warnings`.
+* **The candidate** is kept only when the host has a place for it: the locked
+  place, or, while the place is Random, at least `GUEST_MIN_HOMES` places for
+  the first half of `GUEST_TRIES` and one after that.
+* **The place holds.** Once the place was chosen for the guest, a native
+  subject's rule re-draws that subject, not the place (the environment joins
+  `locked_paths` for the constraint pass). Before this, a generation ship's rule
+  re-drew the place and put a pale crawler in high polar orbit, in about 1 in
+  150 sci-fi scenes of two or more subjects.
+* **Streams.** `sometimes` rolls `random.Random(f"{seed}:guest:{host}")` against
+  `GUEST_SOMETIMES_CHANCE` (one in three), and the guest is drawn from
+  `f"{seed}:guest:{host}:{slot}"`. Neither touches the scene's own stream, so
+  `Off`, and a `sometimes` roll that misses, give the scene byte for byte; the
+  native and wired output fingerprints are unchanged.
+
+`_meta.guest` (schema version 4) records the slot, genre and display name, the
+entity's `source` is `guest`, and the readout adds "<Genre> guest".
+
+### Measured
+
+Over 400 seeds per host and Entity count 2 to 4, no guest stands outside one of
+its homes (`guest_fits_place`). Over 300 seeds per host with `Any genre,
+always`, every scene drew a guest, from 15 to 21 guest kinds per host, across 51
+to 70 places. `tests/test_guest_genre.py` is the regression.
+
+### Limits
+
+* A guest carries no traits into the host scene, as a wired foreign entity
+  carries none: a cross-genre trait conflict fails open.
+* A guest's act is its own genre's, props included: a horror guest in a fantasy
+  scene can be "seething around a dropped flashlight". That is the guest
+  bringing its world with it, and it is left as is.
+* Relations between a guest and a native subject are drawn as for any wired
+  slot.

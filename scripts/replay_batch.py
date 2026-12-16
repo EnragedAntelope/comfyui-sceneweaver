@@ -35,7 +35,7 @@ from data.scifi import SCIFI_PACK  # noqa: E402
 from engine.scene import generate_entity, generate_scene  # noqa: E402
 from pngmeta import png_text_chunks  # noqa: E402
 
-_CONTROL_KEYS = frozenset({"seed", "scene_filter", "set_all_fields", "entity_count"})
+_CONTROL_KEYS = frozenset({"seed", "scene_filter", "set_all_fields", "entity_count", "guest_genre"})
 _PACKS = {"SciFi": SCIFI_PACK, "Fantasy": FANTASY_PACK, "Horror": HORROR_PACK}
 
 
@@ -86,6 +86,8 @@ def replay(path: Path) -> "list[tuple[str, dict]]":
             scene_filter=inputs.get("scene_filter", "Any"),
             set_all_fields=inputs.get("set_all_fields", "Off"),
             entity_count=int(inputs.get("entity_count", 1)),
+            guest_genre=inputs.get("guest_genre", "Off"),
+            guest_packs=tuple(_PACKS.values()),
         ))
     return results
 

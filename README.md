@@ -148,6 +148,13 @@ Two scene dropdowns sit right after **Context**:
   such as "under a fresh fall of snow", "freshly ransacked" or "scorched by a
   recent wildfire".
 
+The last dropdown, **Guest genre**, brings in one subject from another genre: a
+harpy on a space station, a starship over a haunted moor. Pick `Any genre` or a
+named genre, then `always` (every scene) or `sometimes` (about one scene in
+three). The guest takes the last subject slot whose dropdowns are all `Random`,
+so a slot you locked is never replaced, and the place is chosen so the guest
+can live there. Leave it on `Off` for a scene of one genre.
+
 Coherence is enforced while it draws, not patched afterwards. Pick
 **Type: gas giant** and the **Form** dropdown narrows, live, to sphere shapes -
 you will not get a gas giant shaped like a spiral coil, or a gelatinous mass

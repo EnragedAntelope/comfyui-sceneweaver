@@ -32,6 +32,7 @@ from data.genre import (
     ENTITY_NODE_SLOTS,
     KIND_FIELD,
     SCENE_NODE_SLOTS,
+    GUEST_GENRE_KEY,
     SET_ALL_FIELDS_KEY,
     build_field_definitions,
     pool_for,
@@ -304,7 +305,7 @@ class WidgetInventoryTests(unittest.TestCase):
 
     def test_the_scene_node_registers_only_accounted_for_widgets(self) -> None:
         definitions = build_field_definitions(SCIFI_PACK, SCENE_NODE_SLOTS)
-        accounted = {SET_ALL_FIELDS_KEY}
+        accounted = {SET_ALL_FIELDS_KEY, GUEST_GENRE_KEY}
         for key, definition in definitions.items():
             if definition.control or definition.base in SCIFI_PACK.entity_fields:
                 accounted.add(key)

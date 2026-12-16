@@ -69,6 +69,9 @@ def scene_readout(document: Mapping[str, Any], prompt: str = "") -> list[str]:
     wired = sum(1 for entity in entities if entity.get("source") == "wired")
     if wired:
         stats.append(f"{wired} wired")
+    guest = meta.get("guest")
+    if guest:
+        stats.append(f"{guest.get('display') or guest.get('genre')} guest")
     if prompt:
         stats.append(f"{count_tokens(prompt)} tok")
     warnings = list(meta.get("warnings") or ())

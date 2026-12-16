@@ -361,6 +361,8 @@ Stylebook companion pack so the next report need not be re-argued.
 
 **Deferred by the maintainer.**
 
-* **A random guest-genre slot.** Waits until a wired entity carries its traits into
-  the host scene (section 5); today a guest's trait conflicts fail open.
+* **A random guest-genre slot.** Built in 0.11.0 as the Guest genre control
+  (`docs/architecture.md`, "0.11.0: the guest genre"). It rides the wired path,
+  so a guest's trait conflicts still fail open, as a wired foreign entity's do
+  (section 5).
 * **`time_of_day`.** Stays an assessment (section 9), not scheduled.

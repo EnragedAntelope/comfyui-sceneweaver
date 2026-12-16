@@ -55,7 +55,7 @@ class WiredPlacementTests(unittest.TestCase):
         self.assertGreater(seen, 0)
 
     def test_re_drawn_wired_fields_are_recorded_and_shown(self) -> None:
-        self.assertEqual(JSON_SCHEMA_VERSION, 3)
+        self.assertGreaterEqual(JSON_SCHEMA_VERSION, 3)
         for seed, payload in _drawn_vehicles(20):
             text, document = generate_scene(
                 seed, SCIFI_PACK, widgets={"environment": "deep interstellar void"},

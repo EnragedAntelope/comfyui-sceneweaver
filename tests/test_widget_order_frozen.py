@@ -19,9 +19,11 @@ from data.fantasy import FANTASY_PACK
 from data.genre import (
     ENTITY_NODE_SLOTS,
     SCENE_NODE_SLOTS,
+    GUEST_GENRE_KEY,
     SET_ALL_FIELDS_KEY,
     SET_ALL_OPTIONS,
     build_field_definitions,
+    guest_genre_options,
     widget_choices,
     widget_order,
 )
@@ -117,6 +119,8 @@ class ExampleWorkflowTests(unittest.TestCase):
             if key in ("seed", "control_after_generate"):
                 continue
             options = (
+                guest_genre_options(pack, (SCIFI_PACK, FANTASY_PACK, HORROR_PACK))
+                if key == GUEST_GENRE_KEY else
                 SET_ALL_OPTIONS if key == SET_ALL_FIELDS_KEY else widget_choices(definitions[key])
             )
             self.assertIn(value, options, f"{key} holds a value the pack no longer offers")

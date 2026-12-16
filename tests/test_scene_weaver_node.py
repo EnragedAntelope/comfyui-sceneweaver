@@ -45,13 +45,13 @@ class SchemaShapeTests(unittest.TestCase):
         self.by_id = {i.id: i for i in self.schema.inputs}
 
     def test_input_counts(self) -> None:
-        """57 widgets: 4 controls (seed, entity count, scene filter, bulk edit)
+        """58 widgets: 5 controls (seed, entity count, scene filter, bulk edit, guest genre)
         + environment + slot 1's 21 + 3 brief slots of 5 + 4 situations
         + 6 relations + 6 positions + context, placement and place state. Plus
         four optional sockets."""
-        self.assertEqual(len(self.widgets), 57)
+        self.assertEqual(len(self.widgets), 58)
         self.assertEqual(len(self.sockets), SCENE_NODE_SLOTS)
-        self.assertEqual(len(self.schema.inputs), 61)
+        self.assertEqual(len(self.schema.inputs), 62)
 
     def test_widget_order_matches_the_contract_exactly(self) -> None:
         self.assertEqual(
@@ -146,7 +146,7 @@ class PromptJsonSchemaTests(unittest.TestCase):
             {
                 "seed", "genre", "schema_version", "filter_applied",
                 "overridden_fields", "warnings", "context_sentence_index",
-                "redrawn_fields",
+                "redrawn_fields", "guest",
             },
         )
         self.assertEqual(meta["seed"], 42)
