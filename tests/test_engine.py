@@ -96,7 +96,7 @@ class JsonSchemaTests(unittest.TestCase):
             set(meta),
             {"seed", "genre", "schema_version", "filter_applied",
              "overridden_fields", "warnings", "context_sentence_index",
-             "redrawn_fields"},
+             "redrawn_fields", "guest"},
         )
         self.assertEqual(meta["seed"], 7)
         self.assertEqual(meta["genre"], "scifi")

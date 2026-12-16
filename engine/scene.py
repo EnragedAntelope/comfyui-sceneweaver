@@ -63,6 +63,9 @@ try:
         DEFAULT_SCENE_FILTER,
         ENTITY_NODE_SLOTS,
         ENVIRONMENT_FIELD,
+        GUEST_ANY,
+        GUEST_OFF,
+        GUEST_SOMETIMES,
         KIND_FIELD,
         LONE_ENTITY_SLOT,
         NONE,
@@ -93,6 +96,7 @@ try:
         filtered_pool,
         form_can_stand,
         is_slot_wildcard,
+        parse_guest_genre,
         pool_for,
         pool_options,
         relation_key,
@@ -115,6 +119,9 @@ except ImportError:  # pragma: no cover -- standalone/test context
         DEFAULT_SCENE_FILTER,
         ENTITY_NODE_SLOTS,
         ENVIRONMENT_FIELD,
+        GUEST_ANY,
+        GUEST_OFF,
+        GUEST_SOMETIMES,
         KIND_FIELD,
         LONE_ENTITY_SLOT,
         NONE,
@@ -145,6 +152,7 @@ except ImportError:  # pragma: no cover -- standalone/test context
         filtered_pool,
         form_can_stand,
         is_slot_wildcard,
+        parse_guest_genre,
         pool_for,
         pool_options,
         relation_key,
@@ -204,8 +212,9 @@ MAX_CONSTRAINT_PASSES = 12
 DEFAULT_ENTITY_COUNT = 1
 
 #: ``prompt_json._meta.schema_version``. Bump when the shape changes, so a
-#: downstream consumer can tell. 3 added ``_meta.redrawn_fields``.
-JSON_SCHEMA_VERSION = 3
+#: downstream consumer can tell. 3 added ``_meta.redrawn_fields``; 4 added
+#: ``_meta.guest``.
+JSON_SCHEMA_VERSION = 4
 
 #: ``SCENE_ENTITY`` payload version, independent of the JSON schema: the socket
 #: is shared by every genre and outlives any one pack's field list. Bumped to 2
@@ -215,6 +224,18 @@ ENTITY_PAYLOAD_VERSION = 2
 
 SOURCE_WIDGETS = "widgets"
 SOURCE_WIRED = "wired"
+#: A slot the ``guest_genre`` control filled from another genre's pack.
+SOURCE_GUEST = "guest"
+
+#: How often "sometimes" adds a guest.
+GUEST_SOMETIMES_CHANCE = 1 / 3
+#: Candidate guests drawn before giving up; each is a whole Scene Entity draw.
+GUEST_TRIES = 12
+#: Host places a guest must fit in its first tries when the place is Random. A
+#: world or a starship fits only the void, and a guest that can be nowhere else
+#: pulled a third of fantasy scenes into the astral void; after half the tries
+#: one home is enough.
+GUEST_MIN_HOMES = 3
 
 
 # ---------------------------------------------------------------------------
@@ -452,6 +473,73 @@ def _resolve_entity_fields(
         scene_filter=scene_filter, scene_scope=scene_scope,
     )
     return values, locked
+
+
+def _guest_slot(
+    slots: int,
+    entity_count: int | None,
+    wired: Mapping[int, Any],
+    definitions: Mapping[str, FieldDef],
+    widgets: Mapping[str, Any],
+) -> "int | None":
+    """The slot a guest takes: the last occupied one the user left wholly Random.
+
+    Last, so a scene of several keeps its first subject native; wholly Random,
+    because a value the user locked was written for this genre's subject and a
+    guest would silently overrule it.
+    """
+    wanted = slots if entity_count is None else min(max(int(entity_count), 1), slots)
+    for slot in range(wanted, 0, -1):
+        if slot in wired:
+            continue
+        mine = [d for d in definitions.values() if d.slot == slot and not d.control]
+        if mine and all(widgets.get(d.key, d.default) == RANDOM for d in mine):
+            return slot
+    return None
+
+
+def _draw_guest(
+    seed: int,
+    pack: GenrePack,
+    choice: str,
+    guest_packs: "Iterable[GenrePack]",
+    slot: int,
+    widgets: Mapping[str, Any],
+    scene_filter: str,
+) -> "tuple[GenrePack, dict[str, Any]] | str":
+    """A guest subject that has a home in this scene, or the reason there is none.
+
+    Drawn from its own stream, so a scene with no guest keeps every draw it had.
+    The candidate is a whole Scene Entity of the guest's genre, under the host's
+    content filter, and is kept only when a host place can hold it: the locked
+    place, or (while the place is Random) at least ``GUEST_MIN_HOMES`` places
+    for the first half of the tries.
+    """
+    name, _how = parse_guest_genre(choice)
+    candidates = sorted(
+        (g for g in guest_packs if g.slug != pack.slug and name in (GUEST_ANY, g.display)),
+        key=lambda g: g.slug,
+    )
+    if not candidates:
+        return f"guest genre {choice!r}: no such genre is installed"
+    rng = random.Random(f"{seed}:guest:{pack.slug}:{slot}")
+    environment = widgets.get(ENVIRONMENT_FIELD, RANDOM)
+    places = (
+        (environment,) if _is_locked(environment) else tuple(pool_options(pack, ENVIRONMENT_FIELD))
+    )
+    for attempt in range(GUEST_TRIES):
+        guest = rng.choice(candidates)
+        _text, payload = generate_entity(
+            rng.randrange(2**32), guest, scene_filter=scene_filter
+        )
+        needed = 1 if len(places) == 1 or attempt >= GUEST_TRIES // 2 else GUEST_MIN_HOMES
+        homes = 0
+        for place in places:
+            if guest_fits_place(guest, pack, payload["fields"], place):
+                homes += 1
+                if homes >= needed:
+                    return guest, payload
+    return f"guest genre {choice!r}: no guest subject fits this place"
 
 
 def _occupied_slots(
@@ -1732,8 +1820,14 @@ def generate_scene(
     set_all_fields: str = SET_ALL_OFF,
     entity_count: int | None = DEFAULT_ENTITY_COUNT,
     slots: int = SCENE_NODE_SLOTS,
+    guest_genre: str = GUEST_OFF,
+    guest_packs: "Iterable[GenrePack]" = (),
 ) -> tuple[str, dict[str, Any]]:
     """Generate one scene. Returns ``(prompt_text, prompt_json)``.
+
+    ``guest_genre`` ("Fantasy, sometimes") fills one slot with a subject drawn by
+    one of ``guest_packs`` and hands it to the wired-entity path, which places,
+    masks and gives it an act; see ``_draw_guest``.
 
     ``widgets`` is the node's whole widget mapping keyed by widget key
     (``entity2_kind``), each value "Random", "None" or a literal. It is named
@@ -1776,6 +1870,35 @@ def generate_scene(
 
     # 2. The bulk edit.
     widgets = _apply_set_all(definitions, widgets, set_all_fields)
+
+    # 2b. A guest from another genre, handed to the wired path as if a Scene
+    # Entity of that genre were connected to its slot. Its draws use their own
+    # stream, so a scene with no guest is unchanged.
+    guest_slot: "int | None" = None
+    guest_meta: "dict[str, Any] | None" = None
+    if guest_genre != GUEST_OFF:
+        name, how = parse_guest_genre(guest_genre)
+        roll = random.Random(f"{seed}:guest:{pack.slug}").random()
+        drawn: "tuple[GenrePack, dict[str, Any]] | str | None" = None
+        if name is None:
+            drawn = f"guest genre {guest_genre!r} is not a choice; no guest"
+        elif how != GUEST_SOMETIMES or roll < GUEST_SOMETIMES_CHANCE:
+            slot = _guest_slot(slots, entity_count, wired_entities, definitions, widgets)
+            drawn = (
+                "guest genre: every subject slot holds a locked value or a wire"
+                if slot is None
+                else _draw_guest(
+                    seed, pack, guest_genre, guest_packs, slot, widgets, scene_filter
+                )
+            )
+            if slot is not None and not isinstance(drawn, str):
+                guest, payload = drawn
+                wired_entities[slot] = payload
+                guest_slot = slot
+                guest_meta = {"slot": slot, "genre": guest.slug, "display": guest.display}
+        if isinstance(drawn, str):
+            warnings.append(drawn)
+            LOGGER.warning("sceneweaver: %s", drawn)
 
     # 3. Which slots a wire has promoted to full depth.
     # A wire with no kind states nothing about the subject, so the slot draws its
@@ -1855,7 +1978,10 @@ def generate_scene(
 
     for slot in range(1, slots + 1):
         payload = promoted.get(slot)
-        sources[slot] = SOURCE_WIRED if payload is not None else SOURCE_WIDGETS
+        sources[slot] = (
+            SOURCE_GUEST if slot == guest_slot
+            else SOURCE_WIRED if payload is not None else SOURCE_WIDGETS
+        )
         genres[slot] = (payload or {}).get("genre", pack.slug) if payload else pack.slug
         locked_here: set[str] = set()
         per_slot_locked[slot] = locked_here
@@ -1967,6 +2093,11 @@ def generate_scene(
     _warn_masked_locks(pack, state, address_of, locked_paths, scene_filter, warnings)
 
     # 6. Constraints.
+    if guest_slot is not None and state[ENVIRONMENT_FIELD] not in subject_bans:
+        # The place was chosen to hold the guest, so a native subject's rule
+        # re-draws that subject, not the place: a generation ship's rule put a
+        # pale crawler in high polar orbit.
+        locked_paths.add(ENVIRONMENT_FIELD)
     _apply_constraints(
         rng, pack, state, address_of, locked_paths,
         scene_filter, slots, warnings,
@@ -1978,6 +2109,8 @@ def generate_scene(
     # has, so it is reported once per slot rather than silently dropped. Budget
     # cuts happen later and are not rule decisions, so they are not counted.
     for slot, supplied_values in wired_supplied.items():
+        if slot == guest_slot:
+            continue  # nobody saw a guest before it was placed
         dropped = [
             name
             for name, value in supplied_values.items()
@@ -1998,6 +2131,8 @@ def generate_scene(
     # node face says what changed.
     redrawn: dict[str, list[str]] = {}
     for slot, supplied_values in wired_supplied.items():
+        if slot == guest_slot:
+            continue  # nobody saw a guest before it was placed
         changed = sorted(
             name
             for name, value in supplied_values.items()
@@ -2104,6 +2239,8 @@ def generate_scene(
         # document round-trips: the renderer is pure and needs the index, not
         # a fresh draw.
         "context_sentence_index": context_index,
+        # The slot and genre a guest_genre draw filled, or None.
+        "guest": guest_meta,
     }
     scene = ResolvedScene(
         environment=state.get(ENVIRONMENT_FIELD),

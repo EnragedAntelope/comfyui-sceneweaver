@@ -14,7 +14,7 @@ widget half of it.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from comfy_api.latest import io  # type: ignore[import-not-found]
 
@@ -23,6 +23,7 @@ try:
         ENTITY_COUNT_KEY,
         SCENE_NODE_SLOTS,
         SET_ALL_FIELDS_KEY,
+        GUEST_GENRE_KEY,
         GenrePack,
     )
     from ..engine.scene import generate_scene, scene_json_text
@@ -34,6 +35,7 @@ except ImportError:  # pragma: no cover -- standalone/test context
         ENTITY_COUNT_KEY,
         SCENE_NODE_SLOTS,
         SET_ALL_FIELDS_KEY,
+        GUEST_GENRE_KEY,
         GenrePack,
     )
     from engine.scene import generate_scene, scene_json_text
@@ -79,8 +81,13 @@ def _entity_sockets() -> list[Any]:
     ]
 
 
-def build_scene_node(pack: GenrePack) -> type:
-    """Generate the ``Scene Weaver`` node class for ``pack``."""
+def build_scene_node(pack: GenrePack, guests: "Sequence[GenrePack]" = ()) -> type:
+    """Generate the ``Scene Weaver`` node class for ``pack``.
+
+    ``guests`` are the packs its guest dropdown can draw a subject from; the
+    entrypoint passes every pack, and the host's own is skipped.
+    """
+    guests = tuple(guest for guest in guests if guest.slug != pack.slug)
 
     class SceneWeaver(io.ComfyNode):  # type: ignore[misc, valid-type]
         """Randomize a whole scene: setting, entities and how they relate."""
@@ -99,7 +106,7 @@ def build_scene_node(pack: GenrePack) -> type:
                     "field can be locked to a value or set to None. Wire prompt_text "
                     "into a Show Text node to read the prompt."
                 ),
-                inputs=[*build_inputs(pack, SCENE_SLOTS), *_entity_sockets()],
+                inputs=[*build_inputs(pack, SCENE_SLOTS, guests), *_entity_sockets()],
                 outputs=[
                     io.String.Output(
                         display_name="prompt_text",
@@ -129,6 +136,8 @@ def build_scene_node(pack: GenrePack) -> type:
                 set_all_fields=controls[SET_ALL_FIELDS_KEY],
                 entity_count=int(controls[ENTITY_COUNT_KEY]),
                 slots=SCENE_SLOTS,
+                guest_genre=controls[GUEST_GENRE_KEY],
+                guest_packs=guests,
             )
             # See the note on the Scene Entity node: the readout describes the
             # scene that was generated, not the widgets that asked for it.

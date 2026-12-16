@@ -10,7 +10,7 @@ genre is a data module and two registration lines.
 
 _Last verified: 2026-12-15_
 
-- **Status:** `main` is v0.10.1, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.11.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -32,7 +32,10 @@ _Last verified: 2026-12-15_
   sci-fi `ring` motif. 0.10.1 fixes a locked type with Kind on Random,
   which emptied the slot in about half the seeds, replaces or drops three
   horror acts that rendered without their victim, and stops a wired entity of
-  another genre losing its own parts to the host's stranger pools. Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
+  another genre losing its own parts to the host's stranger pools. 0.11.0 adds
+  the Guest genre control: one subject from another genre, always or about one
+  scene in three, placed in a home of its own ("0.11.0: the guest genre" in
+  `docs/architecture.md`). Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
   and 0.10.0 are all Flagged on the recreate code's known false positive, so
   0.8.0 is the newest Active version a Manager install gets; the review
   request is open (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
@@ -92,8 +95,8 @@ _Last verified: 2026-12-15_
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
-    relation is not checked against an entity's state either. The random
-    guest-genre slot the maintainer deferred waits on this (roadmap section 10).
+    relation is not checked against an entity's state either. The Guest genre
+    control rides the same wired path, so its guests fail open the same way.
   - A wired Scene Entity's *kind and type* are never masked by the scene filter;
     only its other drawn tag-scoped values are re-drawn.
   - A world as **scenery** behind a ground-level scene has no placement concept,

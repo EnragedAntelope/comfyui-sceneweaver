@@ -17,7 +17,7 @@ graph anyone has ever saved. The frontend may rewrite a widget's *label* and its
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from comfy_api.latest import io  # type: ignore[import-not-found]
 
@@ -31,12 +31,17 @@ try:
         SET_ALL_FIELDS_TOOLTIP,
         SET_ALL_OFF,
         SET_ALL_OPTIONS,
+        GUEST_GENRE_KEY,
+        GUEST_GENRE_LABEL,
+        GUEST_GENRE_TOOLTIP,
+        GUEST_OFF,
         FieldDef,
         GenrePack,
         build_field_definitions,
         field_tooltip,
         widget_choices,
         widget_label,
+        guest_genre_options,
         widget_order,
     )
 except ImportError:  # pragma: no cover -- standalone/test context
@@ -49,12 +54,17 @@ except ImportError:  # pragma: no cover -- standalone/test context
         SET_ALL_FIELDS_TOOLTIP,
         SET_ALL_OFF,
         SET_ALL_OPTIONS,
+        GUEST_GENRE_KEY,
+        GUEST_GENRE_LABEL,
+        GUEST_GENRE_TOOLTIP,
+        GUEST_OFF,
         FieldDef,
         GenrePack,
         build_field_definitions,
         field_tooltip,
         widget_choices,
         widget_label,
+        guest_genre_options,
         widget_order,
     )
 
@@ -110,18 +120,35 @@ def _set_all_input() -> Any:
 
 
 
-def build_inputs(pack: GenrePack, slots: int) -> list[Any]:
+def _guest_genre_input(pack: GenrePack, guests: "Sequence[GenrePack]") -> Any:
+    """The guest dropdown. Like ``set_all_fields``, a control with no pool."""
+    return io.Combo.Input(
+        GUEST_GENRE_KEY,
+        options=list(guest_genre_options(pack, guests)),
+        display_name=GUEST_GENRE_LABEL,
+        default=GUEST_OFF,
+        tooltip=GUEST_GENRE_TOOLTIP,
+    )
+
+
+def build_inputs(
+    pack: GenrePack, slots: int, guests: "Sequence[GenrePack]" = ()
+) -> list[Any]:
     """Every widget input for a node, in ``widget_order``.
 
     Link-only sockets are the caller's business and are appended after these --
     they carry no widget, so they contribute nothing to ``widgets_values`` and
-    cannot disturb what is here.
+    cannot disturb what is here. ``guests`` are the packs the guest dropdown
+    offers; the entrypoint supplies them, because no node module names a genre.
     """
     definitions = build_field_definitions(pack, slots)
     inputs: list[Any] = []
     for key in widget_order(pack, slots):
         if key == SET_ALL_FIELDS_KEY:
             inputs.append(_set_all_input())
+            continue
+        if key == GUEST_GENRE_KEY:
+            inputs.append(_guest_genre_input(pack, guests))
             continue
         inputs.append(_widget_input(definitions[key], slots))
     return inputs
@@ -156,6 +183,9 @@ def read_controls(
         for key, definition in definitions.items()
         if definition.control
     }
-    if SET_ALL_FIELDS_KEY in widget_order(pack, slots):
+    order = widget_order(pack, slots)
+    if SET_ALL_FIELDS_KEY in order:
         controls[SET_ALL_FIELDS_KEY] = kwargs.get(SET_ALL_FIELDS_KEY, SET_ALL_OFF)
+    if GUEST_GENRE_KEY in order:
+        controls[GUEST_GENRE_KEY] = kwargs.get(GUEST_GENRE_KEY, GUEST_OFF)
     return controls

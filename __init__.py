@@ -65,14 +65,17 @@ SCIFI_PACK = apply_user_options(_SCIFI_BUILTINS, sections=_GENRE_SECTIONS)
 FANTASY_PACK = apply_user_options(_FANTASY_BUILTINS, section="fantasy")
 HORROR_PACK = apply_user_options(_HORROR_BUILTINS, section="horror")
 
+#: Every genre a scene node can draw a guest subject from; each skips its own.
+_ALL_PACKS = (SCIFI_PACK, FANTASY_PACK, HORROR_PACK)
+
 # --- Genre registration -----------------------------------------------------
 # Two lines per genre. A second genre adds its own data/<genre>.py and two more.
 SceneEntitySciFi = build_entity_node(SCIFI_PACK)
-SceneWeaverSciFi = build_scene_node(SCIFI_PACK)
+SceneWeaverSciFi = build_scene_node(SCIFI_PACK, _ALL_PACKS)
 SceneEntityFantasy = build_entity_node(FANTASY_PACK)
-SceneWeaverFantasy = build_scene_node(FANTASY_PACK)
+SceneWeaverFantasy = build_scene_node(FANTASY_PACK, _ALL_PACKS)
 SceneEntityHorror = build_entity_node(HORROR_PACK)
-SceneWeaverHorror = build_scene_node(HORROR_PACK)
+SceneWeaverHorror = build_scene_node(HORROR_PACK, _ALL_PACKS)
 
 #: Which pack, at which slot count, each registered node id was built from. The
 #: frontend route reads this to serve per-kind labels and kind-scoped pools; it

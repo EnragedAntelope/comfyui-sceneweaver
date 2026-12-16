@@ -27,6 +27,7 @@ from data.genre import (
     NONE,
     RANDOM,
     SCENE_NODE_SLOTS,
+    GUEST_GENRE_KEY,
     SET_ALL_FIELDS_KEY,
     ConstraintRule,
     FieldDef,
@@ -133,7 +134,7 @@ class SeamIsolationTests(unittest.TestCase):
         source = (REPO_ROOT / "__init__.py").read_text(encoding="utf-8")
         self.assertIn("from .data.scifi import SCIFI_PACK", source)
         self.assertIn("build_entity_node(SCIFI_PACK)", source)
-        self.assertIn("build_scene_node(SCIFI_PACK)", source)
+        self.assertIn("build_scene_node(SCIFI_PACK, _ALL_PACKS)", source)
 
     def test_the_docs_do_not_reference_the_removed_detail_level(self) -> None:
         """The detail-level dial is gone; a stale doc reference to the removed
@@ -282,7 +283,12 @@ class WidgetOrderTests(unittest.TestCase):
             order[:5],
             ("seed", ENTITY_COUNT_KEY, "scene_filter", SET_ALL_FIELDS_KEY, "environment"),
         )
-        self.assertEqual(len(order), EXPECTED_SCENE_KEYS + 1)
+        self.assertEqual(len(order), EXPECTED_SCENE_KEYS + 2)
+
+    def test_guest_genre_is_appended_after_every_shipped_widget(self) -> None:
+        order = widget_order(SCIFI_PACK, SCENE_NODE_SLOTS)
+        self.assertEqual(order[-1], GUEST_GENRE_KEY)
+        self.assertNotIn(GUEST_GENRE_KEY, widget_order(SCIFI_PACK, ENTITY_NODE_SLOTS))
 
     def test_the_entity_node_has_no_bulk_control(self) -> None:
         order = widget_order(SCIFI_PACK, ENTITY_NODE_SLOTS)
@@ -292,7 +298,7 @@ class WidgetOrderTests(unittest.TestCase):
     def test_order_matches_the_definitions_apart_from_bulk_control(self) -> None:
         order = [
             k for k in widget_order(SCIFI_PACK, SCENE_NODE_SLOTS)
-            if k != SET_ALL_FIELDS_KEY
+            if k not in (SET_ALL_FIELDS_KEY, GUEST_GENRE_KEY)
         ]
         self.assertEqual(order, list(build_field_definitions(SCIFI_PACK, SCENE_NODE_SLOTS)))
 

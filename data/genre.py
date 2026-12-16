@@ -38,7 +38,7 @@ from dataclasses import MISSING, dataclass, field, fields as dataclass_fields, r
 from itertools import combinations
 from string import Formatter
 from types import MappingProxyType
-from typing import Any, Iterator, Mapping
+from typing import Any, Iterable, Iterator, Mapping
 
 # ---------------------------------------------------------------------------
 # Widget vocabulary
@@ -72,6 +72,40 @@ SET_ALL_FIELDS_TOOLTIP = (
     "locked to a value is never touched, and the control snaps back to 'Off' as "
     "soon as it has run, so it stays a one-shot action rather than a mode."
 )
+
+#: ``guest_genre``: one slot's subject drawn by another genre's pack and placed
+#: by this one, through the same path a wired Scene Entity of that genre takes.
+#: The last widget of a scene node: appended, never moved.
+GUEST_GENRE_KEY = "guest_genre"
+GUEST_GENRE_LABEL = "Guest genre"
+GUEST_OFF = "Off"
+GUEST_ANY = "Any genre"
+GUEST_ALWAYS = "always"
+GUEST_SOMETIMES = "sometimes"
+GUEST_GENRE_TOOLTIP = (
+    "Put one subject from another genre into the scene: a harpy on a space "
+    "station, a starship over a haunted moor. 'always' adds one to every scene, "
+    "'sometimes' to about one scene in three. It takes the last subject slot "
+    "whose widgets are all Random, and the place is chosen to suit it."
+)
+
+
+def guest_genre_options(host: "GenrePack", guests: "Iterable[GenrePack]") -> tuple[str, ...]:
+    """The guest dropdown: Off, then each genre other than ``host`` (Any first), twice."""
+    names = [GUEST_ANY, *(g.display for g in guests if g.slug != host.slug)]
+    return (
+        GUEST_OFF,
+        *(f"{name}, {how}" for name in names for how in (GUEST_ALWAYS, GUEST_SOMETIMES)),
+    )
+
+
+def parse_guest_genre(value: "str | None") -> "tuple[str | None, str | None]":
+    """``("Fantasy", "always")`` for "Fantasy, always"; ``(None, None)`` for Off or junk."""
+    name, sep, how = (value or "").rpartition(", ")
+    if not sep or not name or how not in (GUEST_ALWAYS, GUEST_SOMETIMES):
+        return None, None
+    return name, how
+
 
 #: Bounds for the ``seed`` widget. They live on the contract rather than in a
 #: node module because both node classes register the same widget and a
@@ -3805,4 +3839,6 @@ def widget_order(pack: GenrePack, slots: int) -> tuple[str, ...]:
     if slots == ENTITY_NODE_SLOTS:
         return tuple(keys)
     keys.insert(keys.index(ENVIRONMENT_FIELD), SET_ALL_FIELDS_KEY)
+    # 0.11.0, appended last; a later scene global must append after it.
+    keys.append(GUEST_GENRE_KEY)
     return tuple(keys)
