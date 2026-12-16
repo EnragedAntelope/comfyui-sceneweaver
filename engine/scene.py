@@ -657,11 +657,17 @@ def _environments_ruled_out_by_fixed_subjects(
         if definition.base != KIND_FIELD or definition.slot is None:
             continue
         kind = widgets.get(definition.key, definition.default)
+        value = _locked_widget(definitions, widgets, definition.slot, name)
+        if kind == RANDOM and name is not None and value is not None and definition.slot not in promoted:
+            # A locked type names its subject as surely as a locked kind: with Kind on
+            # Random, "antique hearse" was put in an attic and its slot came out empty.
+            owners = [k for k in known_kinds if value in pool_for(pack, name, {KIND_FIELD: k})]
+            kind = owners[0] if len(owners) == 1 else kind
         if not _is_locked(kind):
             continue
         subjects.append((
             kind,
-            _locked_widget(definitions, widgets, definition.slot, name),
+            value,
             _locked_widget(definitions, widgets, definition.slot, STANCE_FIELD),
         ))
     guests: list[tuple[GenrePack, dict[str, str | None]]] = []

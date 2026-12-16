@@ -21,7 +21,8 @@ Subjects:
   (wings named membranous, so they are no longer drawn feathered), hover skiff,
   maglev train
 - weak: salvage construction mech (right in two of three renders in each of
-  `n2` and `n3`; the miss reads as a ship)
+  `n2` and `n3`; the miss reads as a ship). The 0.10.1 audit drew a mech in
+  all six renders of its generic acts (`q1`), so the miss did not recur.
 - pulled: broken ringworld (drawn as a toy gyroscope or an abstract ribbon in
   every round)
 
@@ -68,7 +69,12 @@ Subjects:
   crucifix is held up by a trembling priest, so the imp no longer holds it)
 - weak: strangling thorn vine, living marionette, antique hearse (the victim
   is missing in one render of each); the vine's open-grave act was dropped,
-  since the vine never stands in a grave place
+  since the vine never stands in a grave place. 0.10.1 re-rendered the acts
+  that lost the victim (`q1` to `q3`): the marionette's drag and the vine's pin
+  were renamed to acts that drew the victim in 3 of 3, and the shared "passing
+  straight through" act was dropped from the hearse, ghost train and ghost
+  ferry (0.10.1 in `docs/architecture.md`). Their other acts are unchanged and
+  stay weak until rendered again.
 - killed: television set (consistently weak)
 
 The gargoyle's "blank stone eyes" are now drawn (they were silenced by a

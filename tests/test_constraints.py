@@ -690,6 +690,30 @@ class WiredKindEnvironmentTests(unittest.TestCase):
                 self.assertNotIn(document["environment"], interiors)
 
 
+class LockedTypeEnvironmentTests(unittest.TestCase):
+    """A locked type with Kind on Random fixes the subject as a locked kind does.
+
+    The Type dropdown lists every type while Kind is Random. The place was drawn
+    without reading the type, so a hearse landed in an attic and its slot came out
+    empty in over half the seeds (and a gas giant in 18 of 20)."""
+
+    def test_a_locked_type_alone_always_keeps_its_subject(self) -> None:
+        from data.fantasy import FANTASY_PACK
+        from data.horror import HORROR_PACK
+
+        cases = (
+            (HORROR_PACK, "antique hearse"), (HORROR_PACK, "living marionette"),
+            (FANTASY_PACK, "castle"), (SCIFI_PACK, "gas giant"), (SCIFI_PACK, "rover"),
+        )
+        for pack, value in cases:
+            for seed in range(20):
+                _, document = generate_scene(
+                    seed, pack, widgets={"entity1_subkind": value}, entity_count=1
+                )
+                with self.subTest(pack=pack.slug, value=value, seed=seed):
+                    self.assertEqual([e["subkind"] for e in document["entities"]], [value])
+
+
 class TraitConflictTests(unittest.TestCase):
     """Two traits that cannot both be true of one entity must never co-occur.
 

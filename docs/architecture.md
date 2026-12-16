@@ -3225,3 +3225,59 @@ materials or variants, and every type gave 200 different prompts. In a free draw
 of 4000 scenes per pack the entropy of acts, places, forms, types and contexts
 rose in all three packs. The narrowest type is horror's "thing beneath the ice",
 which by definition has one place; its acts are what vary.
+
+## 0.10.1: a locked type alone, and three weak horror acts
+
+An audit of 0.10.0 re-rendered every entry `docs/round-xxxii-render-status.md`
+marked weak, with the Round XXXII graph (Krea2 turbo, 10 steps), and found an
+engine bug on the way.
+
+### A locked type with Kind on Random
+
+With Kind on Random the Type dropdown lists every type, so "Type: antique hearse"
+alone is a natural setting. `_environments_ruled_out_by_fixed_subjects` only read
+a locked kind, so the place was drawn as if nothing were locked. When it drew a
+place no kind owning that type can stand in (an attic for a hearse, a salt flat
+for a gas giant), the slot came out empty and the prompt was the place alone.
+Locking each type of each pack alone over 20 seeds gave an empty scene in about
+half the seeds for buildings, vehicles, worlds and cursed objects.
+
+The fix narrows the place by the kind that owns the locked type, exactly as if
+that kind were locked (every type has one owner in all three packs; a type with
+two owners narrows nothing). After it, the same sweep has no empty scene.
+Unlocked, multi-subject and kind-locked scenes are byte-identical to 0.10.0;
+only a scene with a locked type and Kind on Random draws a different place for
+the same seed. `LockedTypeEnvironmentTests` in `tests/test_constraints.py` is the
+regression.
+
+### The weak acts
+
+| Subject | Act | Victim drawn | Decision |
+|---|---|---|---|
+| living marionette | dragging a screaming man along by one ankle | 0 of 4 | renamed |
+| strangling thorn vine | pinning a screaming man flat on his back | 2 of 4 | renamed |
+| antique hearse, ghost train, ghost ferry | passing straight through a screaming traveller | 0 of 8 | dropped |
+
+The marionette never dragged anyone: it stood or crawled alone, or the man
+became a bystander. "Straddling the chest of a screaming man on the floor" drew
+the man pinned under it in 3 of 3; "gripping the ankle of a screaming man
+sprawled on the floor" lost contact once. The vine's "coiled around a screaming
+man lying on his back" drew him in 3 of 3; "holding a screaming man down on the
+ground in its coils" merged vine and man into one figure once. A vehicle passing
+through a person is never drawn: the hearse stood parked. Two replacements were
+tried and neither is production quality ("trapping a screaming man behind its
+glass" reads as a passenger, "rolling to a stop over a screaming man" as a
+corpse), so the act was dropped and no replacement ships.
+
+| Old value | New value |
+|---|---|
+| dragging a screaming man along by one ankle | straddling the chest of a screaming man on the floor |
+| pinning a screaming man flat on his back | coiled around a screaming man lying on his back |
+| passing straight through a screaming traveller | (removed) |
+
+Both new acts are drawn only in places that afford a floor or ground.
+
+The salvage construction mech's one miss (read as a ship) did not recur: six
+renders on its three generic `_MACHINE_EVENTS` acts all drew a mech. Those acts
+are hard to read in a still (no gap, no obstacle is drawn), but the subject is
+right, so nothing changed.

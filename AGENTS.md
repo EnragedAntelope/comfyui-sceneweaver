@@ -10,7 +10,7 @@ genre is a data module and two registration lines.
 
 _Last verified: 2026-12-15_
 
-- **Status:** `main` is v0.10.0, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.10.1, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -29,7 +29,9 @@ _Last verified: 2026-12-15_
   erased the act, and render-test fixes to shipped values. 0.10.0 ships the
   Round XXXII content 0.9.0 held back (new subjects, places, acts and
   relations in all three packs), only what rendered well, and dilutes the
-  sci-fi `ring` motif. Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
+  sci-fi `ring` motif. 0.10.1 fixes a locked type with Kind on Random,
+  which emptied the slot in about half the seeds, and replaces or drops three
+  horror acts that rendered without their victim. Registry (checked 2026-12-15): 0.8.1, 0.8.2, 0.9.0
   and 0.10.0 are all Flagged on the recreate code's known false positive, so
   0.8.0 is the newest Active version a Manager install gets; the review
   request is open (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
@@ -58,8 +60,9 @@ _Last verified: 2026-12-15_
   each reported image becomes a fix plus a regression row. Head cropping on tall
   subjects was seen and deliberately not addressed yet (no forced "full figure"
   framing until it recurs). Weak in render, shipped but watch: the salvage
-  construction mech, and the thorn vine, marionette and hearse acts that can
-  drop their victim. The broken ringworld was pulled. Not built: an exorcist and a mortician (they
+  construction mech (its ship-like miss did not recur in 0.10.1's re-render),
+  and the thorn vine, marionette and hearse acts that can drop their victim
+  (0.10.1 replaced or dropped the three that did). The broken ringworld was pulled. Not built: an exorcist and a mortician (they
   would only reskin the village priest).
 - **Known gaps:**
   - A situation can disagree with the pose a model draws (a fire drake breathing
@@ -82,7 +85,8 @@ _Last verified: 2026-12-15_
     at "the viewer" and renamed many acts for verb spread; Round XXXI renames
     four acts, listed there; 0.8.2 rewords three sci-fi values, listed in
     its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
-    renames one sci-fi act, listed in "Round XXXII content"). Seeds do not
+    renames one sci-fi act, listed in "Round XXXII content"; 0.10.1 renames two
+    horror acts and drops one, listed in its section). Seeds do not
     reproduce 0.7.0 prompts: the variant and the new scene fields are drawn. Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
