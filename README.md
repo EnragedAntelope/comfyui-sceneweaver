@@ -152,8 +152,9 @@ The last dropdown, **Guest genre**, brings in one subject from another genre: a
 harpy on a space station, a starship over a haunted moor. Pick `Any genre` or a
 named genre, then `always` (every scene) or `sometimes` (about one scene in
 three). The guest takes the last subject slot whose dropdowns are all `Random`,
-so a slot you locked is never replaced, and the place is chosen so the guest
-can live there. Leave it on `Off` for a scene of one genre.
+so a slot you locked is never replaced; when every counted slot is locked or
+has a Scene Entity wired in, the guest is added beside them instead. The place
+is chosen so the guest can live there. Leave it on `Off` for a scene of one genre.
 
 Coherence is enforced while it draws, not patched afterwards. Pick
 **Type: gas giant** and the **Form** dropdown narrows, live, to sphere shapes -

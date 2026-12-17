@@ -709,7 +709,7 @@ function loadStyles() {
 }
 
 // ---------------------------------------------------------------------------
-// (e) Re-deriving the face, and a working "Fix node (recreate)"
+// (e) Re-deriving the face, and the hidden widgets' sockets
 // ---------------------------------------------------------------------------
 
 /**
@@ -727,217 +727,24 @@ export function syncFace(node, spec) {
   applyCompactFace(node, spec);
 }
 
-/*
- * "Fix node (recreate)" is not a ComfyUI feature. ComfyUI-Manager contributes it
- * (js/node_fixer.js) and its implementation adds the replacement node first, then
- * throws while reconnecting -- node ids are strings and `connect` only resolves a
- * numeric id, and `convertWidgetToInput` is called on every widget-backed input --
- * so the original is never removed and the graph is left with a duplicate. Upstream
- * issue: Comfy-Org/ComfyUI-Manager#3126. Stylebook and Identity Forge ship the same
- * fix, and for the same reason this pack ships its own and never calls Manager's.
+/**
+ * Whether input `slot` is the socket of a hidden, unlinked widget.
  *
- * Three rules make a recreate correct, each one a bug avoided:
- *   1. Pass the node OBJECT to connect(), never its id.
- *   2. Restore widget values by NAME, never by index; a value the fresh combo no
- *      longer offers is dropped and named, not forced.
- *   3. Reconnect links by SLOT NAME, never by slot number.
- * And remove the original before reconnecting: an input holds one link.
+ * Frontend 1.61 hit-tests every input socket in order, a widget's included, and
+ * a hidden widget is never laid out, so its socket sits on the node's top row.
+ * The scene node hides dozens, and they sat on entity_1_in and took its drag:
+ * the wired link could not be pulled off. A linked one keeps its place so its
+ * link still draws.
  */
-const RECREATE_LABEL = "Fix node (recreate)";
-// A pattern, not the exact label: if Manager renames its entry or fixes it, there
-// is still exactly one recreate entry in the menu, and it is ours.
-const RECREATE_PATTERN = /recreate/i;
-
-function getLink(graph, linkId) {
-  if (linkId == null) return null;
-  try {
-    if (typeof graph.getLink === "function") return graph.getLink(linkId);
-  } catch (_) {
-    // fall through to the map form
-  }
-  try {
-    return graph.links[linkId] || null;
-  } catch (_) {
-    return null;
-  }
+export function isParkedSocket(node, slot) {
+  const input = node?.inputs?.[slot];
+  if (!input?.widget || input.link != null) return false;
+  const owner = input._widget ?? node.widgets?.find((w) => w.name === input.widget.name);
+  return Boolean(owner?.hidden);
 }
 
-/** Every link touching `node`, keyed by slot NAME: the schema is why we recreate. */
-function snapshotLinks(node) {
-  const graph = node.graph;
-  const inputs = [];
-  const outputs = [];
-  for (const input of node.inputs || []) {
-    const link = getLink(graph, input.link);
-    const origin = link && graph.getNodeById(link.origin_id);
-    if (origin) inputs.push({ name: input.name, origin, originSlot: link.origin_slot });
-  }
-  for (const output of node.outputs || []) {
-    for (const linkId of output.links || []) {
-      const link = getLink(graph, linkId);
-      const target = link && graph.getNodeById(link.target_id);
-      if (target) outputs.push({ name: output.name, target, targetSlot: link.target_slot });
-    }
-  }
-  return { inputs, outputs };
-}
-
-function comboValues(widget) {
-  const values = widget?.options?.values;
-  if (typeof values === "function") {
-    try {
-      return values(widget) || null;
-    } catch (_) {
-      return null;
-    }
-  }
-  return Array.isArray(values) ? values : null;
-}
-
-/** Copy values by name; returns the names that could not be restored. */
-function copyWidgetValues(from, to) {
-  const dropped = [];
-  const target = widgetMap(to);
-  for (const widget of from.widgets || []) {
-    if (!widget || !widget.name) continue;
-    if (widget.type === "button" || widget.serialize === false) continue;
-    const match = target.get(widget.name);
-    const values = match && comboValues(match);
-    if (!match || (values && !values.includes(widget.value))) {
-      dropped.push(widget.name);
-      continue;
-    }
-    match.value = widget.value;
-  }
-  return dropped;
-}
-
-/**
- * Replace `node` with a fresh instance of the same type, keeping its position,
- * size, title, colours, mode, widget values and every link. A failure before the
- * original is removed rolls the fresh node back and leaves the graph as it was.
- */
-export function recreateNode(node) {
-  const graph = node.graph || app.graph;
-  const LiteGraph = window.LiteGraph;
-  if (!graph || !LiteGraph) return false;
-
-  const type = node.comfyClass || node.type;
-  const fresh = LiteGraph.createNode(type);
-  if (!fresh) {
-    console.warn(`${LOG_PREFIX} could not create a replacement node of type ${type}`);
-    return false;
-  }
-
-  const links = snapshotLinks(node);
-  let dropped;
-  try {
-    fresh.pos = [node.pos[0], node.pos[1]];
-    if (node.title) fresh.title = node.title;
-    if (node.color) fresh.color = node.color;
-    if (node.bgcolor) fresh.bgcolor = node.bgcolor;
-    if (typeof node.mode === "number") fresh.mode = node.mode;
-    graph.add(fresh);
-    dropped = copyWidgetValues(node, fresh);
-    // A raw value copy restores the values but not what a kind callback does with
-    // them: re-derive the labels, narrowed lists and hidden slots.
-    if (fresh.__sceneweaver) syncFace(fresh, fresh.__sceneweaver);
-    if (node.size) {
-      fresh.setSize([
-        Math.max(node.size[0], fresh.size[0]),
-        Math.max(node.size[1], fresh.size[1]),
-      ]);
-    }
-    if (node.flags?.collapsed) fresh.flags = { ...(fresh.flags || {}), collapsed: true };
-  } catch (error) {
-    try {
-      graph.remove(fresh);
-    } catch (_) {
-      // nothing more to undo
-    }
-    throw error;
-  }
-
-  // Before reconnecting: an input holds one link, so reconnecting first would
-  // fight the link still attached to the original.
-  graph.remove(node);
-
-  const unresolved = [];
-  const attempt = (name, fn) => {
-    try {
-      if (fn() === false) unresolved.push(name);
-    } catch (error) {
-      unresolved.push(name);
-      console.warn(`${LOG_PREFIX} could not restore the link on ${name}:`, error);
-    }
-  };
-  for (const link of links.inputs) {
-    const slot = fresh.findInputSlot(link.name);
-    // The node object, never its id: ids are strings and connect() resolves numbers.
-    attempt(link.name, () => (slot >= 0 ? link.origin.connect(link.originSlot, fresh, slot) : false));
-  }
-  for (const link of links.outputs) {
-    const slot = fresh.findOutputSlot(link.name);
-    attempt(link.name, () => (slot >= 0 ? fresh.connect(slot, link.target, link.targetSlot) : false));
-  }
-  if (unresolved.length) {
-    console.warn(
-      `${LOG_PREFIX} recreated ${type}, but these connections could not be restored: ${unresolved.join(", ")}`,
-    );
-  }
-  if (dropped.length) {
-    console.warn(
-      `${LOG_PREFIX} recreated ${type}, but these widgets no longer exist or no longer ` +
-        `accept their saved value and were left at their default: ${dropped.join(", ")}`,
-    );
-  }
-  if (typeof graph.afterChange === "function") graph.afterChange();
-  app.canvas?.setDirty?.(true, true);
-  return true;
-}
-
-/** Drop every other pack's recreate entry and add ours, in the same place in the menu. */
-function replaceRecreateOption(node, options) {
-  for (let index = options.length - 1; index >= 0; index -= 1) {
-    const content = options[index]?.content;
-    if (typeof content === "string" && RECREATE_PATTERN.test(content)) options.splice(index, 1);
-  }
-  options.push({
-    content: RECREATE_LABEL,
-    callback: () => {
-      try {
-        recreateNode(node);
-      } catch (error) {
-        console.error(`${LOG_PREFIX} recreate failed; the graph was left unchanged:`, error);
-      }
-    },
-  });
-}
-
-/**
- * An own property on the instance, not another prototype wrapper: every pack adds
- * its entries by wrapping the prototype and the last wrapper installed runs last,
- * so only an instance property sees the finished list whatever the load order.
- */
-function installRecreateMenu(node) {
-  const inherited = node.getExtraMenuOptions;
-  node.getExtraMenuOptions = function (canvas, options) {
-    let result;
-    if (typeof inherited === "function") {
-      try {
-        result = inherited.call(this, canvas, options);
-      } catch (error) {
-        console.warn(`${LOG_PREFIX} an upstream menu handler failed:`, error);
-      }
-    }
-    try {
-      replaceRecreateOption(this, options);
-    } catch (error) {
-      console.warn(`${LOG_PREFIX} could not install the recreate menu entry:`, error);
-    }
-    return result;
-  };
-}
+// Far enough off the node that no pointer reaches it.
+const PARKED_OFFSET = 100000;
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -1024,7 +831,6 @@ export function setupNode(node, spec) {
     if (setAll.value !== spec.set_all.off) setAll.value = spec.set_all.off;
   }
 
-  installRecreateMenu(node);
   syncFace(node, spec);
   return true;
 }
@@ -1081,6 +887,14 @@ app.registerExtension({
         console.error(`${LOG_PREFIX} readout draw failed:`, err);
       }
       return result;
+    };
+
+    const getInputPos = nodeType.prototype.getInputPos;
+    nodeType.prototype.getInputPos = function (slot) {
+      if (isParkedSocket(this, slot)) {
+        return [this.pos[0] - PARKED_OFFSET, this.pos[1] - PARKED_OFFSET];
+      }
+      return getInputPos?.apply(this, arguments);
     };
 
     const onConnectionsChange = nodeType.prototype.onConnectionsChange;

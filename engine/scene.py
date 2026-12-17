@@ -486,16 +486,21 @@ def _guest_slot(
 
     Last, so a scene of several keeps its first subject native; wholly Random,
     because a value the user locked was written for this genre's subject and a
-    guest would silently overrule it.
+    guest would silently overrule it. When every counted slot is wired or
+    locked, the guest is added in the first free slot after them: "always"
+    means a guest in every scene, and a wired Scene Entity in the only slot
+    left none (0.11.0 dropped it with a warning).
     """
     wanted = slots if entity_count is None else min(max(int(entity_count), 1), slots)
-    for slot in range(wanted, 0, -1):
-        if slot in wired:
-            continue
+
+    def free(slot: int) -> bool:
         mine = [d for d in definitions.values() if d.slot == slot and not d.control]
-        if mine and all(widgets.get(d.key, d.default) == RANDOM for d in mine):
-            return slot
-    return None
+        return slot not in wired and bool(mine) and all(
+            widgets.get(d.key, d.default) == RANDOM for d in mine
+        )
+
+    order = (*range(wanted, 0, -1), *range(wanted + 1, slots + 1))
+    return next((slot for slot in order if free(slot)), None)
 
 
 def _draw_guest(
@@ -539,7 +544,7 @@ def _draw_guest(
                 homes += 1
                 if homes >= needed:
                     return guest, payload
-    return f"guest genre {choice!r}: no guest subject fits this place"
+    return "no guest fits this place; try another seed or set Environment to Random"
 
 
 def _occupied_slots(
@@ -1885,7 +1890,7 @@ def generate_scene(
         elif how != GUEST_SOMETIMES or roll < GUEST_SOMETIMES_CHANCE:
             slot = _guest_slot(slots, entity_count, wired_entities, definitions, widgets)
             drawn = (
-                "guest genre: every subject slot holds a locked value or a wire"
+                f"no guest: all {slots} subject slots are wired or locked; set one to Random"
                 if slot is None
                 else _draw_guest(
                     seed, pack, guest_genre, guest_packs, slot, widgets, scene_filter
@@ -1895,7 +1900,11 @@ def generate_scene(
                 guest, payload = drawn
                 wired_entities[slot] = payload
                 guest_slot = slot
-                guest_meta = {"slot": slot, "genre": guest.slug, "display": guest.display}
+                guest_meta = {
+                    "slot": slot, "genre": guest.slug, "display": guest.display,
+                    # Added beyond Entities: every counted slot was wired or locked.
+                    "added": entity_count is not None and slot > entity_count,
+                }
         if isinstance(drawn, str):
             warnings.append(drawn)
             LOGGER.warning("sceneweaver: %s", drawn)

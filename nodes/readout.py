@@ -45,7 +45,7 @@ def _plural(count: int, noun: str, plural: str | None = None) -> str:
 
 
 def scene_readout(document: Mapping[str, Any], prompt: str = "") -> list[str]:
-    """Two lines, plus a third when there is a warning, summarising a document.
+    """Two lines, plus a third for a warning, a guest or a re-draw, summarising a document.
 
     ``prompt`` is the rendered ``prompt_text``. Its approximate token count is
     the one number a user cannot get by looking at the node, and the one that
@@ -88,6 +88,14 @@ def scene_readout(document: Mapping[str, Any], prompt: str = "") -> list[str]:
         # decision happened, the sentence says which one.
         more = f" (+{len(warnings) - 1} more)" if len(warnings) > 1 else ""
         lines.append(_clip(f"{warnings[0]}{more}"))
+    elif guest and guest.get("slot"):
+        # Where the guest went, so a scene that grew a subject says why.
+        slot = guest["slot"]
+        entity = entities[slot - 1] if slot <= len(entities) else {}
+        what = entity.get("subkind") or entity.get("kind") or "subject"
+        where = "added beside your subjects" if guest.get("added") else f"in slot {slot}"
+        display = guest.get("display") or guest.get("genre")
+        lines.append(_clip(f"guest: {display} {what}, {where}"))
     elif redrawn:
         # Not a warning: nobody chose the value. But the Entity node showed it, so
         # the user learns why the image differs from that node's preview.

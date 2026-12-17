@@ -3329,8 +3329,11 @@ narrowed to the guest's homes before anything else is drawn.
 
 * **The slot** is the last one within Entity count whose widgets are all
   `Random` and which has no wire. A slot with a locked value was written for a
-  native subject, so a guest never overrules it; with no such slot the scene
-  draws without a guest and says why in `_meta.warnings`.
+  native subject, so a guest never overrules it. With no such slot the guest
+  is added in the first free slot after Entity count (0.11.1: 0.11.0 dropped
+  it, so a Scene Entity wired into a one-subject scene never got a guest even
+  on `always`). Only when all four slots are wired or locked does the scene
+  draw without a guest, saying why in `_meta.warnings`.
 * **The candidate** is kept only when the host has a place for it: the locked
   place, or, while the place is Random, at least `GUEST_MIN_HOMES` places for
   the first half of `GUEST_TRIES` and one after that.

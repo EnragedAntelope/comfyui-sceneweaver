@@ -85,8 +85,11 @@ GUEST_SOMETIMES = "sometimes"
 GUEST_GENRE_TOOLTIP = (
     "Put one subject from another genre into the scene: a harpy on a space "
     "station, a starship over a haunted moor. 'always' adds one to every scene, "
-    "'sometimes' to about one scene in three. It takes the last subject slot "
-    "whose widgets are all Random, and the place is chosen to suit it."
+    "'sometimes' to about one scene in three. A guest never replaces a subject "
+    "you chose: it takes the last slot inside Entities whose widgets are all "
+    "Random, and when every such slot is wired or locked it is added as one "
+    "more subject. The place is chosen to suit it, and the text under the node "
+    "names the guest and its slot."
 )
 
 
