@@ -10,7 +10,7 @@ genre is a data module and two registration lines.
 
 _Last verified: 2026-12-16_
 
-- **Status:** `main` is v0.11.0, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.11.1, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -40,9 +40,9 @@ _Last verified: 2026-12-16_
   one-subject scene): the guest is now added as one more subject, and the
   node readout names the guest and its slot. 0.11.1 also drops the pack's own
   recreate (the scanner-flagged line) and fixes a wired `entity_1_in` that could
-  not be dragged off on frontend 1.61. Registry (checked 2026-12-16): 0.8.1, 0.8.2, 0.9.0
-  and 0.10.0 are all Flagged on the recreate code's known false positive and
-  0.10.1 and 0.11.0 are Pending, so
+  not be dragged off on frontend 1.61. Registry (checked 2026-12-16): 0.8.1, 0.8.2, 0.9.0,
+  0.10.0 and 0.11.0 are all Flagged on the recreate code's known false
+  positive, 0.10.1 and 0.11.1 are Pending, so
   0.8.0 is the newest Active version a Manager install gets; the review
   request is open (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
