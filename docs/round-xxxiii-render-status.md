@@ -20,9 +20,10 @@ Subjects:
 Places: all four work (field of fallen war mechs, megacity back alley, cloning vat
 chamber, undersea habitat gallery).
 
-Seen on the way: the shipped scarab act "springing onto a fleeing intruder's back" drew
-no intruder in any of three renders. It is unchanged here, because renaming a shipped
-act breaks a saved lock; reword it in the next round that renames acts.
+Replaced on the way: the shipped scarab, hound and serpent act "springing onto a fleeing
+intruder's back" drew no intruder in any of three renders, and "looming over a terrified
+intruder" lost him in one of three. "Biting a small survey drone in half in a burst of
+sparks" took its place and works in all three.
 
 ## Fantasy
 

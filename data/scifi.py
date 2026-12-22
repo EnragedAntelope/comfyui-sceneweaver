@@ -4655,9 +4655,9 @@ _OWN_STATIC_UNIT = (
 
 # Round XXXII
 _OWN_BEAST_MACHINE = (
-    "springing onto a fleeing intruder's back",
     "lunging at an armoured raider",
     "snarling over a fallen armoured raider",
+    "biting a small survey drone in half in a burst of sparks",
     "lowering its head to scan a trail",
     "standing guard over a wounded salvager",
     "pulling a trapped miner out of fallen rubble",
@@ -12465,9 +12465,9 @@ SITUATION_TIERS.update({
     "turning slowly to show the city hollowed into its far side": "idle",
     "shielding a spacewalker from streaking debris": "event",
     "plugging a split seam as vapour pours out of it": "event",
-    "springing onto a fleeing intruder's back": "event",
     "lunging at an armoured raider": "event",
     "snarling over a fallen armoured raider": "event",
+    "biting a small survey drone in half in a burst of sparks": "event",
     "lowering its head to scan a trail": "activity",
     "standing guard over a wounded salvager": "activity",
     "pulling a trapped miner out of fallen rubble": "event",
@@ -12524,9 +12524,9 @@ SITUATION_TIERS.update({
     "rocking as a plasma bolt scores its flank": "event",
 })
 TAGS[SITUATION_FIELD].update({
-    "springing onto a fleeing intruder's back": "conflict_only",
     "lunging at an armoured raider": "conflict_only",
     "snarling over a fallen armoured raider": "conflict_only",
+    "biting a small survey drone in half in a burst of sparks": "conflict_only",
     "lowering its head to scan a trail": "neutral",
     "standing guard over a wounded salvager": "neutral",
     "pulling a trapped miner out of fallen rubble": "neutral",
@@ -12660,9 +12660,9 @@ TAGS[SITUATION_FIELD].update({
     "rocking as a plasma bolt scores its flank": "conflict_only",
 })
 _add_needs(SITUATION_FIELD, {
-    "springing onto a fleeing intruder's back": frozenset({"floor"}),
     "lunging at an armoured raider": frozenset({"floor"}),
     "snarling over a fallen armoured raider": frozenset({"floor"}),
+    "biting a small survey drone in half in a burst of sparks": frozenset({"floor"}),
     "lowering its head to scan a trail": frozenset({"floor"}),
     "standing guard over a wounded salvager": frozenset({"floor"}),
     "pulling a trapped miner out of fallen rubble": frozenset({"floor"}),
@@ -12804,9 +12804,9 @@ VALUE_STANCES[SITUATION_FIELD].update({
     )
 })
 _add_traits(SITUATION_FIELD, {v: ("hostile-act",) for v in (
-    "springing onto a fleeing intruder's back",
     "lunging at an armoured raider",
     "snarling over a fallen armoured raider",
+    "biting a small survey drone in half in a burst of sparks",
     "bracing behind a battered shield as plasma bolts burst against it",
     "firing twin arm cannons at an attacking starship",
     "tearing the engine off an attacking starship",
@@ -12862,6 +12862,24 @@ _add_traits("staging", _far_stagings)
 _add_traits(SITUATION_FIELD, _busy_acts)
 TRAIT_CONFLICTS = TRAIT_CONFLICTS + (("busy-act", "far-staging"),)
 _TRAIT_REASONS["busy-act|far-staging"] = "an action is lost when its subject stands far off"
+
+# 0.12.0 -- three pairs that described two bodies at once.
+_add_traits("appendages", {v: ("tail-limb",) for v in ("spined tail club", "whip tail")})
+_add_traits("armament", {"bone club tail": ("tail-weapon",)})
+_add_traits("form", {v: ("armoured-build",) for v in (
+    "hard-suited silhouette", "armoured bulk", "heavy-set armoured frame",
+)})
+_add_traits("material", {v: ("cloth-wear",) for v in (
+    "pressed regulation jumpsuit", "tailored company coverall", "hide-lined work coat", "oil-stained work coverall",
+)})
+_add_traits("primary_color", {v: ("sand-colour",) for v in ("pale sand", "sand beige")})
+_add_traits("material", {"sand-polished silicate plating": ("sand-worded",)})
+TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
+    ("tail-limb", "tail-weapon"), ("cloth-wear", "armoured-build"), ("sand-worded", "sand-colour"),
+)
+_TRAIT_REASONS["tail-limb|tail-weapon"] = "one body has one tail"
+_TRAIT_REASONS["cloth-wear|armoured-build"] = "a coat or coverall does not make an armoured outline"
+_TRAIT_REASONS["sand-worded|sand-colour"] = "the material already says sand"
 
 
 SCIFI_PACK = GenrePack(

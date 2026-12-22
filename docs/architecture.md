@@ -3424,6 +3424,14 @@ same list as merely rare values. Check 37 (`check_banned_acts`) now fails any ac
 conflicts with the traits of every subject that lists it. Ducking plasma bolts and
 hauling off a brawler are not attacks, so the acts lost the trait.
 
+### Two bodies at once
+
+Three pairs of values described the same subject twice, each caught now by a trait pair:
+a spined tail club beside a bone club tail (one body has one tail), an armoured
+silhouette in a work coat or coverall, and a sand colour on a material that already
+says sand ("pale-sand sand-polished plating"). `RoundXXXIIITests` reads finished scenes
+for all three.
+
 ### The readout's guest line
 
 It read the entity list by position, and a slot set to None is not in that list,

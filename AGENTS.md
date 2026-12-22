@@ -100,8 +100,8 @@ _Last verified: 2026-12-22_
     four acts, listed there; 0.8.2 rewords three sci-fi values, listed in
     its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
     renames one sci-fi act, listed in "Round XXXII content"; 0.10.1 renames two
-    horror acts and drops one, listed in its section). Seeds do not
-    reproduce 0.7.0 prompts: the variant and the new scene fields are drawn. Release notes live in commit messages, never in
+    horror acts and drops one, listed in its section; 0.12.0 replaces the acts listed
+    in `docs/round-xxxiii-render-status.md`). Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
@@ -352,6 +352,9 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   because the apposition fixes it; "a ghost passenger liner, a wreck" is not,
   because "wreck" names no medium. No validator can check this, so it is a
   review rule.
+- **Seeds are not a contract, and a broken value has no compatibility.** Rename or
+  drop a shipped value that renders wrong in the round that finds it, and list the
+  rename in `docs/architecture.md`. A value that works keeps its name.
 - **Widget order and widget defaults are one declaration.** `data.genre.widget_order`
   is the positional contract for `widgets_values`; append, never reorder. A
   control that changes what the node *generates* (`entity_count`) must be read
