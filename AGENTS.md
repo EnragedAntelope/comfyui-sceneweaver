@@ -46,7 +46,7 @@ _Last verified: 2026-12-22_
   finished scene has one, fixes English a model reads literally, and ships Round
   XXXIII: new places and subjects in all three packs ("0.12.0" in
   `docs/architecture.md`). Registry (checked 2026-12-22): 0.11.1 is Active, the
-  first since 0.8.0; the versions between carry the recreate code's known false
+  first since 0.8.0, and 0.12.0 was Pending at its publish; the versions between carry the recreate code's known false
   positive (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
   the `coherence-round-*` branches).
