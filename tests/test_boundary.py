@@ -25,6 +25,7 @@ to catch it. A test that only ever scans hand-written strings proves the
 from __future__ import annotations
 
 import dataclasses
+import re
 import unittest
 
 from data.genre import POOL_DEFAULT_KEY, spoken_value
@@ -284,7 +285,8 @@ class NavalLeakTests(unittest.TestCase):
         for field, kind, value in _every_pool_value():
             for term in WET_NAVY_TERMS:
                 with self.subTest(field=field, kind=kind, value=value, term=term):
-                    self.assertNotIn(term, value.lower())
+                    # At a word's start: "bartender" is not a tender.
+                    self.assertNotRegex(value.lower(), rf"\b{re.escape(term)}")
 
 if __name__ == "__main__":
     unittest.main()

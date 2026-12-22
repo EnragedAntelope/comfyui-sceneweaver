@@ -416,10 +416,10 @@ class NarrativeTests(unittest.TestCase):
                 # frame is a connective in the opening sentence rather than a
                 # noun phrase appended at the end, which would read as one more
                 # thing in the scene.
-                self.assertTrue(
-                    first.startswith(SCIFI_PACK.prose.environment_sentence.split("{")[0].lower()),
-                    first,
-                )
+                # A place may own its preposition ("set on a salt flat").
+                template = SCIFI_PACK.prose.environment_sentences.get(
+                    environment, SCIFI_PACK.prose.environment_sentence)
+                self.assertTrue(first.startswith(template.split("{")[0].lower()), first)
 
     def test_the_environment_stands_alone_without_entities(self) -> None:
         """With no entity sentence to carry it, the environment keeps its own."""

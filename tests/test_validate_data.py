@@ -335,6 +335,13 @@ class EveryCheckFiresTests(unittest.TestCase):
         check_shadowed_values(pack, report)
         self.assertIn("SHADOWED", _codes(report))
 
+    def test_an_act_its_only_subject_is_banned_from_is_caught(self) -> None:
+        """The bartender robot's own fight acts were banned by its civil role."""
+        act = "ducking as plasma bolts smash the flasks behind it"
+        traits = {name: dict(values) for name, values in SCIFI_PACK.value_traits.items()}
+        traits["situation"][act] = frozenset({"hostile-act"})
+        self.assertIn("BANNEDACT", _codes(validate(dataclasses.replace(SCIFI_PACK, value_traits=traits))))
+
     def test_a_part_a_body_cannot_have_is_caught(self) -> None:
         """A part pool is keyed by kind, so a value can be bolted to a body with no
         such structure. The situation lint cannot see it: a situation such as

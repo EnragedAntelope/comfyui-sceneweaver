@@ -559,5 +559,48 @@ class RoundXXXIITests(unittest.TestCase):
             self.assertEqual(seen, set(names))
 
 
+class RoundXXXIIITests(unittest.TestCase):
+    """0.12.0: new places and subjects in all three packs."""
+
+    PLACES = (
+        (FANTASY_PACK, ("valley of colossal dragon bones", "village of mushroom-capped cottages")),
+        (HORROR_PACK, (
+            "funeral parlour", "old operating theatre", "slaughterhouse cold store", "padded asylum cell",
+            "candlelit seance parlour")),
+        (SCIFI_PACK, (
+            "field of fallen war mechs", "megacity back alley", "cloning vat chamber",
+            "undersea habitat gallery")),
+    )
+    SUBJECTS = (
+        (FANTASY_PACK, ("nine-tailed fox", "skeletal dragon", "bubbling cauldron", "flying carpet")),
+        (HORROR_PACK, ("sinister clown",)),
+        (SCIFI_PACK, ("shattered planet", "racing pod", "bartender robot")),
+    )
+    test_each_place_is_kept_and_has_its_own_contexts = (
+        RoundXXXIITests.test_each_place_is_kept_and_has_its_own_contexts)
+    test_each_subject_is_drawn_whole = RoundXXXIITests.test_each_subject_is_drawn_whole
+
+    def test_the_clown_is_one_man_with_two_hands(self) -> None:
+        widgets = {"entity1_kind": "mortal", "entity1_subkind": "sinister clown"}
+        both = set(H._S_CLOWN_EV + H._S_CLOWN_EV_WALLS + H._S_CLOWN_ACT)
+        busy = 0
+        for text, doc in _scenes(HORROR_PACK, widgets, range(200)):
+            self.assertNotRegex(text, r"\bThey (have|wear|carry|show)\b")
+            record = doc["entities"][0]
+            if record["situation"] in both:
+                busy += 1
+                self.assertIsNone(record["armament"], text)
+                self.assertNotEqual(record["extras"], "bunch of black balloons", text)
+        self.assertGreater(busy, 0)
+
+    def test_every_clown_act_but_the_idle_ones_shows_a_victim(self) -> None:
+        for act in (
+            H._S_CLOWN_EV + H._S_CLOWN_EV_WALLS + H._S_CLOWN_EV_GORE + H._S_CLOWN_ACT + H._S_CLOWN_ACT_ONE
+            + H._S_CLOWN_ACT_FREE
+        ):
+            with self.subTest(act=act):
+                self.assertRegex(act, r"\b(man|woman|couple)\b")
+
+
 if __name__ == "__main__":
     unittest.main()

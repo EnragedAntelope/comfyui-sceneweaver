@@ -32,6 +32,7 @@ legible in one still frame without an actor the scene has not described.
 from __future__ import annotations
 
 from collections import OrderedDict
+from dataclasses import replace
 
 try:
     from .genre import (
@@ -359,6 +360,7 @@ _ENV_WILDS = (
     "desert oasis",
     "towering bamboo forest",
     "terraced hillside vineyard",
+    "valley of colossal dragon bones",
 )
 _ENV_WATERSIDE = (
     "storm-lashed sea cliffs",
@@ -409,6 +411,7 @@ _ENV_SETTLEMENT = (
     "bustling night market",
     "canal city of arched bridges",
     "weathered ship deck at sea",
+    "village of mushroom-capped cottages",
 )
 _ENV_INTERIOR = (
     "royal throne room",
@@ -490,6 +493,16 @@ _CTX_FRESH = (
 _CTX_SNOW = ("squall of snow sweeping across the far slope", "avalanche pouring down a distant mountainside")
 _CTX_SAND = ("sandstorm rolling in from the horizon", "tall dust devil whirling past")
 CONTEXT_POOLS: dict[str, tuple[str, ...]] = {
+    "valley of colossal dragon bones": (
+        "row of colossal ribs arching against the sky", "horned dragon skull the size of a house",
+        "line of huge vertebrae half-buried in the earth", "curved claw as tall as a tower",
+        "scavengers' camp pitched inside a ribcage",
+    ),
+    "village of mushroom-capped cottages": (
+        "row of small round front doors", "winding path lined with toadstools",
+        "tiny water mill under a spotted cap", "washing line strung between two stalks",
+        "stone well roofed with a broad red cap", "garden of knee-high seedlings",
+    ),
     "towering bamboo forest": (
         "moss-covered stone lantern", "weathered wooden shrine among the bamboo",
         "old stone well ringed with ferns", "narrow plank bridge over a stream",
@@ -767,7 +780,7 @@ KIND_POOLS: dict[str, tuple[str, ...]] = {
 
 SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     # dragon
-    "winged dragon": ("true dragon", "elder dragon", "drake", "wyvern", "fire drake"),
+    "winged dragon": ("true dragon", "elder dragon", "drake", "wyvern", "fire drake", "skeletal dragon"),
     "serpent wyrm": ("wyrm", "lindworm", "cave wyrm"),
     "sea wyrm": ("sea serpent", "leviathan", "abyssal wyrm"),
     "many-headed dragon": ("hydra", "marsh hydra"),
@@ -778,7 +791,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "chimeric beast": ("manticore", "chimera", "sphinx"),
     "great beast": ("dire wolf", "cave bear", "great tusked boar", "basilisk", "behemoth",
                     "giant cave spider", "hellhound", "treant", "woolly mammoth", "giant scorpion",
-                    "giant toad"),
+                    "giant toad", "nine-tailed fox"),
     "sea beast": ("kraken", "hippocamp", "giant sea turtle"),
     # giant-kin
     "troll": ("cave troll", "bridge troll", "frost troll", "moss troll", "river troll"),
@@ -829,7 +842,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     # vessel
     "sailing ship": ("galleon", "longship", "war galley", "river barge", "pirate sloop",
                      "river ferry"),
-    "flying ship": ("airship", "sky galleon", "cloud skiff", "hot-air balloon"),
+    "flying ship": ("airship", "sky galleon", "cloud skiff", "hot-air balloon", "flying carpet"),
     "snow sled": ("dog sled", "reindeer sleigh"),
     "land vehicle": ("war chariot", "merchant caravan wagon", "royal carriage", "siege tower",
                      "painted travelling wagon"),
@@ -839,7 +852,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     # to rest on was drawn hanging in the middle of a forest.
     "relic": ("crystal orb", "enchanted tome", "reliquary", "magic mirror", "jewelled crown",
               "staff of power", "jewelled chalice", "dragon egg", "ancient hourglass",
-              "black grail", "singing harp"),
+              "black grail", "singing harp", "bubbling cauldron"),
     "monument": ("sword in the stone", "runestone", "cursed idol", "portal arch",
                  "rune-carved anvil", "dragon-skull totem", "weeping idol"),
 }
@@ -1031,6 +1044,10 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "jewelled chalice": ("temple", "plundered", "elven"),
     "ancient hourglass": ("star-charting", "dragon-hoard", "grave"),
     "singing harp": ("elven", "college", "sea-cursed"),
+    "bubbling cauldron": ("coven-kept", "kitchen-worn", "bone-footed"),
+    "skeletal dragon": ("crypt-raised", "battlefield-raised", "ice-entombed"),
+    "nine-tailed fox": ("shrine-guarding", "moon-born", "mountain-dwelling"),
+    "flying carpet": ("palace-woven", "thief-patched", "star-embroidered"),
     "monument": ("giant-raised", "elder-age", "temple-kept"),
     "giant toad": ("bog-fattened", "warning-striped", "stone-backed"),
     "beast folk": ("tribe-sworn", "outcast", "trophy-hunting"),
@@ -1237,6 +1254,14 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "jewelled chalice": ("gem-set electrum", "dented sea-salvaged gold", "leaf-wrought silver"),
     "ancient hourglass": ("brass and star-etched glass", "jewel-crusted gold", "bone-framed glass"),
     "singing harp": ("silver-strung birchwood", "lacquered maple", "salt-bleached driftwood"),
+    "bubbling cauldron": ("iron etched with coven sigils", "dented iron patched with rivets",
+                          "iron banded with carved bone"),
+    "skeletal dragon": ("cobwebs and rotted burial shrouds", "old arrows and rusted spearheads",
+                        "thick jagged ice"),
+    "nine-tailed fox": ("sleek fur hung with prayer ribbons", "silky pearl-sheened fur",
+                        "thick wind-ruffled fur"),
+    "flying carpet": ("silk threaded with gold", "patched wool and sackcloth",
+                      "wool stitched with silver stars"),
     "monument": ("towering rough-split granite", "eroded basalt", "gold-leafed stone"),
     "giant toad": ("glistening mud-slick skin", "smooth skin ringed in bold stripes", "pebbled grey skin"),
     "beast folk": ("beaded hide tunic", "ragged hooded cloak", "harness hung with claws and teeth"),
@@ -1441,6 +1466,14 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
                            "skull half-sunk in a heap of bones") + ("skull on a tall pole of bones", "skull wreathed in hanging charms",),
     "black grail": ("wide shallow drinking bowl", "tall tarnished chalice") + ("squat lidded cup", "two-handled loving cup",),
     "singing harp": ("tall standing frame harp", "small bow-shaped frame strung for the lap") + ("small triangular frame", "tall frame with a carved pillar",),
+    "bubbling cauldron": ("squat three-legged pot", "wide-bellied pot with two ring handles",
+                          "deep round pot with a domed belly", "huge basin on four clawed feet"),
+    "skeletal dragon": ("long-necked winged skeleton", "huge horned winged skeleton",
+                        "two-legged winged skeleton with wing-arms", "broad-ribbed winged skeleton"),
+    "nine-tailed fox": ("slender body with nine fanned tails", "long-legged body with nine sweeping tails",
+                        "large-eared body with nine plumed tails", "lithe body with nine curling tails"),
+    "flying carpet": ("long rectangular rug with tasselled ends", "wide square rug curling up at its front edge",
+                      "narrow runner rug with a rippling body", "short wide rug with a deep fringe"),
     "weeping idol": ("kneeling robed figure", "hooded figure with bowed head") + ("standing robed figure with clasped hands", "seated figure with a hand over its face",),
     # Round XXXII
     "giant eagle": (
@@ -1662,6 +1695,11 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "enchanted tome": ("tooled leather and vellum", "iron-bound leather", "dragonscale leather") + _VARIANT_MATERIAL["enchanted tome"],
     "staff of power": ("gnarled black wood", "carved bone", "ancient bronze") + _VARIANT_MATERIAL["staff of power"],
     "singing harp": ("carved dark wood", "gilded carved timber", "ancient bronze") + _VARIANT_MATERIAL["singing harp"],
+    "bubbling cauldron": ("pitted cast iron", "soot-caked iron", "riveted iron plates") + _VARIANT_MATERIAL["bubbling cauldron"],
+    "skeletal dragon": ("tatters of dried hide", "grave dirt and creeping moss", "scraps of leathery wing skin")
+    + _VARIANT_MATERIAL["skeletal dragon"],
+    "nine-tailed fox": ("sleek silky fur", "dense plush fur") + _VARIANT_MATERIAL["nine-tailed fox"],
+    "flying carpet": ("thick knotted wool", "finely woven silk") + _VARIANT_MATERIAL["flying carpet"],
     "jewelled crown": ("hammered gold", "tarnished silver", "ancient bronze") + _VARIANT_MATERIAL["jewelled crown"],
     "jewelled chalice": ("hammered gold", "tarnished silver", "ancient bronze") + _VARIANT_MATERIAL["jewelled chalice"],
     "crystal orb": ("clear crystal", "enchanted glass", "polished obsidian") + _VARIANT_MATERIAL["crystal orb"],
@@ -1725,6 +1763,10 @@ PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
     "storm elemental": ("storm grey", "violet", "silver-white"),
     "undead": ("stark white", "ashen", "grave-soil brown", "black", "pale grey"),
     "giant toad": ("olive green", "mottled brown", "ochre", "clay red"),
+    "skeletal dragon": ("ashen", "pale grey", "black", "earth brown"),
+    "nine-tailed fox": ("pure white", "russet", "raven black", "silver grey", "tawny gold", "cream"),
+    "bubbling cauldron": ("black", "weathered bronze", "ash grey"),
+    "flying carpet": ("deep crimson", "cobalt blue", "emerald green", "burgundy", "violet"),
     "construct": _COLOR_STONE,
     "brass beast": ("gold", "bronze", "copper", "weathered bronze"),
     "structure": _COLOR_STONE,
@@ -1775,6 +1817,10 @@ MARKINGS_POOLS: dict[str, tuple[str, ...]] = {
     "giant scorpion": ("pale banded leg rings", "jagged back patterning"),
     "woolly mammoth": ("dark saddle patch", "grey-streaked flanks"),
     "giant toad": ("jagged back patterning", "pale throat banding"),
+    "skeletal dragon": ("faded burial runes across its skull", "old sword cuts across its ribs"),
+    "nine-tailed fox": ("swirling facial markings", "flame-shaped shoulder markings", "dark-tipped ears"),
+    "bubbling cauldron": ("carved crescent moons", "old runes ringing its rim"),
+    "flying carpet": ("interlocking star patterning", "broad geometric borders", "woven peacock motifs"),
     "sea beast": ("mottled shell patterning", "pale ridge banding"),
     "giant-kin": ("ochre war paint", "blue woad swirls", "tribal knotted-twine charms"),
     "small folk": ("smeared war paint", "stolen heraldic badges", "bead-and-feather charms"),
@@ -1818,6 +1864,10 @@ SURFACE_DETAIL_POOLS: dict[str, tuple[str, ...]] = {
     # Flanks and fur are a mammal's; a scorpion shows its scars.
     "giant scorpion": ("old claw scars", "fresh battle wounds", "healed arrow scars"),
     "giant toad": ("old claw scars", "glistening wet skin", "mud-caked legs"),
+    "skeletal dragon": ("cracked claw tips", "moss grown between its ribs", "grave dirt packed between its ribs"),
+    "nine-tailed fox": ("old claw scars", "snow caught in its fur", "groomed gleaming hair"),
+    "bubbling cauldron": ("dried brew crusted down its sides", "soot caked around its base"),
+    "flying carpet": ("wind-frayed edges", "sand caught in its weave", "faded patches"),
     "beast folk": ("old battle scars", "old claw scars", "travel dust"),
     "hoofed beast": ("burrs matted into the coat", "groomed gleaming hair", "mud-caked legs"),
     "winged beast": ("singed feather tips", "ruffled feathers", "old claw scars"),
@@ -1889,6 +1939,9 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "woolly mammoth": ("long tusk", "bony shoulder hump", "stubby tail"),
     "giant scorpion": ("scorpion tail", "hooked pedipalp"),
     "giant toad": ("webbed foreleg", "bony brow ridge"),
+    "skeletal dragon": ("curved horn", "swept-back horn", "tattered wing", "dorsal spine"),
+    "nine-tailed fox": ("tall pointed ear", "clawed forepaw", "ruff of thick fur"),
+    "flying carpet": ("knotted gold tassel", "braided corner cord"),
     "treant": ("branch arm", "root leg", "leafy crown"),
     "kraken": ("sucker-lined tentacle", "long hooked tentacle"),
     "hippocamp": ("finned tail", "webbed foreleg"),
@@ -2037,6 +2090,10 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "spirit or elemental": ("core of pale light in its chest", "pulsing orb of light in its chest",
                             "knot of swirling light at its centre"),
     "will-o'-wisp": ("floating light orb",),
+    "skeletal dragon": ("ember eye socket", "cold luminous eye", "spectral flame burning in its ribcage"),
+    "nine-tailed fox": ("floating ball of ghostly foxfire", "luminous tail tip"),
+    "flying carpet": ("hanging lantern",),
+    "bubbling cauldron": ("luminous rune tracery",),
     # A floating orb on an earth elemental was drawn as one molten eye.
     "earth elemental": ("luminous crystal", "core of pale light in its chest"),
     "fire elemental": ("white-hot core", "crackling spark"),
@@ -2068,6 +2125,7 @@ ARMAMENT_POOLS: dict[str, tuple[str, ...]] = {
     "woolly mammoth": ("goring tusk",),
     "giant scorpion": ("barbed tail spike",),
     "giant toad": ("long sticky tongue",),
+    "flying carpet": (),
     "kraken": ("barbed tentacle club",),
     "giant-kin": ("tree-trunk club", "iron-banded war maul", "great throwing stone", "stone-headed axe",
                   "rusted cleaver", "broad hunting knife"),
@@ -2155,6 +2213,9 @@ SENSOR_POOLS: dict[str, tuple[str, ...]] = {
     "giant cave spider": ("many-faceted eye",),
     "giant scorpion": ("beady eye",),
     "giant toad": ("golden eye", "large dark eye"),
+    "skeletal dragon": ("dark eye socket",),
+    "nine-tailed fox": ("golden eye", "narrow amber eye"),
+    "flying carpet": (),
     "giant-kin": ("small sunken eye", "rheumy yellowed eye"),
     "cyclops": ("great central eye",),
     "small folk": ("beady eye", "large yellow eye"),
@@ -2182,6 +2243,10 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "woolly mammoth": ("soft muzzle", "flaring nostrils"),
     "giant scorpion": ("clicking mouthparts",),
     "giant toad": ("wide lipless mouth",),
+    "skeletal dragon": ("long toothed jaw",),
+    "nine-tailed fox": ("snarling muzzle", "slender muzzle"),
+    "bubbling cauldron": ("broad rolled rim",),
+    "flying carpet": (),
     "pegasus": ("soft muzzle", "flaring nostrils"),
     "winged beast": ("hooked beak", "curved beak"),
     "sphinx": ("serene human mouth",),
@@ -2232,6 +2297,8 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     POOL_DEFAULT_KEY: ("iron chain", "carved pedestal"),
     "dragon": ("broken chain collar", "old arrow shafts in its hide", "war saddle", "coins wedged between its scales"),
     "mythic beast": ("war saddle", "jewelled bridle", "broken chain collar", "rider's harness"),
+    "skeletal dragon": ("broken chain collar", "rusted sword lodged between its ribs", "crow's nest wedged in its ribcage"),
+    "nine-tailed fox": ("string of prayer beads around its neck", "small brass bell on a silk cord"),
     # A bridle and a saddle belong to a mount (#1122).
     "hellhound": ("broken chain collar", "spiked iron collar"),
     "giant-kin": ("necklace of carved bone beads", "bundle of logs", "iron chain belt", "sack slung over one shoulder"),
@@ -2273,6 +2340,8 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
     "flying ship": ("rolled banner", "cargo of barrels", "hanging sandbag ballast"),
     "river ferry": ("cargo of barrels", "stack of wicker crates", "coil of mooring rope"),
     "hot-air balloon": ("hanging sandbag ballast", "coil of mooring rope"),
+    "flying carpet": ("heap of silk cushions", "brass-bound travel trunk", "basket of figs"),
+    "bubbling cauldron": ("heap of burning logs", "ring of blackened hearthstones", "iron stand over a low fire"),
     "snow sled": ("bundle of thick furs", "cargo of barrels", "lashed-down travel trunks"),
     "land vehicle": ("rolled banner", "cargo of barrels", "lashed-down travel trunks"),
     # What the object rests on or stands among, spoken as such: "bears a carved
@@ -2300,6 +2369,9 @@ OMITTED_POOLS: frozenset[tuple[str, str]] = frozenset({
 # ---------------------------------------------------------------------------
 
 CONDITION_POOLS: dict[str, tuple[str, ...]] = {
+    "skeletal dragon": ("ancient", "battle-scarred", "moss-crusted", "venerable"),
+    "bubbling cauldron": ("ancient", "cursed", "tarnished", "soot-blackened"),
+    "flying carpet": ("ancient", "threadbare", "weathered", "gleaming"),
     "fisher": ("young", "grizzled", "weathered", "elderly", "stout", "sun-browned", "travel-worn"),
     "farmer": ("young", "grizzled", "weathered", "elderly", "stout", "sun-browned", "travel-worn"),
     POOL_DEFAULT_KEY: ("ancient", "weathered", "battle-scarred", "gleaming"),
@@ -2329,6 +2401,8 @@ CONDITION_POOLS: dict[str, tuple[str, ...]] = {
 }
 
 SCALE_POOLS: dict[str, tuple[str, ...]] = {
+    "skeletal dragon": ("large", "huge", "colossal"),
+    "flying carpet": ("small", "large", "huge"),
     POOL_DEFAULT_KEY: ("small", "large"),
     "dragon": ("small", "large", "huge", "colossal", "titanic"),
     "mythic beast": ("tiny", "small", "large", "huge", "colossal"),
@@ -2442,13 +2516,14 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "dorsal spine", "neck frill", "dorsal fin", "fin crest", "jewelled finial",
             "bird-shaped handle", "hair woven with living leaves", "moss-grown shoulder", "crenellated parapet",
             "arrow-slit window",
+            "ruff of thick fur",
             "bony shoulder hump", "stubby tail", "bushy tail", "flower-petal cap",
             "thistle-tuft hair", "exposed gear train along its flank", "plated abdomen",
             "tall jewelled crown", "belled cap", "ruffled collar", "broad straw hat", "patched neck scarf",
             "bony brow ridge",
         )),
         ("a matched pair", (
-            "jewelled arm band",
+            "jewelled arm band", "tall pointed ear",
             "curved horn", "swept-back horn", "leathery wing", "tattered wing", "cheek spike",
             "fin-like cheek frill", "branching antler", "feathered wing", "bat wing", "broad wing",
             "taloned foreleg", "webbed hoof", "clawed forepaw", "curved tusk", "hooked pedipalp",
@@ -2463,7 +2538,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "manacle chain trailing from its wrists", "curled runner tip",
         )),
         ("a small set", (
-            "banner pole",
+            "knotted gold tassel", "braided corner cord", "banner pole",
             "iron-rimmed wheel",
             "hanging chain", "round tower", "square turret", "carved stone pinnacle",
             "slender spire",
@@ -2479,7 +2554,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
     ),
     "emitters": _cardinality(
         ("a lone part", (
-            "ember-hot throat", "luminous horn", "star-flecked mane",
+            "ember-hot throat", "luminous horn", "star-flecked mane", "spectral flame burning in its ribcage",
             "crackling spell orb", "core of pale light in its chest", "pulsing orb of light in its chest", "knot of swirling light at its centre",
             "white-hot core", "spectral flame burning in its chest",
             "enchanted gem amulet",
@@ -2490,7 +2565,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "ember eye socket", "smouldering horn tip",
         )),
         ("a small set", (
-            "hanging lantern",
+            "hanging lantern", "luminous tail tip", "floating ball of ghostly foxfire",
             "enchanted gem", "luminous crystal", "stern lantern", "luminous blossom",
             "smouldering paw", "ember tail feather",
         )),
@@ -2525,7 +2600,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
     "sensors": _cardinality(
         ("a lone part", ("great central eye", "crow's nest", "heat-sensing pit")),
         ("a matched pair", (
-            "keen eye", "slit-pupiled eye", "hooded eye", "large dark eye", "golden eye",
+            "keen eye", "slit-pupiled eye", "narrow amber eye", "hooded eye", "large dark eye", "golden eye",
             "small sunken eye", "rheumy yellowed eye", "beady eye", "large yellow eye",
             "unblinking serpent eye", "scarred eye", "dark eye socket", "pinpoint luminous eye",
             "gem-set eye", "polished crystal eye", "carved stone eye", "dark heavy-lidded eye",
@@ -3165,6 +3240,89 @@ _S_ARTIFACT_DORMANT_DEEP = (
 _S_ARTIFACT_DORMANT = ("resting under a thick layer of dust", "lying forgotten among old bones",
                        "wrapped in cobwebs")
 
+
+# --- Round XXXIII: the new types' own acts ---
+_S_BONEDRAKE_EV = (
+    "rattling every bone as it shakes off a shroud of old dust",
+    "scattering a flock of crows from inside its ribs",
+    "pulling its scattered bones back together",
+)
+_S_BONEDRAKE_EV_GROUND = ("clawing its way up out of a collapsed burial mound",)
+_S_BONEDRAKE_EV_WAR = (
+    "breathing ghostly blue fire over a line of fleeing soldiers",
+    "snapping a lance in its bare jaws",
+    "scattering a line of shield-bearers with one sweep of its wing",
+    "looming over a lone knight who raises a shield",
+)
+_S_BONEDRAKE_ACT = (
+    "bowing its skull low before a robed necromancer",
+    "carrying a skeletal rider between its shoulder blades",
+    "dragging one broken wing behind it",
+    "turning its bare skull toward a frightened torchbearer",
+)
+_S_BONEDRAKE_IDLE = ("coiled around the armour of its last challenger",)
+_S_FOX_EV = (
+    "leaping through a ring of floating foxfire",
+    "pouncing on a whole roasted goose with both forepaws",
+    "wreathing a kneeling monk in ghostly foxfire",
+    "bounding away with a stolen scroll in its jaws",
+)
+_S_FOX_EV_WAR = (
+    "swatting a hail of arrows aside with its tails",
+)
+_S_FOX_ACT = (
+    "fanning out all nine tails", "licking a forepaw clean", "holding a luminous pearl in its jaws",
+    "bowing its head to a small girl holding out a rice cake",
+    "guiding the way with a floating ball of foxfire",
+)
+_S_FOX_CALM = ("curling its tails around a sleeping child",)
+_S_FOX_IDLE = ("sitting upright with its tails wrapped around its paws",)
+_S_CAULDRON_EV = (
+    "boiling over in a spill of green foam",
+    "belching up a cloud of violet smoke shaped like a skull",
+    "erupting in a tall fountain of sparks",
+    "bubbling over as a bare skull bobs up through the brew",
+    "spilling over with a flood of hopping frogs",
+    "cracking down one side as green brew gushes out",
+)
+_S_CAULDRON_ACT = (
+    "being stirred by a hunched witch with a long wooden ladle",
+    "being fed a handful of toadstools by three cackling crones",
+    "showing a distant castle in its brew to a hooded king",
+    "spilling thick green steam over its rim",
+    "stirring itself with a floating wooden ladle",
+    "drawing a ring of croaking frogs close around it",
+    "being tasted from a long spoon by a nervous apprentice",
+    "being filled from a wooden bucket by a small goblin",
+)
+_S_CAULDRON_IDLE = ("simmering beside a witch asleep in her chair",)
+_S_CARPET_EV_SKY = (
+    "banking hard with two shrieking riders aboard",
+    "looping the loop as its rider clings on tight",
+    "racing a flock of wild geese",
+    "skimming low with a laughing prince aboard",
+    "diving steeply with a whooping girl aboard",
+    "bucking like a wild horse with a frightened wizard aboard",
+)
+_S_CARPET_EV_WAR = (
+    "dodging a hail of arrows with a crouching archer aboard",
+    "outracing a swooping dragon with a terrified rider aboard",
+)
+_S_CARPET_ACT_SKY = (
+    "flying with a cross-legged sorcerer aboard",
+    "ferrying an old couple taking tea",
+    "carrying a scholar who is sketching the view below",
+    "carrying a sleeping child home under a blanket",
+    "ferrying a merchant perched on a heap of cushions",
+    "rippling from end to end like a wave",
+    "carrying a cat curled up at its centre",
+    "dipping one corner to greet its waiting rider",
+    "flying with a musician playing a lute aboard",
+    "carrying a laughing young couple",
+    "shaking a cloud of dust out of its weave",
+)
+_S_CARPET_IDLE = ("drifting on the breeze with nobody aboard",)
+_S_CARPET_IDLE_GROUND = ("hovering an arm's length above the ground",)
 
 # --- Round XXXII: the new types' own acts ---
 _S_LAMIA_EV = (
@@ -4022,6 +4180,24 @@ _OWN_FOREST_SPIRIT_1 = (
     "leading a stag through the undergrowth",
 )
 _BUCKETS = (
+    (_S_BONEDRAKE_EV, "event", "n", _A, _A, ""),
+    (_S_BONEDRAKE_EV_GROUND, "event", "n", _GROUND, _A, ""),
+    (_S_BONEDRAKE_EV_WAR, "event", "c", _AIR, _A, ""),
+    (_S_BONEDRAKE_ACT, "activity", "n", _A, _A, ""),
+    (_S_BONEDRAKE_IDLE, "idle", "n", _A, _A, ""),
+    (_S_FOX_EV, "event", "n", _A, _A, ""),
+    (_S_FOX_EV_WAR, "event", "c", _A, _A, ""),
+    (_S_FOX_ACT, "activity", "n", _A, _A, ""),
+    (_S_FOX_CALM, "activity", "p", _A, _A, ""),
+    (_S_FOX_IDLE, "idle", "n", _A, _A, ""),
+    (_S_CAULDRON_EV, "event", "n", _AIR, _A, ""),
+    (_S_CAULDRON_ACT, "activity", "n", _AIR, _A, ""),
+    (_S_CAULDRON_IDLE, "idle", "n", _AIR, _A, ""),
+    (_S_CARPET_EV_SKY, "event", "n", _SKY, _FLY, ""),
+    (_S_CARPET_EV_WAR, "event", "c", _SKY, _FLY, ""),
+    (_S_CARPET_ACT_SKY, "activity", "n", _SKY, _FLY, ""),
+    (_S_CARPET_IDLE, "idle", "n", _SKY, _A, ""),
+    (_S_CARPET_IDLE_GROUND, "idle", "n", _SKY | _GROUND, frozenset({"hovers"}), ""),
     (_S_DRAGON_EV_WAR, "event", "c", _A, _A, ""),
     (_S_DRAGON_EV_BREATH, "event", "c", _AIR, _A, ""),
     (_S_DRAGON_EV_AIR, "event", "c", _AIR, _A, ""),
@@ -4651,6 +4827,20 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
         _S_BEAST_CORE + _S_WINGBEAST_EV_SKY + _S_WINGBEAST_EV_SKY_WAR + _S_WINGBEAST_ACT_SKY
         + _S_WINGBEAST_EV_LAND + _S_WINGBEAST_IDLE + _OWN_WINGED_BEAST_0 + _S_EAGLE_EV_SKY + _S_EAGLE_ACT
     ),
+    # Round XXXIII
+    "skeletal dragon": (
+        _S_BONEDRAKE_EV + _S_BONEDRAKE_EV_GROUND + _S_BONEDRAKE_EV_WAR + _S_BONEDRAKE_ACT + _S_BONEDRAKE_IDLE
+        + _S_DRAGON_EV_WAR + _S_DRAGON_EV + _S_WINGED_EV + _S_WINGED_EV_SKY + _S_WINGED_EV_SKY_WAR
+        + _S_WINGED_ACT_SKY + _S_WINGED_EV_LAND + _S_WINGED_ACT + _S_WINGED_IDLE_CRAG + _S_WINGED_EV_WALLS
+    ),
+    "nine-tailed fox": (
+        _S_BEAST_CORE + _S_FOX_EV + _S_FOX_EV_WAR + _S_FOX_ACT + _S_FOX_CALM + _S_FOX_IDLE
+    ),
+    "bubbling cauldron": (
+        _S_CAULDRON_EV + _S_CAULDRON_ACT + _S_CAULDRON_IDLE + _S_ARTIFACT_EV_WAR
+        + _S_ARTIFACT_EV_FLAME + _S_ARTIFACT_SEALED + _S_ARTIFACT_LIFE
+    ),
+    "flying carpet": _S_CARPET_EV_SKY + _S_CARPET_EV_WAR + _S_CARPET_ACT_SKY + _S_CARPET_IDLE + _S_CARPET_IDLE_GROUND,
     "giant toad": _S_BEAST_CORE + _S_GREAT_EV_LIFE + _S_TOAD_EV + _S_TOAD_ACT,
     "queen": (
         _S_QUEEN_EV + _S_QUEEN_EV_WAR + _S_QUEEN_ACT + _S_QUEEN_CALM + _S_QUEEN_IDLE
@@ -4905,6 +5095,10 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
         "between two towering mushroom stalks", "beside a ring of smaller mushrooms",
         "some way off along a mossy path", "at the foot of a towering mushroom",
     ),
+    "valley of colossal dragon bones": _STG_SOME + (
+        "between two towering ribs", "beneath the jaws of a colossal dragon skull",
+        "beside a half-buried vertebra", "on a low rise a little way off",
+    ),
     "desert of shifting dunes": _STG_SOME + (
         "on the crest of a far dune", "in the hollow between two dunes", "far off across the sand",
         "beside a wind-carved rock spire",
@@ -4938,6 +5132,10 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "underground": _STG_UNDERGROUND,
     "settlement": _STG_SETTLEMENT,
+    "village of mushroom-capped cottages": _STG_SOME + (
+        "in front of a round cottage door", "at the foot of a towering mushroom",
+        "partway along a path of flat stones", "beside a stack of barrels and crates",
+    ),
     "harbour town quay": _STG_SETTLEMENT + ("at the far end of the quay", "beside a stack of lobster pots"),
     "bustling night market": _STG_SOME + (
         "between two market stalls", "at the far end of a row of stalls",
@@ -5112,17 +5310,18 @@ RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "ignoring": (frozenset({"agent"}), frozenset({"agent"})),
     "guarding": (frozenset({"agent"}), frozenset()),
     "riding": (frozenset({"rider"}), frozenset({"mount"})),
-    "creeping toward": (frozenset({"mobile"}), frozenset()),
+    # Stealth is intent: a balloon moves, but it does not stalk.
+    "creeping toward": (frozenset({"mobile", "agent"}), frozenset()),
     "looming over": (frozenset({"massive"}), frozenset()),
     "towering over": (frozenset({"massive"}), frozenset()),
     "bowing before": (frozenset({"sapient"}), frozenset({"agent"})),
     "duelling": (frozenset({"sapient"}), frozenset({"sapient"})),
     "protecting": (frozenset({"agent"}), frozenset()),
-    "stalking": (frozenset({"mobile"}), frozenset({"mobile"})),
+    "stalking": (frozenset({"mobile", "agent"}), frozenset({"mobile"})),
     "confronting": (frozenset({"agent"}), frozenset({"agent"})),
     "parleying with": (frozenset({"sapient"}), frozenset({"sapient"})),
     "following": (frozenset({"mobile"}), frozenset({"mobile"})),
-    "hiding from": (frozenset({"mobile"}), frozenset({"agent"})),
+    "hiding from": (frozenset({"mobile", "agent"}), frozenset({"agent"})),
     "leading": (frozenset({"sapient"}), frozenset({"mobile"})),
     "taming": (frozenset({"sapient"}), frozenset({"mount"})),
     "healing": (frozenset({"sapient"}), frozenset({"agent"})),
@@ -5202,6 +5401,10 @@ PLACE_AFFORDANCES: dict[str, frozenset[str]] = {
     # --- wilds ---
     "ancient oak forest": frozenset({"ground", "floor", "sky", "vast", "sunlight", "life"}),
     "enchanted forest glade": frozenset({"ground", "floor", "sky", "vast", "sunlight", "life"}),
+    "valley of colossal dragon bones": frozenset({"ground", "floor", "sky", "vast", "sunlight", "open-ground"}),
+    "village of mushroom-capped cottages": frozenset({
+        "ground", "floor", "structure", "sky", "sunlight", "life", "open-ground",
+    }),
     "windswept moorland": frozenset({"ground", "floor", "sky", "vast", "sunlight", "life", "open-ground"}),
     "rolling highland hills": frozenset({"ground", "floor", "sky", "vast", "sunlight", "life", "open-ground"}),
     "high mountain pass": frozenset({"ground", "floor", "sky", "vast", "sunlight", "cold"}),
@@ -5351,6 +5554,8 @@ _FORM_KEY_STANCES: dict[str, frozenset[str]] = {
     "harpy": _WALK_FLY, "merfolk": _SWIM, "selkie": _WALK_SWIM, "dryad": _WALK,
     "lamia": _SLITHER, "werewolf": _WALK, "lizardfolk warrior": _WALK,
     "giant eagle": _WALK_FLY, "giant toad": _WALK, "djinn": _SPIRIT,
+    "skeletal dragon": _WALK_FLY, "nine-tailed fox": _WALK, "flying carpet": frozenset({"flies", "hovers"}),
+    "bubbling cauldron": _STILL,
     "celestial guardian": frozenset({"walks", "flies", "hovers", "floats"}),
     "river ferry": _SAIL, "hot-air balloon": frozenset({"flies", "hovers"}),
     "dog sled": _ROLL, "reindeer sleigh": _ROLL,
@@ -5456,6 +5661,8 @@ _SUBKIND_NEEDS: dict[str, frozenset[str]] = {
     "reindeer sleigh": _COLD | _GROUND,
     "lamia": _FLOOR_NEED, "werewolf": _FLOOR_NEED, "lizardfolk warrior": _FLOOR_NEED,
     "giant toad": _FLOOR_NEED | _LIFE,
+    "skeletal dragon": _FLOOR_NEED | _AIR, "nine-tailed fox": _FLOOR_NEED | _AIR,
+    "bubbling cauldron": _FLOOR_NEED | _AIR,
     "djinn": _AIR, "celestial guardian": _AIR,
     **{value: frozenset({"open-ground"}) for value in SUBKIND_GROUPS["land vehicle"]},
     "frost troll": _COLD,
@@ -6012,7 +6219,8 @@ BODY_FEATURES: dict[str, frozenset[str]] = {
     "giant toad": frozenset({"jaws"}),
     "greater spirit": frozenset({"hands"}),
     "celestial guardian": frozenset({"hands", "wings"}),
-    "hot-air balloon": frozenset(), "snow sled": frozenset(),
+    "hot-air balloon": frozenset(), "flying carpet": frozenset(), "snow sled": frozenset(),
+    "nine-tailed fox": frozenset({"jaws", "tail"}),
     "minotaur": frozenset({"hands", "jaws", "horns", "tail"}),
     "sea folk": frozenset({"hands", "jaws", "tail"}),
     "winged folk": frozenset({"hands", "jaws", "wings"}),
@@ -6377,7 +6585,26 @@ ARCHETYPE_OF_SUBKIND: dict[str, str] = {
     **{v: "creature" for v in SUBKIND_GROUPS["brass beast"]},
     "queen": "she figure", "hedge witch": "she figure", "lamia": "she being",
     "werewolf": "he being",
+    "flying carpet": "textile",
 }
+# A rug is woven, not built, and has no hull.
+ARCHETYPES["textile"] = replace(
+    ARCHETYPES["vessel"],
+    omits=frozenset({"armament", "sensors", "aperture"}),
+    detail_rotation={"markings": 1.0, "extras": 0.8, "surface_detail": 0.5, "emitters": 0.3},
+    sentences=(
+        Sentence(text="{subject} {copula} {situation}."),
+        Sentence(text="{subject}."),
+        Sentence(text="{pronoun} is {form}[, woven of {material}]."),
+        Sentence(text="{pronoun} is woven of {material}."),
+        Sentence(text="{possessive} weave is {primary_color}."),
+        Sentence(text="{pronoun} shows {surface_detail}."),
+        Sentence(text="{pronoun} features {appendages}."),
+        Sentence(text="{pronoun} carries {extras}."),
+        Sentence(text="{pronoun} bears {emitters}."),
+        Sentence(text="{pronoun} {pronoun_copula} marked with {markings, accent_color}."),
+    ),
+)
 ARCHETYPES["she figure"] = feminine(ARCHETYPES["figure"])
 ARCHETYPES["she being"] = feminine(ARCHETYPES["being"])
 ARCHETYPES["he being"] = masculine(ARCHETYPES["being"])
@@ -6411,6 +6638,8 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "forest gnome": "bearded forest gnome",
     "fisher": "fisherman",
     # A sleigh alone on the ice is any old cart: the team is what it is.
+    # "armour" takes no article, so the subject needs a noun that does.
+    "animated armour": "animated suit of armour",
     "dog sled": "dog sled behind a team of huskies",
     "reindeer sleigh": "sleigh behind two harnessed reindeer",
 }
@@ -6449,6 +6678,26 @@ PROSE = ProseSpec(
     scene_order=("environment", "entities", "relations"),
     narrative_mode=True,
     environment_sentence="A fantasy scene set in {a_value}",
+    # A surface is stood on: "set in a glacier plain" is wrong English.
+    environment_sentences={
+        **dict.fromkeys((
+            "windswept moorland",
+            "snowbound mountain peak",
+            "crystal-studded plateau",
+            "old battlefield of rusted banners",
+            "thorn-wrapped hillside of barrow mounds",
+            "storm-lashed sea cliffs",
+            "black sand beach",
+            "lake shore below a waterfall",
+            "frozen lake shore",
+            "rocky coast of a stormy sea",
+            "village green",
+            "weathered ship deck at sea",
+            "harbour town quay",
+            "tournament jousting field",
+            "terraced hillside vineyard",
+        ), "A fantasy scene set on {a_value}"),
+    },
     scene_field_moves={"staging": "lead", "aspect": "environment"},
     environment_staging=(
         ("submerged", ", deep underwater"),
@@ -6699,10 +6948,35 @@ SPOKEN["aspect"] = {"stirred by a slow swell": "clouded with stirred-up silt"}
 SPOKEN["kind"] = {"spirit or elemental": "spirit"}
 # Both lost their article: "rests on moss-covered altar stone", "bears stitched heraldic badge".
 SPOKEN["extras"] = {"moss-covered altar stone": "moss-covered stone altar"}
+# "a single hair woven with living leaves": hair is a mass noun and cannot be counted.
+SPOKEN["appendages"] = {
+    "hair woven with living leaves": "mane of hair woven with living leaves",
+    "thistle-tuft hair": "shock of thistle-tuft hair",
+}
+# "in the form of a stone halls clinging to a cliff": a plural head behind a singular article.
+SPOKEN["form"] = {
+    "stone halls clinging to a sheer cliff": "row of stone halls clinging to a sheer cliff",
+    "pagoda-roofed halls on a ridge": "group of pagoda-roofed halls on a ridge",
+}
+# "They wear a sun-blazoned plate" is a dinner plate.
+SPOKEN["material"] = {
+    "sun-blazoned plate": "sun-blazoned plate armour",
+    "pilgrim-cloaked plate": "plate armour under a pilgrim's cloak",
+    "chain-wrapped penitent plate": "plate armour wrapped in penitent's chains",
+    "travel-stained plate and tabard": "travel-stained plate armour under a tabard",
+    "plumed tourney plate": "plumed tourney plate armour",
+    "gold-chased thane's plate": "gold-chased plate armour",
+    "slag-crusted forge plate": "slag-crusted plate armour",
+    "defaced holy plate": "defaced holy plate armour",
+    "rime-crusted plate": "rime-crusted plate armour",
+    "spiked hellforged plate": "spiked hellforged plate armour",
+}
 SPOKEN["markings"] = {"stitched heraldic badge": "stitched heraldic badges"}
 # The haggling cook was drawn as a second fisher.
 SPOKEN["situation"] = {
     "selling a basket of silver fish to a haggling cook": "holding up a basket of freshly caught silver fish",
+    # A tusked boar and a mammoth have no claws to dig with.
+    "digging into the ground with its claws": "tearing up the ground in great clods",
 }
 # #706 a marsh hydra on a snowbound peak.
 # A marsh is a shore, not a coral reef.
@@ -6897,6 +7171,7 @@ _COURT = frozenset({
 _HOMES: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
     "farmland": (("farmer",), frozenset({
         "rolling highland hills", "wildflower meadow", "windswept moorland", "terraced hillside vineyard",
+        "village of mushroom-capped cottages",
         "ancient oak forest", "field of standing stones", "bramble-choked valley", "towering bamboo forest",
         "old battlefield of rusted banners", "thorn-wrapped hillside of barrow mounds", "shallow river ford",
         "reed marsh", "village green", "cobbled market square", "walled city gate", "castle courtyard",
@@ -6911,6 +7186,7 @@ _HOMES: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
     }),
     # A lamia was drawn in a castle kitchen: it lairs where people no longer live.
     "serpent-lair": (("lamia",), frozenset({
+        "valley of colossal dragon bones",
         "red sandstone canyon", "desert of shifting dunes", "salt-crusted wasteland", "petrified forest",
         "overgrown elven ruins", "field of standing stones", "jungle temple ruins", "desert oasis",
         "mangrove fen", "plunging waterfall gorge", "lake shore below a waterfall", "crystal cavern",
@@ -6918,6 +7194,7 @@ _HOMES: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
         "ruined city plaza", "temple sanctum", "treasure vault", "dungeon cell block", "realm of endless night",
     })),
     "wolf-country": (("werewolf",), frozenset({
+        "valley of colossal dragon bones",
         "ancient oak forest", "windswept moorland", "rolling highland hills", "high mountain pass",
         "snowbound mountain peak", "glacier valley", "petrified forest", "wildflower meadow",
         "bramble-choked valley", "overgrown elven ruins", "field of standing stones",
@@ -6950,6 +7227,7 @@ _HOMES: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
         "underground river cavern", "harbour town quay", "canal city of arched bridges",
     })),
     "revels": (("court jester",), _COURT | {
+        "village of mushroom-capped cottages",
         "village green", "walled city gate", "bustling night market", "tavern common room", "castle kitchen",
         "dungeon cell block", "fairy ring glade", "elven treetop village",
     }),
@@ -7392,6 +7670,15 @@ VALUE_NEEDS["staging"].update({
     "at the edge of the canal": frozenset({"floor", "structure", "shoreline"}),
 })
 VALUE_NEEDS["aspect"].update({v: frozenset({"deck"}) for v in _ASP_DECK})
+# Round XXXIII
+VALUE_NEEDS["staging"].update({
+    **{v: _GROUND for v in STAGING_POOLS["valley of colossal dragon bones"] if v not in _STG_SOME},
+    "in front of a round cottage door": frozenset({"floor", "structure"}),
+    "partway along a path of flat stones": frozenset({"ground"}),
+})
+_add_traits("subkind", {
+    "flying carpet": ("cart-sized",), "bubbling cauldron": ("cart-sized",),
+})
 _add_traits("staging", {
     v: ("ground-staging",) for v, needs in VALUE_NEEDS["staging"].items()
     if needs & {"ground", "floor", "shoreline", "deck"}

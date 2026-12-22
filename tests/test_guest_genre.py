@@ -171,6 +171,14 @@ class AlwaysTests(unittest.TestCase):
         self.assertTrue(document["_meta"]["guest"]["added"])
         self.assertIn("added beside your subjects", scene_readout(document, text)[2])
 
+    def test_the_readout_names_the_guest_when_an_earlier_slot_is_empty(self) -> None:
+        text, document = _scene(
+            5, SCIFI_PACK, entity_count=3, widgets={"entity1_kind": "None"}
+        )
+        slot = document["_meta"]["guest"]["slot"]
+        guest = next(e for e in document["entities"] if e["index"] == slot)
+        self.assertIn(guest["subkind"], scene_readout(document, text)[2])
+
     def test_a_guest_warning_fits_on_the_node_face(self) -> None:
         kind = pool_options(SCIFI_PACK, "kind")[0]
         widgets = {f"entity{n}_kind": kind for n in (1, 2, 3, 4)}

@@ -628,7 +628,11 @@ def _environment_sentence(
     debris belt is drawn standing on the debris. So a place that affords open
     space says so -- \"Set in an orbital debris belt, out in open space.\"
     """
-    template = pack.prose.environment_sentence or _template(pack, ENVIRONMENT_FIELD)
+    template = (
+        pack.prose.environment_sentences.get(environment)
+        or pack.prose.environment_sentence
+        or _template(pack, ENVIRONMENT_FIELD)
+    )
     text = _format(template, spoken_value(pack, ENVIRONMENT_FIELD, environment))
     # The place's state -- weather, season, what has happened to it -- is part
     # of the place, so it is said with it: "set in a village green, under a

@@ -1607,6 +1607,29 @@ CONCERNS = CONCERNS + (
                 widgets={"entity1_subkind": subkind}, pack=HORROR_PACK)
         for subkind in ("antique hearse", "ghost train", "ghost ferry")
     ),
+    # Audit of 0.11.1: English a model reads literally.
+    *(
+        Concern(f"a {subkind} wears a plate", lambda r, d, t: bool(re.search(r"\bwears? an? (?:(?!suit of)[\w' -])*(plate|armour)[,.]", t)),
+                widgets={"entity1_subkind": subkind}, pack=FANTASY_PACK)
+        for subkind in ("paladin", "knight", "wood elf archer", "dwarf runesmith", "fire giant")
+    ),
+    *(
+        Concern(f"a {subkind} has a single hair", lambda r, d, t: "a single hair" in t or "single thistle-tuft hair" in t,
+                widgets={"entity1_subkind": subkind}, pack=FANTASY_PACK)
+        for subkind in ("dryad", "sprite")
+    ),
+    Concern("a monastery is a stone halls", lambda r, d, t: bool(re.search(r"\ba (stone|pagoda-roofed) halls", t)),
+            widgets={"entity1_subkind": "mountain monastery"}, pack=FANTASY_PACK),
+    Concern("a boar digs with its claws", lambda r, d, t: "with its claws" in t,
+            widgets={"entity1_subkind": "great tusked boar"}, pack=FANTASY_PACK),
+    *(
+        Concern(f"a scene is set in a {place}", lambda r, d, t: "scene set in " in t,
+                widgets={"environment": place}, pack=pack)
+        for pack, place in (
+            (SCIFI_PACK, "glacier plain of an ice world"), (FANTASY_PACK, "windswept moorland"),
+            (HORROR_PACK, "rotting fishing pier"),
+        )
+    ),
 )
 
 
