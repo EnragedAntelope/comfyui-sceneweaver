@@ -91,7 +91,8 @@ def scene_readout(document: Mapping[str, Any], prompt: str = "") -> list[str]:
     elif guest and guest.get("slot"):
         # Where the guest went, so a scene that grew a subject says why.
         slot = guest["slot"]
-        entity = entities[slot - 1] if slot <= len(entities) else {}
+        # By index, not position: a slot set to None is not in the list.
+        entity = next((e for e in entities if e.get("index") == slot), {})
         what = entity.get("subkind") or entity.get("kind") or "subject"
         where = "added beside your subjects" if guest.get("added") else f"in slot {slot}"
         display = guest.get("display") or guest.get("genre")

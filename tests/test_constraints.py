@@ -23,6 +23,7 @@ intersection is empty.
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 
 from data.genre import (
     ENVIRONMENT_FIELD,
@@ -45,6 +46,7 @@ from data.genre import (
     relation_pairs,
 )
 from data.scifi import ENVIRONMENT_BANDS, SCIFI_PACK, TRAIT_CONFLICTS, VALUE_TRAITS
+from engine import scene
 from engine.scene import generate_entity, generate_scene
 
 #: The address space a rule may name, and the pack field behind each address.
@@ -714,6 +716,95 @@ class LockedTypeEnvironmentTests(unittest.TestCase):
                     self.assertEqual([e["subkind"] for e in document["entities"]], [value])
 
 
+class LockedDetailTests(unittest.TestCase):
+    """A detail or act locked alone picks a subject that has it.
+
+    Kind and Type were narrowed one control at a time, so a form authored for one
+    group of types matched no kind: "square keep" landed on a dragon, and up to a
+    third of the scenes came out with no subject at all."""
+
+    def _cases(self, pack, per_field: int):
+        from data.genre import SITUATION_FIELD, value_reach
+
+        for name in (*pack.entity_fields, SITUATION_FIELD):
+            if name == KIND_FIELD or (name in pack.entity_fields and pack.entity_fields[name].renders_with):
+                continue
+            values = list(value_reach(pack, name, honour_omits=True))
+            for index in range(0, len(values), max(1, len(values) // per_field)):
+                yield name, values[index]
+
+    def test_a_kept_lock_warns_only_of_a_rule_the_finished_scene_breaks(self) -> None:
+        # Reported mid-pass, one passing conflict listed every rule that had fired.
+        from data.horror import HORROR_PACK
+
+        for seed in range(60):
+            _, document = generate_scene(
+                seed, HORROR_PACK, widgets={"entity1_extras": "ring of old iron keys"}, entity_count=1)
+            with self.subTest(seed=seed):
+                self.assertEqual(document["_meta"]["warnings"], [])
+
+    def test_a_locked_value_lands_on_a_subject_that_offers_it(self) -> None:
+        from data.fantasy import FANTASY_PACK
+        from data.genre import subject_scope
+        from data.horror import HORROR_PACK
+
+        for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
+            for seed, (name, value) in enumerate(self._cases(pack, 12)):
+                _, document = generate_scene(
+                    seed, pack, widgets={f"entity1_{name}": value}, entity_count=1,
+                    scene_filter="Any",
+                )
+                with self.subTest(pack=pack.slug, field=name, value=value, seed=seed):
+                    self.assertEqual(len(document["entities"]), 1)
+                    entity = document["entities"][0]
+                    scope = subject_scope(pack, entity["kind"], entity["subkind"])
+                    self.assertIn(value, pool_for(pack, name, scope))
+                    self.assertEqual(entity[name], value)
+
+    def test_the_entity_node_narrows_the_same_way(self) -> None:
+        from data.genre import subject_scope
+        from engine.scene import generate_entity
+
+        for seed, (name, value) in enumerate(self._cases(SCIFI_PACK, 6)):
+            if name not in SCIFI_PACK.entity_fields:
+                continue
+            fields = generate_entity(
+                seed, SCIFI_PACK, widgets={name: value}, scene_filter="Any"
+            )[1]["fields"]
+            with self.subTest(field=name, value=value, seed=seed):
+                scope = subject_scope(SCIFI_PACK, fields["kind"], fields["subkind"])
+                self.assertIn(value, pool_for(SCIFI_PACK, name, scope))
+
+    def test_a_locked_light_colour_keeps_its_light(self) -> None:
+        for seed in range(30):
+            _, document = generate_scene(
+                seed, SCIFI_PACK, widgets={"entity1_emitter_color": "cyan"}, entity_count=1
+            )
+            with self.subTest(seed=seed):
+                self.assertEqual(document["entities"][0]["emitter_color"], "cyan")
+
+    def test_contradictory_locks_keep_a_subject(self) -> None:
+        widgets = {"entity1_kind": "starship", "entity1_material": "chitinous plates"}
+        for seed in range(10):
+            _, document = generate_scene(seed, SCIFI_PACK, widgets=widgets, entity_count=1)
+            with self.subTest(seed=seed):
+                self.assertEqual([e["kind"] for e in document["entities"]], ["starship"])
+
+    def test_a_kind_locked_behind_a_wire_does_not_narrow_the_place(self) -> None:
+        from engine.scene import generate_entity
+
+        _, payload = generate_entity(3, SCIFI_PACK, widgets={"kind": "alien creature"})
+        for seed in range(40):
+            places = [
+                generate_scene(
+                    seed, SCIFI_PACK, wired_entities={1: payload}, widgets=widgets, entity_count=1
+                )[1]["environment"]
+                for widgets in ({}, {"entity1_kind": "celestial body"})
+            ]
+            with self.subTest(seed=seed):
+                self.assertEqual(places[0], places[1])
+
+
 class TraitConflictTests(unittest.TestCase):
     """Two traits that cannot both be true of one entity must never co-occur.
 
@@ -767,6 +858,36 @@ class TraitConflictTests(unittest.TestCase):
                 for name in count_fields:
                     with self.subTest(seed=seed, field=name):
                         self.assertNotIn(record.get(name), arrays)
+
+
+class FinishedSceneTests(unittest.TestCase):
+    """The scene that ships breaks no rule, whichever step drew its last value."""
+
+    def test_no_finished_scene_breaks_a_rule(self) -> None:
+        # The repeat guard runs after the fixed point. It turned a "carved shoulder
+        # plate" into a "boulder fist" on an iron golem already holding a greatsword.
+        from data.fantasy import FANTASY_PACK
+        from data.horror import HORROR_PACK
+
+        golem = {"entity1_kind": "construct", "entity1_subkind": "iron golem"}
+        sweeps = [(FANTASY_PACK, golem, 300)]
+        sweeps += [(pack, {}, 100) for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK)]
+        broken: list[tuple] = []
+
+        def check(pack, state, locked_paths, slots, warnings) -> None:
+            broken.extend(
+                (pack.slug, state[trigger], state[target])
+                for rule, trigger, target, triggers in scene._bound_rules(pack, slots)
+                if state.get(trigger) in triggers and state.get(target) is not None
+                and scene._rule_breaks(rule, state[target])
+            )
+
+        with mock.patch.object(scene, "_warn_broken_locks", check):
+            for pack, widgets, seeds in sweeps:
+                for seed in range(seeds):
+                    generate_scene(seed, pack, widgets=widgets, entity_count=1)
+        self.assertEqual(broken, [])
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

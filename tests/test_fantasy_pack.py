@@ -170,5 +170,20 @@ class UserOptionsSectionTests(unittest.TestCase):
             merge_user_options(SCIFI_PACK, {"fantasy": {}}, sections=("fantasy",))
 
 
+class RelationRoleTests(unittest.TestCase):
+    def test_a_vessel_never_stalks_or_hides(self) -> None:
+        """A drawn relation gave "the hot-air balloon is stalking the dragon drake"."""
+        for seed in range(60):
+            _, document = generate_scene(
+                seed, FANTASY_PACK, entity_count=2,
+                widgets={"entity1_kind": "vessel", "relation_1_2": "Random"},
+            )
+            for relation in document["relations"]:
+                with self.subTest(seed=seed):
+                    self.assertNotIn(
+                        relation["value"], ("stalking", "hiding from", "creeping toward")
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()

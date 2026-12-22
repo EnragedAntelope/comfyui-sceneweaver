@@ -3367,3 +3367,128 @@ to 70 places. `tests/test_guest_genre.py` is the regression.
   bringing its world with it, and it is left as is.
 * Relations between a guest and a native subject are drawn as for any wired
   slot.
+
+## 0.12.0: locked details, literal English, and Round XXXIII content
+
+### A locked detail names its subject
+
+A user who locks one detail and leaves Kind and Type on Random expects a subject
+that has that detail. 0.11.1 asked each control on its own: a form authored for
+one group of types matches no *kind* pool, so the lock said nothing, the scene
+drew any kind, and the detail landed on a stranger ("castle keep" on a dragon)
+or the slot came out empty.
+
+* `_subjects_holding` asks kind and type **together**, over every
+  `(kind, type)` pair `subjects()` lists, using the pool the pair really draws
+  from. A field the archetype omits is not offered, and a count asks the nouns
+  the pair can draw.
+* The place is narrowed the same way: `_environments_ruled_out_by_fixed_subjects`
+  keeps the places that hold at least one such pair and that afford what the
+  locked values need (`_place_suits_locks`).
+* The constraint pass uses the same function (`_state_locks` reads the locks from
+  the resolved slot), so a rule can no longer re-draw a type out from under a
+  locked part. A locked count or light colour also protects the noun it rides.
+* Every step only narrows. A lock nothing can hold (a user-options value, two
+  locks that disagree) narrows nothing, because an empty slot is worse than an
+  odd one.
+
+With one detail locked at random, sci-fi scenes came out with an empty slot in
+about a third of draws for the worst fields (extras, aperture) and now never do.
+What is left off its own pool is a value under `_default` alone, which no native
+subject owns. Output is byte for byte the same as 0.11.1 when nothing, or only
+Kind or Type, is locked; `LockedDetailTests` is the regression.
+
+### A kept lock's warning
+
+`_meta.warnings` said "kept the locked value ..." from inside the constraint pass,
+listing every rule that had fired on the target so far. A horror key ring locked
+in 300 scenes gave 52 warnings ("needs submerged, which this place lacks") and
+none was true of the finished scene. `_warn_broken_locks` now asks once, at the
+end, and names only a rule the locked value really breaks.
+
+### The repeat guard re-drew into a conflict
+
+`_silence_head_noun_repeats` runs after the constraint pass and asked only what the
+settled scene bans *for* the field it re-draws. A rule reads from trigger to target,
+so re-drawing the *trigger* was unchecked: an iron golem's "carved shoulder plate"
+became a "boulder fist" beside the greatsword it already held. The guard now also
+refuses a value that would fire a rule the scene breaks (`_values_that_would_break`).
+`FinishedSceneTests` checks every rule against the finished scene in all three packs.
+
+### An act its only subject may not do
+
+The bartender robot has a `civil-role`, and two of its own acts were marked
+`hostile-act`, a pair the pack forbids. Both acts stood in its pool and neither was
+ever drawn. Only the reach audit could see that, and it samples, so the two sat in the
+same list as merely rare values. Check 37 (`check_banned_acts`) now fails any act that
+conflicts with the traits of every subject that lists it. Ducking plasma bolts and
+hauling off a brawler are not attacks, so the acts lost the trait.
+
+### Two bodies at once
+
+Three pairs of values described the same subject twice, each caught now by a trait pair:
+a spined tail club beside a bone club tail (one body has one tail), an armoured
+silhouette in a work coat or coverall, and a sand colour on a material that already
+says sand ("pale-sand sand-polished plating"). `RoundXXXIIITests` reads finished scenes
+for all three.
+
+### Horror acts that lost their victim
+
+Every act of the thorn vine, marionette and hearse was rendered again, and the ones
+drawn without a victim were replaced outright. A workflow that locked one reports
+"value not in list". The replaced acts and the wording rule they taught are in
+`docs/round-xxxiii-render-status.md`.
+
+### The readout's guest line
+
+It read the entity list by position, and a slot set to None is not in that list,
+so a guest in slot 3 behind an empty slot 2 was named wrongly or left out. It now
+looks the entity up by its `index`.
+
+### English a model reads literally
+
+* **"Set in" is not every place's preposition.** `ProseSpec.environment_sentences`
+  maps a place to its own setting sentence, so a scene is set *on* a battlefield
+  and *at* a city gate. The pack refuses to load if it names a place it does not have.
+* **"Plate" is a dish.** "Wears a pilgrim-cloaked plate" is now "wears plate armour
+  under a pilgrim's cloak"; `armour` joined `_MASS_HEADS`. "A single hair" on a
+  dryad became a head of hair. Animated armour is spoken "animated suit of armour".
+* Only `SPOKEN` changed for these. The dropdown values are the same, so a saved
+  lock still loads.
+* Three fantasy relations that take intent (creeping toward, stalking, hiding from)
+  could be acted by anything that moves, a hot-air balloon included. They now need an
+  `agent`; `RelationRoleTests` pins it.
+
+### Round XXXIII content
+
+New places and subjects in every pack, chosen for what no existing entry gives.
+Verdicts are in `docs/round-xxxiii-render-status.md`.
+
+* **Sci-fi** places: a field of fallen war mechs, a megacity back alley, a cloning
+  vat chamber, an undersea habitat gallery. Subjects: a shattered planet, a racing
+  pod, a bartender robot.
+* **Fantasy** places: a valley of colossal dragon bones, a village of
+  mushroom-capped cottages. Subjects: nine-tailed fox, skeletal dragon, bubbling
+  cauldron, flying carpet. The carpet has an archetype of its own (`textile`):
+  "it is a long rug, woven of silk" - a vehicle's grammar gave it a hull.
+* **Horror** places: a funeral parlour, an old operating theatre, a slaughterhouse
+  cold store, a padded asylum cell, a candlelit seance parlour. Subject: a
+  sinister clown.
+
+The horror rule for this round was the maintainer's: a scene must be scary, and
+coherent. In practice:
+
+* Every clown act but the resting ones puts him at a named victim; a clown
+  juggling is a circus. A test reads each act for the victim.
+* His acts are split by hands: two hands (no weapon, no balloons), one hand (a
+  weapon, no balloons), none (either).
+* He has a home (`midway` in `_HOMES`): a school corridor or a cold store, never
+  an open moor, where he only looks lost.
+* A place must unsettle before anything enters it, so its contexts are evidence of
+  something wrong (a coffin lid gouged by fingernails, bare feet behind a plastic
+  strip curtain), not decor.
+* An asylum and an operating theatre are places only. A patient is never the
+  monster.
+
+Considered and dropped: a jack-in-the-box (a toy, not a threat), a drained
+swimming pool, a bridge city (each failed its wording render).

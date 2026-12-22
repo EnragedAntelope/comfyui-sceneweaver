@@ -8,9 +8,9 @@ genre is a data module and two registration lines.
 
 ## Current state
 
-_Last verified: 2026-12-16_
+_Last verified: 2026-12-22_
 
-- **Status:** `main` is v0.11.1, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.12.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -40,11 +40,14 @@ _Last verified: 2026-12-16_
   one-subject scene): the guest is now added as one more subject, and the
   node readout names the guest and its slot. 0.11.1 also drops the pack's own
   recreate (the scanner-flagged line) and fixes a wired `entity_1_in` that could
-  not be dragged off on frontend 1.61. Registry (checked 2026-12-16): 0.8.1, 0.8.2, 0.9.0,
-  0.10.0 and 0.11.0 are all Flagged on the recreate code's known false
-  positive, 0.10.1 and 0.11.1 are Pending, so
-  0.8.0 is the newest Active version a Manager install gets; the review
-  request is open (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
+  not be dragged off on frontend 1.61. 0.12.0 makes a locked detail pick a
+  subject and place that have it (sci-fi slots came out empty in about a third of
+  draws for some locked parts), reports a kept lock's conflict only when the
+  finished scene has one, fixes English a model reads literally, and ships Round
+  XXXIII: new places and subjects in all three packs ("0.12.0" in
+  `docs/architecture.md`). Registry (checked 2026-12-22): 0.11.1 is Active, the
+  first since 0.8.0; the versions between carry the recreate code's known false
+  positive (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
   the `coherence-round-*` branches).
 - **Works:** both node classes per genre register through the V3
@@ -60,7 +63,8 @@ _Last verified: 2026-12-16_
   "Round XXXI" gives the audits `--pack` and fixes what they found; "Round
   XXXII" is the 0.9.0 fix round; "Round XXXII content" is the 0.10.0
   content round, with each entry's render verdict in
-  `docs/round-xxxii-render-status.md`). Scene
+  `docs/round-xxxii-render-status.md`; "0.12.0" holds Round XXXIII, verdicts in
+  `docs/round-xxxiii-render-status.md`). Scene
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
 - **In progress:** nothing unmerged. Every merge to `main` beyond docs carries a
@@ -71,8 +75,8 @@ _Last verified: 2026-12-16_
   subjects was seen and deliberately not addressed yet (no forced "full figure"
   framing until it recurs). Weak in render, shipped but watch: the salvage
   construction mech (its ship-like miss did not recur in 0.10.1's re-render),
-  and the thorn vine, marionette and hearse acts that can drop their victim
-  (0.10.1 replaced or dropped the three that did). The broken ringworld was pulled. Not built: an exorcist and a mortician (they
+  and the marionette's two chase acts (drawn with the victim behind it). The
+  broken ringworld was pulled. Not built: an exorcist and a mortician (they
   would only reskin the village priest).
 - **Known gaps:**
   - A situation can disagree with the pose a model draws (a fire drake breathing
@@ -82,7 +86,7 @@ _Last verified: 2026-12-16_
   - Small alien creatures still name limbs, a natural weapon, senses and a mouth
     by design, so a render can show odd protrusions. Watch small creatures.
   - `scripts/reach_audit.py --gate` samples, so a low seed count lists rare
-    place-and-kind combinations as never drawn; use 30000 seeds. CI does not run it.
+    place-and-kind combinations as never drawn; use 60000 seeds. CI does not run it.
   - `concern_audit.py` is sci-fi only, by design: it replays the frozen
     `concern_flags*` of reported sci-fi batches, and fantasy and horror have
     none. Every other audit and sweep takes `--pack`; `replay_batch.py`
@@ -96,8 +100,8 @@ _Last verified: 2026-12-16_
     four acts, listed there; 0.8.2 rewords three sci-fi values, listed in
     its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
     renames one sci-fi act, listed in "Round XXXII content"; 0.10.1 renames two
-    horror acts and drops one, listed in its section). Seeds do not
-    reproduce 0.7.0 prompts: the variant and the new scene fields are drawn. Release notes live in commit messages, never in
+    horror acts and drops one, listed in its section; 0.12.0 replaces the acts listed
+    in `docs/round-xxxiii-render-status.md`). Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
@@ -170,9 +174,9 @@ Before publishing or investigating Manager visibility, read
 python -m unittest discover -s tests -t . -v
 pytest tests
 python tests/validate_data.py
-python scripts/reach_audit.py --pack scifi --gate --seeds 30000
-python scripts/reach_audit.py --pack fantasy --gate --seeds 30000
-python scripts/reach_audit.py --pack horror --gate --seeds 30000
+python scripts/reach_audit.py --pack scifi --gate --seeds 60000
+python scripts/reach_audit.py --pack fantasy --gate --seeds 60000
+python scripts/reach_audit.py --pack horror --gate --seeds 60000
 python scripts/sample_distribution.py --seeds 1000
 python scripts/sample_distribution.py --pack fantasy --seeds 1000
 python scripts/sample_distribution.py --pack horror --seeds 1000
@@ -348,6 +352,9 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   because the apposition fixes it; "a ghost passenger liner, a wreck" is not,
   because "wreck" names no medium. No validator can check this, so it is a
   review rule.
+- **Seeds are not a contract, and a broken value has no compatibility.** Rename or
+  drop a shipped value that renders wrong in the round that finds it, and list the
+  rename in `docs/architecture.md`. A value that works keeps its name.
 - **Widget order and widget defaults are one declaration.** `data.genre.widget_order`
   is the positional contract for `widgets_values`; append, never reorder. A
   control that changes what the node *generates* (`entity_count`) must be read
@@ -447,6 +454,15 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   per-kind placement table across all six genre pairs after touching
   `engine/foreign.py`.
 - **A horror act shows who it threatens.** Vermin in a crate or a clock
-  cracking on its own "isn't horror"; name the victim or the menace.
+  cracking on its own "isn't horror"; name the victim or the menace. A new horror
+  place must unsettle while empty: its contexts are evidence of something wrong,
+  not decor.
+- **A lock is asked of whole subjects.** Kind and type are checked together
+  (`_subjects_holding`); asking one control at a time put a castle's form on a
+  dragon. A lock only narrows: one nothing can hold bans nothing.
+- **Report a conflict from the finished scene.** A warning written while the
+  constraint pass is still moving names rules the scene no longer breaks.
+- **A place owns its preposition.** "Set in" is the default; a battlefield is set
+  "on" and a gate "at" through `ProseSpec.environment_sentences`.
 - **A drawn wired value obeys the scene filter.** The Entity node has no filter; a
   scene that promises "No gore" must mask what the wire drew.

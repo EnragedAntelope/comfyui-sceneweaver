@@ -55,6 +55,7 @@ import dataclasses
 import json
 import logging
 import random
+from functools import partial
 from typing import Any, Callable, Iterable, Mapping
 
 try:
@@ -107,6 +108,8 @@ try:
         FIRST_ENDPOINT,
         slot_key,
         slot_path,
+        subject_scope,
+        subjects,
         resolved_needs,
         type_feasible,
         type_field,
@@ -163,6 +166,8 @@ except ImportError:  # pragma: no cover -- standalone/test context
         RELATION_ANY_POSITION,
         slot_key,
         slot_path,
+        subject_scope,
+        subjects,
         resolved_needs,
         type_feasible,
         type_field,
@@ -425,12 +430,15 @@ def _resolve_entity_fields(
     values: dict[str, str | None] = {}
     locked: set[str] = set()
     controls = _control_fields(pack)
+    locks = _widget_locks(pack, definitions, widgets, keyer)
 
     kind_def = definitions[keyer(KIND_FIELD)]
     kind_widget = _widget_value(kind_def, widgets)
     kind_value = _resolve_one(
         rng, pack, kind_def, kind_widget, dict(scene_scope), scene_filter, locked_paths,
-        banned=_control_values_ruled_out_by_locks(pack, KIND_FIELD, definitions, widgets, keyer),
+        banned=_control_values_ruled_out_by_locks(
+            pack, KIND_FIELD, locks, scene_scope, scene_filter
+        ),
     )
     values[KIND_FIELD] = kind_value
     if _is_locked(kind_widget):
@@ -451,12 +459,12 @@ def _resolve_entity_fields(
         # See ``build_resolution_definitions``.
         definition = definitions[keyer(name)]
         widget = _widget_value(definition, widgets)
+        scope = {**scene_scope, **values}
         banned = (
-            _control_values_ruled_out_by_locks(pack, name, definitions, widgets, keyer)
+            _control_values_ruled_out_by_locks(pack, name, locks, scope, scene_filter)
             if name in controls and name != VARIANT_FIELD
             else frozenset()
         )
-        scope = {**scene_scope, **values}
         if name == VARIANT_FIELD:
             banned = _variants_ruled_out_by_locks(pack, definitions, widgets, keyer, scope)
             if banned:
@@ -667,12 +675,104 @@ def _variants_ruled_out_by_locks(
     return frozenset(offered - allowed)
 
 
-def _control_values_ruled_out_by_locks(
+def _widget_locks(
     pack: GenrePack,
-    control_field: str,
     definitions: Mapping[str, FieldDef],
     widgets: Mapping[str, Any],
     keyer: "Callable[[str], str]",
+) -> "dict[str, str]":
+    """``{field: value}`` for everything one slot's widgets lock, its situation included."""
+    locks: dict[str, str] = {}
+    for name in (*pack.entity_fields, SITUATION_FIELD):
+        definition = definitions.get(keyer(name))
+        if definition is not None and _is_locked(value := _widget_value(definition, widgets)):
+            locks[name] = value
+    return locks
+
+
+def _state_locks(
+    pack: GenrePack, state: Mapping[str, "str | None"], locked_paths: "set[str]", slot: int
+) -> "dict[str, str]":
+    """``_widget_locks``, read from a resolved slot: the constraint pass has no widgets."""
+    paths = {name: slot_path(slot, name) for name in (*pack.entity_fields, SITUATION_FIELD)}
+    return {
+        name: value for name, path in paths.items()
+        if path in locked_paths and (value := state.get(path)) is not None
+    }
+
+
+#: ``(id(pack), field, value, locked noun) -> (pack, subjects)``. Holds the pack so
+#: its id cannot be reused, as ``_BOUND_RULES`` does.
+_HOLDERS: "dict[tuple, tuple[GenrePack, frozenset[tuple[str, str | None]]]]" = {}
+_HOLDERS_LIMIT = 4096
+
+
+def _subjects_that_draw(
+    pack: GenrePack, name: str, value: str, locks: Mapping[str, str]
+) -> "frozenset[tuple[str, str | None]]":
+    """Every ``(kind, type)`` whose own pool for ``name`` offers ``value``.
+
+    A count is offered under a noun, so it asks the nouns the subject can draw,
+    or the locked one. A field the archetype omits, or that rides an omitted or
+    empty noun, is never drawn.
+    """
+    spec = pack.entity_fields.get(name) or pack.scene_fields[name]
+    noun = next(
+        (c for c in spec.scope if c in pack.entity_fields and c not in (KIND_FIELD, type_field(pack))),
+        None,
+    )
+    key = (id(pack), name, value, locks.get(noun) if noun else None)
+    cached = _HOLDERS.get(key)
+    if cached is not None and cached[0] is pack:
+        return cached[1]
+    found = set()
+    for kind, subject in subjects(pack):
+        scope = subject_scope(pack, kind, subject)
+        archetype = _archetype_for(pack, scope)
+        omits = archetype.omits if archetype is not None else ()
+        if name in omits or spec.renders_with in omits:
+            continue
+        host = spec.renders_with
+        if host is not None and not pool_for(pack, host, scope):
+            continue
+        nouns = ((locks[noun],) if noun in locks else pool_for(pack, noun, scope)) if noun else (None,)
+        if any(value in pool_for(pack, name, {**scope, noun: n} if noun else scope) for n in nouns):
+            found.add((kind, subject))
+    if len(_HOLDERS) >= _HOLDERS_LIMIT:
+        _HOLDERS.clear()
+    _HOLDERS[key] = (pack, frozenset(found))
+    return _HOLDERS[key][1]
+
+
+def _subjects_holding(
+    pack: GenrePack, locks: Mapping[str, str]
+) -> "set[tuple[str, str | None]]":
+    """The ``(kind, type)`` subjects that offer everything the user locked on a slot.
+
+    Kind and type are asked together: a form authored for one group of types
+    matches no kind on its own, so asking one control at a time let "castle
+    keep" land on a dragon. Kind and type locks come first, then the rest in
+    field order; a lock nothing left can hold (a user-options value, a
+    contradiction) narrows nothing, since an empty slot is worse than two
+    explicit choices that disagree.
+    """
+    name = type_field(pack)
+    allowed = set(subjects(pack))
+    for index, control in enumerate((KIND_FIELD, name)):
+        if control in locks:
+            allowed = {pair for pair in allowed if pair[index] == locks[control]} or allowed
+    for field_name, value in locks.items():
+        if field_name not in (KIND_FIELD, name):
+            allowed = allowed & _subjects_that_draw(pack, field_name, value, locks) or allowed
+    return allowed
+
+
+def _control_values_ruled_out_by_locks(
+    pack: GenrePack,
+    control_field: str,
+    locks: Mapping[str, str],
+    scope: Mapping[str, "str | None"],
+    scene_filter: str,
 ) -> "frozenset[str]":
     """Values of ``control_field`` that cannot be drawn because a scoped field is locked.
 
@@ -684,35 +784,41 @@ def _control_values_ruled_out_by_locks(
 
     So a locked scoped value narrows the control to the values whose pool for
     that field actually contains it. Genre-blind -- it reads the pools rather
-    than knowing what any of them mean -- and it only ever *narrows*: if no
-    value of the control can hold the lock (a value merged in from user options,
-    say), nothing is banned and the previous behaviour stands rather than the
-    pool going empty.
+    than knowing what any of them mean -- and it only ever *narrows*: when
+    nothing can hold the locks, nothing is banned and the previous behaviour
+    stands rather than the pool going empty.
     """
-    allowed: "set[str] | None" = None
     legal = set(pool_options(pack, control_field))
-    for name, spec in pack.entity_fields.items():
-        if control_field not in spec.scope:
+    name = type_field(pack)
+    if control_field in (KIND_FIELD, name):
+        pairs = _subjects_holding(pack, locks)
+        kind = scope.get(KIND_FIELD)
+        if control_field == name and kind is not None:
+            pairs = {pair for pair in pairs if pair[0] == kind}
+        if set(locks) - {KIND_FIELD, name}:
+            # Prefer a subject this place and filter allow; the draw below masks
+            # by both, and a ban that leaves it nothing would empty the slot.
+            place = scope.get(ENVIRONMENT_FIELD)
+            kinds = set(filtered_pool(pack, KIND_FIELD, scope, scene_filter))
+            pairs = {
+                (kind, value) for kind, value in pairs
+                if kind in kinds
+                and (value is None or value in filtered_pool(pack, name, {KIND_FIELD: kind}, scene_filter))
+                and (place is None or _place_holds(pack, place, kind, value, locks.get(STANCE_FIELD)))
+            } or {
+                (kind, value) for kind, value in pairs
+                if place is None or _place_holds(pack, place, kind, value, None)
+            }
+        allowed = {pair[control_field == name] for pair in pairs}
+        return frozenset(legal - allowed) if allowed else frozenset()
+    allowed = legal
+    for field_name, value in locks.items():
+        spec = pack.entity_fields.get(field_name)
+        if spec is None or control_field not in spec.scope:
             continue
-        definition = definitions.get(keyer(name))
-        if definition is None:
-            continue
-        value = _widget_value(definition, widgets)
-        if not _is_locked(value):
-            continue
-        holders = {v for v in legal if value in pool_for(pack, name, {control_field: v})}
-        if not holders:
-            # A lock no value of the control can hold -- a value merged in from
-            # user options, say -- constrains nothing rather than emptying the
-            # pool.
-            continue
-        allowed = holders if allowed is None else (allowed & holders)
-    if not allowed:
-        # No constraining lock, or contradictory locks whose holder sets do not
-        # overlap. Ban nothing rather than empty the pool: an entity that
-        # vanishes is worse than one built from two explicit, conflicting
-        # choices. Mirrors ``_environments_ruled_out_by_fixed_subjects``.
-        return frozenset()
+        allowed = {
+            v for v in allowed if value in pool_for(pack, field_name, {**scope, control_field: v})
+        } or allowed
     return frozenset(legal - allowed)
 
 
@@ -745,20 +851,28 @@ def _environments_ruled_out_by_fixed_subjects(
     legal = tuple(pool_options(pack, ENVIRONMENT_FIELD))
     known_kinds = set(pool_options(pack, KIND_FIELD))
     name = type_field(pack)
-    subjects: list[tuple[Any, Any, Any]] = []
+    fixed: list[tuple[Any, Any, Any]] = []
+    detailed: list[dict[str, str]] = []
     for definition in definitions.values():
-        if definition.base != KIND_FIELD or definition.slot is None:
+        if definition.base != KIND_FIELD or definition.slot is None or definition.slot in promoted:
+            # A wire replaces its slot's widgets, so a kind left locked behind it
+            # says nothing about the scene.
             continue
         kind = widgets.get(definition.key, definition.default)
         value = _locked_widget(definitions, widgets, definition.slot, name)
-        if kind == RANDOM and name is not None and value is not None and definition.slot not in promoted:
+        locks = _widget_locks(pack, definitions, widgets, partial(key_for, definition.slot))
+        details = set(locks) - {KIND_FIELD, name}
+        if (kind == RANDOM and details) or (_is_locked(kind) and details - {STANCE_FIELD}):
+            detailed.append(locks)
+            continue
+        if kind == RANDOM and name is not None and value is not None:
             # A locked type names its subject as surely as a locked kind: with Kind on
             # Random, "antique hearse" was put in an attic and its slot came out empty.
             owners = [k for k in known_kinds if value in pool_for(pack, name, {KIND_FIELD: k})]
             kind = owners[0] if len(owners) == 1 else kind
         if not _is_locked(kind):
             continue
-        subjects.append((
+        fixed.append((
             kind,
             value,
             _locked_widget(definitions, widgets, definition.slot, STANCE_FIELD),
@@ -770,7 +884,7 @@ def _environments_ruled_out_by_fixed_subjects(
             guests.append((guest, _payload_fields(guest, promoted[slot])))
             continue
         fields = _payload_fields(pack, promoted[slot])
-        subjects.append((
+        fixed.append((
             fields.get(KIND_FIELD),
             fields.get(name) if name is not None else None,
             fields.get(STANCE_FIELD),
@@ -802,7 +916,19 @@ def _environments_ruled_out_by_fixed_subjects(
                 )
             }
             allowed = best_habitat(guest, pack, fields, typed or allowed) or allowed
-    for kind, value, form in subjects:
+    for locks in detailed:
+        pairs = _subjects_holding(pack, locks)
+        form = locks.get(STANCE_FIELD)
+        for rung_locks, rung_form in ((locks, form), ({}, form), ({}, None)):
+            holders = {
+                environment for environment in allowed
+                if _place_suits_locks(pack, environment, rung_locks)
+                and any(_place_holds(pack, environment, *pair, rung_form) for pair in pairs)
+            }
+            if holders:
+                allowed = holders
+                break
+    for kind, value, form in fixed:
         if not kind or kind not in known_kinds:
             continue
         for rung_value, rung_form in dict.fromkeys(((value, form), (value, None), (None, None))):
@@ -816,6 +942,20 @@ def _environments_ruled_out_by_fixed_subjects(
     if not allowed or len(allowed) == len(legal):
         return frozenset()
     return frozenset(set(legal) - allowed)
+
+
+def _place_suits_locks(pack: GenrePack, environment: str, locks: Mapping[str, str]) -> bool:
+    """Whether a place affords what every locked value needs and contradicts none of them."""
+    affords = affordances_of(pack, environment)
+    place = set(pack.value_traits.get(ENVIRONMENT_FIELD, {}).get(environment, ()))
+    held: set[str] = set()
+    for name, value in locks.items():
+        if not resolved_needs(pack, name, value) <= affords:
+            return False
+        held |= set(pack.value_traits.get(name, {}).get(value, ()))
+    return not any(
+        (a in place and b in held) or (b in place and a in held) for a, b in pack.trait_conflicts
+    )
 
 
 def _locked_widget(
@@ -1216,42 +1356,6 @@ def _bound_rules(pack: GenrePack, slots: int) -> tuple:
     return bound
 
 
-def _control_values_ruled_out_by_state(
-    pack: GenrePack,
-    control_field: str,
-    state: Mapping[str, str | None],
-    locked_paths: "set[str]",
-    slot: int,
-) -> "frozenset[str]":
-    """``_control_values_ruled_out_by_locks``, asked of a resolved slot instead of widgets.
-
-    The constraint pass works on paths and has no widget mapping, so the same
-    rule is expressed twice against two different inputs. Both are narrow and
-    both are genre-blind; keeping them apart is cheaper than threading the
-    widget mapping through the pass for one lookup.
-    """
-    allowed: "set[str] | None" = None
-    legal = set(pool_options(pack, control_field))
-    for name, spec in pack.entity_fields.items():
-        if control_field not in spec.scope:
-            continue
-        path = slot_path(slot, name)
-        if path not in locked_paths:
-            continue
-        value = state.get(path)
-        if value is None:
-            continue
-        holders = {v for v in legal if value in pool_for(pack, name, {control_field: v})}
-        if not holders:
-            continue
-        allowed = holders if allowed is None else (allowed & holders)
-    if not allowed:
-        # Contradictory locks ban nothing rather than emptying the pool -- the
-        # same rule as the widget-side lookup.
-        return frozenset()
-    return frozenset(legal - allowed)
-
-
 def _rescope_slot(
     rng: random.Random,
     pack: GenrePack,
@@ -1283,6 +1387,7 @@ def _rescope_slot(
     """
     changed = set(changed)
     controls = _control_fields(pack)
+    locks = _state_locks(pack, state, locked_paths, slot)
     for name in pack.entity_fields:
         if name in changed or not (set(_draw_scope(pack, name)) & changed):
             continue
@@ -1294,8 +1399,15 @@ def _rescope_slot(
         definition = address_of.get(path)
         if definition is None:
             continue
+        banned = (
+            _control_values_ruled_out_by_locks(
+                pack, name, locks, _slot_scope(pack, state, slot), scene_filter
+            )
+            if locks and name in controls and name != VARIANT_FIELD
+            else frozenset()
+        )
         state[path] = _draw(
-            rng, pack, definition, _scope_for(pack, state, path), scene_filter
+            rng, pack, definition, _scope_for(pack, state, path), scene_filter, banned
         )
         if name in controls:
             changed.add(name)
@@ -1322,14 +1434,13 @@ def _banned_by_state(
     address_of: Mapping[str, FieldDef],
     scene_filter: str,
     slots: int,
-) -> "tuple[dict[str, set[str]], dict[str, list[str]]]":
-    """``(target -> forbidden values, target -> reasons)`` for the current state.
+) -> "dict[str, set[str]]":
+    """``target -> forbidden values`` for the current state.
 
     Shared by the constraint fixed point and the head-noun guard, so a field
     the guard re-draws cannot be re-drawn back into a state a rule forbids.
     """
     banned: dict[str, set[str]] = {}
-    reasons: dict[str, list[str]] = {}
     for rule, trigger, target, triggers in _bound_rules(pack, slots):
         if state.get(trigger) not in triggers:
             continue
@@ -1353,9 +1464,52 @@ def _banned_by_state(
         if not forbidden:
             continue
         banned.setdefault(target, set()).update(forbidden)
-        if rule.reason:
-            reasons.setdefault(target, []).append(rule.reason)
-    return banned, reasons
+    return banned
+
+
+def _rule_breaks(rule: Any, current: "str | None") -> bool:
+    """Whether a fired rule forbids ``current`` on its target."""
+    if rule.type == RULE_EXCLUDE:
+        return current in rule.excludes_values
+    return current not in (rule.requires_values or (rule.requires_value,))
+
+
+def _values_that_would_break(
+    pack: GenrePack, state: Mapping[str, str | None], path: str, slots: int
+) -> "set[str]":
+    """The values of ``path`` that would fire a rule the settled scene breaks.
+
+    ``_banned_by_state`` reads a rule from trigger to target. A guard that re-draws
+    the *trigger* after the fixed point needs the other direction: a "carved
+    shoulder plate" became a "boulder fist" on a golem already holding a sword.
+    """
+    return {
+        value
+        for rule, trigger, target, triggers in _bound_rules(pack, slots)
+        if trigger == path and state.get(target) is not None and _rule_breaks(rule, state[target])
+        for value in triggers
+    }
+
+
+def _warn_broken_locks(
+    pack: GenrePack, state: Mapping[str, "str | None"], locked_paths: "set[str]",
+    slots: int, warnings: "list[str]",
+) -> None:
+    """Report each rule a locked value breaks in the settled scene, never in the prompt.
+
+    Asked once, at the end: mid-pass the state is still moving, and a scene with
+    one conflict reported every rule that had fired on the way.
+    """
+    for rule, trigger, target, triggers in _bound_rules(pack, slots):
+        current = state.get(target)
+        if (
+            target in locked_paths and current is not None and rule.reason
+            and state.get(trigger) in triggers and _rule_breaks(rule, current)
+        ):
+            message = f"{target}: kept the locked value {current!r} ({rule.reason})"
+            if message not in warnings:
+                warnings.append(message)
+                LOGGER.warning("sceneweaver: %s", message)
 
 
 def _required_targets(
@@ -1401,10 +1555,7 @@ def _redraw_triggers(
             continue
         if state.get(trigger) not in triggers:
             continue
-        if rule.type == RULE_EXCLUDE:
-            if current not in rule.excludes_values:
-                continue
-        elif current in (set(rule.requires_values) if rule.requires_values else {rule.requires_value}):
+        if not _rule_breaks(rule, current):
             continue
         definition = address_of.get(trigger)
         if definition is None:
@@ -1412,8 +1563,9 @@ def _redraw_triggers(
         forbidden = set(triggers) | banned.get(trigger, set())
         is_control = definition.base in _control_fields(pack) and definition.slot is not None
         if is_control:
-            forbidden |= _control_values_ruled_out_by_state(
-                pack, definition.base, state, locked_paths, definition.slot
+            forbidden |= _control_values_ruled_out_by_locks(
+                pack, definition.base, _state_locks(pack, state, locked_paths, definition.slot),
+                _slot_scope(pack, state, definition.slot), scene_filter,
             )
         sticky = set(sticky_bans.get(trigger, ()))
         if trigger == ENVIRONMENT_FIELD:
@@ -1456,6 +1608,15 @@ def _apply_constraints(
     them would leave nothing to draw.
     """
     sticky_bans = sticky_bans or {}
+    # A locked count or light colour needs the noun it rides: a rule that would
+    # silence the noun ("petrified" shows no light) re-draws its trigger instead.
+    locked_paths = locked_paths | {
+        slot_path(slot, spec.renders_with)
+        for slot in range(1, slots + 1)
+        for name, spec in pack.entity_fields.items()
+        if spec.renders_with is not None and slot_path(slot, name) in locked_paths
+        and state.get(slot_path(slot, spec.renders_with)) is not None
+    }
     # Round XVI: the re-offer step below fills a field the main loop nulled,
     # but a freshly re-offered value can conflict with a field that settled
     # earlier in the same pass while the target was still empty -- an
@@ -1469,7 +1630,7 @@ def _apply_constraints(
         refilled = False
         nulled: set[str] = set()
         for _ in range(MAX_CONSTRAINT_PASSES):
-            banned, reasons = _banned_by_state(pack, state, address_of, scene_filter, slots)
+            banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
             required = _required_targets(pack, state, slots)
 
             changed = False
@@ -1500,13 +1661,8 @@ def _apply_constraints(
                     ):
                         changed = True
                         continue
-                    # Nothing else could move. The rule's reason is reported --
-                    # to _meta.warnings, never to prompt_text.
-                    for reason in reasons.get(target, ()):
-                        message = f"{target}: kept the locked value {current!r} ({reason})"
-                        if message not in warnings:
-                            warnings.append(message)
-                            LOGGER.warning("sceneweaver: %s", message)
+                    # Nothing else could move; ``_warn_broken_locks`` reports it
+                    # if the settled scene still breaks the rule.
                     continue
                 definition = address_of.get(target)
                 if definition is None:
@@ -1519,8 +1675,10 @@ def _apply_constraints(
                     # on a field this control scopes has to survive a rule
                     # re-drawing the control out from under it, or the rule
                     # fixes one incoherence by making another.
-                    forbidden = forbidden | _control_values_ruled_out_by_state(
-                        pack, definition.base, state, locked_paths, definition.slot
+                    forbidden = forbidden | _control_values_ruled_out_by_locks(
+                        pack, definition.base,
+                        _state_locks(pack, state, locked_paths, definition.slot),
+                        _slot_scope(pack, state, definition.slot), scene_filter,
                     )
                 if current is None:
                     # Filling a requirement: the field may not go unsaid again.
@@ -1589,7 +1747,7 @@ def _apply_constraints(
         # draws None again here and stays silent, which is the outcome that
         # was always correct.
         if nulled:
-            banned, _reasons = _banned_by_state(pack, state, address_of, scene_filter, slots)
+            banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
             for target in sorted(nulled):
                 if state.get(target) is not None or target in locked_paths:
                     continue
@@ -1617,6 +1775,7 @@ def _apply_constraints(
     )
     _redraw_stale_counts(pack, state, address_of, locked_paths, rng, scene_filter, slots)
     _silence_word_echoes(pack, state, locked_paths, slots)
+    _warn_broken_locks(pack, state, locked_paths, slots, warnings)
 
 
 def _redraw_stale_counts(
@@ -1655,7 +1814,7 @@ def _redraw_stale_counts(
             scope = _scope_for(pack, state, partner_path)
             if count in filtered_pool(pack, partner, scope, scene_filter):
                 continue
-            banned, _reasons = _banned_by_state(pack, state, address_of, scene_filter, slots)
+            banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
             state[partner_path] = _draw(
                 rng, pack, definition, scope, scene_filter, banned.get(partner_path, frozenset())
             ) or count
@@ -1727,7 +1886,7 @@ def _silence_head_noun_repeats(
     state rather than the widget values, and it runs last so the final document
     carries no repeat.
     """
-    constraint_banned, _ = _banned_by_state(pack, state, address_of, scene_filter, slots)
+    constraint_banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
     for slot in range(1, slots + 1):
         if state.get(slot_path(slot, KIND_FIELD)) is None:
             continue
@@ -1763,7 +1922,7 @@ def _silence_head_noun_repeats(
                 v
                 for v in filtered_pool(pack, name, scope, scene_filter)
                 if _normalized_head(v) in taken
-            } | constraint_banned.get(path, set())
+            } | constraint_banned.get(path, set()) | _values_that_would_break(pack, state, path, slots)
             replacement = _draw(
                 rng, pack, definition, scope, scene_filter, forbidden
             )
@@ -1784,6 +1943,16 @@ def _silence_head_noun_repeats(
                             _scope_for(pack, state, partner_path), scene_filter,
                             constraint_banned.get(partner_path, set()),
                         )
+
+def _slot_scope(
+    pack: GenrePack, state: Mapping[str, "str | None"], slot: int
+) -> "dict[str, str | None]":
+    """The place and everything one slot has resolved, keyed by bare field name."""
+    return {
+        ENVIRONMENT_FIELD: state.get(ENVIRONMENT_FIELD),
+        **{name: state.get(slot_path(slot, name)) for name in pack.entity_fields},
+    }
+
 
 def _scope_for(
     pack: GenrePack, state: Mapping[str, str | None], address: str

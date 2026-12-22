@@ -928,6 +928,9 @@ class ProseSpec:
     #: The environment's setting-sentence template ("Set in {a_value}"). Empty
     #: falls back to the ``templates`` entry for the environment field.
     environment_sentence: str = ""
+    #: ``{place: setting sentence}`` for a place the default reads wrong on: a
+    #: scene is set *on* a glacier plain, not in one.
+    environment_sentences: Mapping[str, str] = field(default_factory=dict)
     #: Ordered ``(affordance, suffix)`` pairs. The first pair whose affordance the
     #: environment affords appends its suffix to the setting sentence. A
     #: text-to-image model grounds anything it is not told floats: a station in a
@@ -997,6 +1000,7 @@ class ProseSpec:
         )
         object.__setattr__(self, "subject_leading_kinds", frozenset(self.subject_leading_kinds))
         object.__setattr__(self, "templates", _freeze(self.templates))
+        object.__setattr__(self, "environment_sentences", _freeze(self.environment_sentences))
         object.__setattr__(self, "detail_priority", tuple(self.detail_priority))
         object.__setattr__(self, "head_phrase", _freeze(self.head_phrase))
         object.__setattr__(
@@ -1048,6 +1052,8 @@ class ProseSpec:
             self._check_template(name, template)
         if self.environment_sentence:
             self._check_template("environment_sentence", self.environment_sentence)
+        for place, template in self.environment_sentences.items():
+            self._check_template(f"environment_sentences[{place!r}]", template)
         if self.scene_frame:
             self._check_template("scene_frame", self.scene_frame)
         if self.relation_position_template:
@@ -1905,6 +1911,9 @@ class GenrePack:
                 raise ValueError(
                     f"part_lint_fields names {field_name!r}, which is not an entity field"
                 )
+        for place in self.prose.environment_sentences:
+            if place not in pool_options(self, ENVIRONMENT_FIELD):
+                raise ValueError(f"environment_sentences names {place!r}, which is not a place")
         affordances: set[str] = set()
         for place_affordances in self.place_affordances.values():
             affordances |= set(place_affordances)

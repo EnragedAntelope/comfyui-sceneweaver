@@ -1192,6 +1192,32 @@ def check_type_echo(pack: G.GenrePack, report: Report) -> None:
             report.fail("TYPEECHO", f"{field_name}: {option!r} ends on its every holder's own noun")
 
 
+def check_banned_acts(pack: G.GenrePack, report: Report) -> None:
+    """37. Some subject that lists an act has no trait that bans it.
+
+    A bartender's two fight acts carried ``hostile-act`` and its type ``civil-role``:
+    both were reachable, neither was ever drawn.
+    """
+    type_name = G.type_field(pack)
+    if type_name is None:
+        return
+    traits = pack.value_traits
+    pairs = {frozenset(pair) for pair in pack.trait_conflicts}
+    for act, subjects in G.value_reach(pack, G.SITUATION_FIELD).items():
+        act_traits = traits.get(G.SITUATION_FIELD, {}).get(act, ())
+        if act_traits and all(
+            any(
+                frozenset((held, trait)) in pairs
+                for held in (
+                    *traits.get(G.KIND_FIELD, {}).get(kind, ()), *traits.get(type_name, {}).get(value, ()),
+                )
+                for trait in act_traits
+            )
+            for kind, value in subjects
+        ):
+            report.fail("BANNEDACT", f"situation: {act!r} conflicts with the traits of every subject that lists it")
+
+
 def check_variety_floors(pack: G.GenrePack, report: Report) -> None:
     """35. The variety floors (0.8.0): every offender is a failure, by name."""
     def note(code: str, short: "list[str]") -> None:
@@ -1284,6 +1310,7 @@ CHECKS = (
     check_carried_body_parts,
     check_variants,
     check_type_echo,
+    check_banned_acts,
     check_variety_floors,
 )
 
