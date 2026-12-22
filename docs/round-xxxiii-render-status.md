@@ -79,6 +79,41 @@ Shipped subjects rendered again, every act (0.11.1 left them "weak"):
 A jack-in-the-box (a toy, not a threat), a drained swimming pool and a bridge city
 each failed a render of their bare wording, so no card was written.
 
+## Dropdown values removed in 0.12.0
+
+A saved workflow that locked one of these Situation values must pick another.
+
+Sci-fi:
+
+- springing onto a fleeing intruder's back
+
+Horror:
+
+- bearing down on a terrified man with nobody at the controls
+- binding a screaming man from his ankles to his chest
+- bursting up through the soil around a fleeing man
+- clapping its wooden hands in front of a weeping man
+- climbing out of a travelling trunk toward a screaming man
+- creeping up the legs of a man frozen in terror
+- dragging a screaming man down into the soil
+- draining a pale body wrapped in its coils
+- growing out through the chest of a dead man
+- hoisting a screaming man into the air by his wrists
+- holding a limp man upright in its coils
+- holding a struggling priest by both arms
+- leaking dark water around the feet of a frozen traveller
+- lying withered around a human skeleton
+- pulling a screaming man out of the grip of his friend
+- reeling in a crawling man by one ankle
+- seizing a screaming woman by the waist
+- stopping dead in front of a screaming traveller
+- swallowing a screaming man up to his shoulders
+- tightening slowly around a weeping man
+- whipping around the ankles of a fleeing woman
+- winding around the neck of a wide-eyed woman
+- wound tight around a pale dead man
+- wrapping a kicking man in a cocoon of thorns
+
 ## Lessons for the next content round
 
 - A passenger is drawn when the act says "with a girl aboard" or "carrying a
