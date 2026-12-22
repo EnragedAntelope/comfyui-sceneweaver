@@ -3432,6 +3432,13 @@ silhouette in a work coat or coverall, and a sand colour on a material that alre
 says sand ("pale-sand sand-polished plating"). `RoundXXXIIITests` reads finished scenes
 for all three.
 
+### Horror acts that lost their victim
+
+Every act of the thorn vine, marionette and hearse was rendered again, and the ones
+drawn without a victim were replaced outright. A workflow that locked one reports
+"value not in list". The replaced acts and the wording rule they taught are in
+`docs/round-xxxiii-render-status.md`.
+
 ### The readout's guest line
 
 It read the entity list by position, and a slot set to None is not in that list,

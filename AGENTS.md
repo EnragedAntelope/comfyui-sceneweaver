@@ -75,8 +75,8 @@ _Last verified: 2026-12-22_
   subjects was seen and deliberately not addressed yet (no forced "full figure"
   framing until it recurs). Weak in render, shipped but watch: the salvage
   construction mech (its ship-like miss did not recur in 0.10.1's re-render),
-  and the thorn vine, marionette and hearse acts that can drop their victim
-  (0.10.1 replaced or dropped the three that did). The broken ringworld was pulled. Not built: an exorcist and a mortician (they
+  and the marionette's two chase acts (drawn with the victim behind it). The
+  broken ringworld was pulled. Not built: an exorcist and a mortician (they
   would only reskin the village priest).
 - **Known gaps:**
   - A situation can disagree with the pose a model draws (a fire drake breathing

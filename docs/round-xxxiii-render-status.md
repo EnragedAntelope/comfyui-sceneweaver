@@ -22,8 +22,8 @@ chamber, undersea habitat gallery).
 
 Replaced on the way: the shipped scarab, hound and serpent act "springing onto a fleeing
 intruder's back" drew no intruder in any of three renders, and "looming over a terrified
-intruder" lost him in one of three. "Biting a small survey drone in half in a burst of
-sparks" took its place and works in all three.
+intruder" lost him in one of three. "Biting a small survey drone in half" took the first
+one's place and works in all three.
 
 ## Fantasy
 
@@ -58,6 +58,22 @@ Subjects:
 
 Places: all work. The operating theatre was reworded once before it did.
 
+Shipped subjects rendered again, every act (0.11.1 left them "weak"):
+
+- strangling thorn vine: now works. Most of its acts lost the victim inside the
+  coils ("seizing a screaming woman by the waist", "tightening slowly around a
+  weeping man", "dragging a screaming man down into the soil"). They were replaced by
+  acts that show a face, a free arm or something the victim holds.
+- living marionette: works. Two acts that drew it alone were replaced: climbing out of
+  a trunk (now "choking a gasping man with both hands") and clapping (now "holding a
+  knife to the throat of a terrified man"). Weak: the two chases, drawn with the
+  victim behind it.
+- antique hearse and ghost train: work. Three shared acts were replaced: stopping dead
+  in front of a traveller, leaking water around his feet (he was missing in both) and
+  bearing down with nobody at the controls (the victim was drawn as the driver). They
+  now hold a screaming man behind the windows, drag a woman inside with pale arms, and
+  spill dark water and pale arms.
+
 ## Failed before authoring
 
 A jack-in-the-box (a toy, not a threat), a drained swimming pool and a bridge city
@@ -73,5 +89,10 @@ each failed a render of their bare wording, so no card was written.
   cover", "clear of a guard's spear", "from a startled cook") is lost.
 - Name what the victim feels. A victim with no stated fear can be drawn laughing,
   and one with no description can be drawn as a copy of the menace.
+- A victim held by something that covers the body is drawn only when the act names
+  what stays visible: the face, a raised arm, a lantern, a crucifix. "By the waist",
+  "from his ankles to his chest" and "in a cocoon" draw the coils alone.
+- A victim trapped inside a vehicle, behind its glass, is drawn more reliably than one
+  standing in front of it.
 - A scary subject is not a scary scene. Judge a horror act by whether someone is
   threatened, not by how sinister the subject looks.

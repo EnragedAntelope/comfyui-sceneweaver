@@ -2690,44 +2690,46 @@ _S_DOUBLE_MIRROR = (
     "climbing out of a tall mirror behind the man they reflect",
 )
 _S_VINE_EV = (
-    "seizing a screaming woman by the waist",
-    "binding a screaming man from his ankles to his chest",
-    "tightening around the throat of a gasping man",
-    "hoisting a screaming man into the air by his wrists",
     "coiled around a screaming man lying on his back",
-    "swallowing a screaming man up to his shoulders",
+    "tightening around the throat of a gasping man",
+    "wound around the face and neck of a screaming man",
+    "closing over the face of a screaming woman",
+    "wrapped around a gasping man with both arms reaching out",
+    "wrapped around a screaming man with one arm free",
+    "coiled around a screaming priest who clutches a crucifix",
+    "coiled around a screaming woman who holds up a lantern",
+    "wound around a screaming farmer who grips a pitchfork",
+    "coiled around a screaming soldier who holds up a knife",
+    "coiled around a screaming man who grips a burning torch",
+    "coiled around a screaming bride in a torn veil",
     "lashing out at a man swinging an axe",
-    "whipping around the ankles of a fleeing woman",
-    "pulling a screaming man out of the grip of his friend",
 )
 _S_VINE_EV_TREE = (
     "binding a struggling man upright against a dead tree",
 )
-_S_VINE_EV_GROUND = (
-    "bursting up through the soil around a fleeing man",
-    "dragging a screaming man down into the soil",
-)
 _S_VINE_EV_GORE = (
-    "growing out through the chest of a dead man",
-    "draining a pale body wrapped in its coils",
+    "growing out of the eye sockets of a pale dead man",
+    "driving its thorns into the bleeding face of a screaming man",
 )
 _S_VINE_ACT = (
     "closing a cage of thorns around a terrified woman",
-    "creeping up the legs of a man frozen in terror",
-    "tightening slowly around a weeping man",
-    "holding a struggling priest by both arms",
-    "winding around the neck of a wide-eyed woman",
-    "wrapping a kicking man in a cocoon of thorns",
+    "closing over the wide eyes of a terrified man",
+    "wound around the neck of a gasping nun who clutches a rosary",
+    "wound around a terrified woman who clutches a candle",
+    "wound around a weeping widow in a black veil",
+    "wrapped tight around a weeping woman with one arm free",
+    "coiled around a terrified doctor who clutches a leather bag",
     "closing in on a cowering woman from every side",
-    "reeling in a crawling man by one ankle",
 )
 _S_VINE_IDLE = (
-    "holding a limp man upright in its coils",
-    "wound tight around a pale dead man",
+    "wound around the neck of a pale dead woman with open eyes",
+    "wrapped around a pale dead man with his mouth hanging open",
 )
 _S_VINE_DORMANT = (
-    "lying withered around a human skeleton",
     "hanging dry and dead around a human skeleton",
+    "wrapped around a cracked human skull",
+    "wound around a skeleton in a rotting wedding dress",
+    "wound around a grey corpse with one arm hanging free",
 )
 _S_PUPPET_EV = (
     "sprinting after a terrified woman with its cut strings trailing",
@@ -2738,7 +2740,7 @@ _S_PUPPET_EV = (
     "chasing a fleeing man on all fours",
     "straddling the chest of a screaming man on the floor",
     "pinning a struggling man down with both hands",
-    "climbing out of a travelling trunk toward a screaming man",
+    "choking a gasping man with both hands",
     "dropping from above onto a screaming man",
 )
 _S_PUPPET_ACT = (
@@ -2749,7 +2751,7 @@ _S_PUPPET_ACT = (
     "reaching for the face of a frozen woman",
     "jerking upright in front of a terrified man",
     "crawling toward a cornered woman",
-    "clapping its wooden hands in front of a weeping man",
+    "holding a knife to the throat of a terrified man",
     "standing over a man who has fainted",
     "walking hand in hand with a weeping woman",
 )
@@ -2759,15 +2761,15 @@ _S_PUPPET_IDLE = (
 )
 _S_PHANTOM_EV = (
     "bearing down on a man who has fallen",
-    "bearing down on a terrified man with nobody at the controls",
+    "dragging a screaming woman inside with a dozen pale arms",
     "shuddering as pale faces press against its panes",
     "appearing out of empty air before a terrified woman",
     "reaching pale arms out through its sides at a fleeing man",
-    "stopping dead in front of a screaming traveller",
+    "holding a screaming man pinned behind its windows",
 )
 _S_PHANTOM_ACT = (
     "carrying rows of grey-faced passengers with hollow eyes",
-    "leaking dark water around the feet of a frozen traveller",
+    "spilling dark water and pale reaching arms from its windows",
     "trailing black smoke that twists into screaming faces",
     "filling every pane with screaming pale faces",
     "looming up close behind a fleeing man",
@@ -3122,7 +3124,6 @@ _BUCKETS = (
     (_S_DOUBLE_IDLE, "idle", "n", _A, _A, ""),
     (_S_DOUBLE_MIRROR, "event", "n", frozenset({"room", "structure"}), _A, ""),
     (_S_VINE_EV, "event", "n", _A, _A, ""),
-    (_S_VINE_EV_GROUND, "event", "n", _GROUND, _A, ""),
     (_S_VINE_EV_TREE, "event", "n", _GROUND | _LIFE, _A, ""),
     (_S_VINE_EV_GORE, "event", "c", _A, _A, ""),
     (_S_VINE_ACT, "activity", "n", _A, _A, ""),
@@ -3331,7 +3332,6 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "strangling thorn vine": (
         _S_VINE_EV
         + _S_VINE_EV_TREE
-        + _S_VINE_EV_GROUND
         + _S_VINE_EV_GORE
         + _S_VINE_ACT
         + _S_VINE_IDLE

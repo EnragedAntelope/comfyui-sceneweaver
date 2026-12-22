@@ -4657,7 +4657,7 @@ _OWN_STATIC_UNIT = (
 _OWN_BEAST_MACHINE = (
     "lunging at an armoured raider",
     "snarling over a fallen armoured raider",
-    "biting a small survey drone in half in a burst of sparks",
+    "biting a small survey drone in half",
     "lowering its head to scan a trail",
     "standing guard over a wounded salvager",
     "pulling a trapped miner out of fallen rubble",
@@ -12467,7 +12467,7 @@ SITUATION_TIERS.update({
     "plugging a split seam as vapour pours out of it": "event",
     "lunging at an armoured raider": "event",
     "snarling over a fallen armoured raider": "event",
-    "biting a small survey drone in half in a burst of sparks": "event",
+    "biting a small survey drone in half": "event",
     "lowering its head to scan a trail": "activity",
     "standing guard over a wounded salvager": "activity",
     "pulling a trapped miner out of fallen rubble": "event",
@@ -12526,7 +12526,7 @@ SITUATION_TIERS.update({
 TAGS[SITUATION_FIELD].update({
     "lunging at an armoured raider": "conflict_only",
     "snarling over a fallen armoured raider": "conflict_only",
-    "biting a small survey drone in half in a burst of sparks": "conflict_only",
+    "biting a small survey drone in half": "conflict_only",
     "lowering its head to scan a trail": "neutral",
     "standing guard over a wounded salvager": "neutral",
     "pulling a trapped miner out of fallen rubble": "neutral",
@@ -12662,7 +12662,7 @@ TAGS[SITUATION_FIELD].update({
 _add_needs(SITUATION_FIELD, {
     "lunging at an armoured raider": frozenset({"floor"}),
     "snarling over a fallen armoured raider": frozenset({"floor"}),
-    "biting a small survey drone in half in a burst of sparks": frozenset({"floor"}),
+    "biting a small survey drone in half": frozenset({"floor"}),
     "lowering its head to scan a trail": frozenset({"floor"}),
     "standing guard over a wounded salvager": frozenset({"floor"}),
     "pulling a trapped miner out of fallen rubble": frozenset({"floor"}),
@@ -12806,7 +12806,7 @@ VALUE_STANCES[SITUATION_FIELD].update({
 _add_traits(SITUATION_FIELD, {v: ("hostile-act",) for v in (
     "lunging at an armoured raider",
     "snarling over a fallen armoured raider",
-    "biting a small survey drone in half in a burst of sparks",
+    "biting a small survey drone in half",
     "bracing behind a battered shield as plasma bolts burst against it",
     "firing twin arm cannons at an attacking starship",
     "tearing the engine off an attacking starship",
