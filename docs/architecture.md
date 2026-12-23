@@ -3494,7 +3494,7 @@ coherent. In practice:
 Considered and dropped: a jack-in-the-box (a toy, not a threat), a drained
 swimming pool, a bridge city (each failed its wording render).
 
-## After 0.12.0 (unreleased): scenes of two or more subjects
+## 0.13.0: scenes of two or more subjects
 
 Every audit before this round drew one subject. This round measured two to four, and
 looked at the node in a browser in both of ComfyUI's views.
@@ -3618,14 +3618,21 @@ Reading random scenes found types drawn against their own name. A list of the ma
 every type named for a substance can draw found the rest; do the same after adding one.
 
 * **Materials.** One "golem" pool made most clay golems of stone or cast iron. An ice moon had
-  a crust of basalt, an ocean world one of dust and gravel, and a rusted water tower was
-  whitewashed stone. Each has its own pool now, and a world has a "surface", not a "crust".
+  a crust of basalt, an ocean world one of dust and gravel, and a
+  mausoleum was rotting timber. Each has its own pool now, and a world has a "surface", not a "crust".
   Colour is part of it: a "sand-beige" sea drew a desert, so the ocean world, the ice moon and
   the clay golem have their own colours too.
 * **Parts.** The acts every haunted place shares name panes, shutters, a chimney and a roof. A
-  water tower, a carnival ride and a mausoleum drew them all. `windowless-type`,
+  carnival ride and a mausoleum drew them all. `windowless-type`,
   `chimneyless-type` and `roofless-type` keep those acts to the places that have the part. A
-  new building type needs these traits if it lacks one.
+  new building type needs these traits if it lacks one. Taking acts away left the
+  ride, the mausoleum and fantasy's dwarven gate with too few, so each has acts of its own; the
+  mausoleum no longer has a church's bell, altar and choir, nor the gate a cottage's shingles
+  and washing line. The shared details follow the same rule (`window-part`, `roof-part`,
+  `wall-part`): a carnival ride bore "shattered windows", a stone circle a "great oak door".
+  Compare every type's effective act count with `main` before a release: the
+  pack-wide figure rose while these fell. The rusted water tower is gone: it was only
+  frightening when something else was in the frame.
 
 * **"Sandstone" was a colour.** It drew "sandstone basalt blocks". It is "pale tan" now.
 * **A desert has no fallen log.** `woodland-act` keeps logs, moss, meadows and undergrowth out
@@ -3669,6 +3676,7 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 
 | Pack | Was | Now | Why |
 |---|---|---|---|
+| horror type | rusted water tower, with its forms, materials and parts | removed | dull on its own |
 | sci-fi form | two stars touching at their edges | double star touching at its edges | "A white two stars" |
 | horror act | sprinting after a terrified woman with its cut strings trailing | seizing the hair of a terrified woman | the victim was drawn behind the marionette |
 | horror act | chasing a fleeing man on all fours | crawling on all fours over a fallen man | the same |

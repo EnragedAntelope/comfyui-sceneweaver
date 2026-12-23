@@ -2068,7 +2068,6 @@ class ActPlaceTests(unittest.TestCase):
             (FANTASY_PACK, "construct", "stone golem", r"stone|granite|basalt"),
             (SCIFI_PACK, "celestial body", "ice moon", r"\bice\b"),
             (SCIFI_PACK, "celestial body", "ocean world", r"\bsea\b"),
-            (HORROR_PACK, "haunted place", "rusted water tower", r"iron|steel"),
         ):
             drawn = set()
             for seed in range(120):
@@ -2102,15 +2101,15 @@ class ActPlaceTests(unittest.TestCase):
             self.assertNotIn("sandstone", pool)
 
     def test_a_place_acts_with_the_parts_it_has(self) -> None:
-        """A water tower "banging its shutters", a stone circle smoking "from its roof"."""
+        """A carnival ride "banging its shutters", a stone circle smoking "from its roof"."""
         glass, smoke = r"\b(panes?|shutters)\b", r"\bchimneys?\b"
         for pack, kind, subkind, banned in (
-            (HORROR_PACK, "haunted place", "rusted water tower", f"{glass}|{smoke}"),
             (HORROR_PACK, "haunted place", "rusted carnival ride", rf"{glass}|{smoke}|\broof\b"),
-            (HORROR_PACK, "haunted place", "family mausoleum", f"{glass}|{smoke}"),
+            (HORROR_PACK, "haunted place", "family mausoleum", rf"{glass}|{smoke}|\b(bell|altar|choir)\b"),
             (HORROR_PACK, "haunted place", "lonely lighthouse", smoke),
             (FANTASY_PACK, "structure", "standing stone circle", rf"{smoke}|\broof\b"),
             (FANTASY_PACK, "structure", "lighthouse", smoke),
+            (FANTASY_PACK, "structure", "dwarven stronghold gate", rf"{smoke}|\b(roof|shingles|eaves|washing)\b"),
         ):
             drawn = set()
             for seed in range(200):
@@ -2121,8 +2120,26 @@ class ActPlaceTests(unittest.TestCase):
                 self.assertEqual(document["entities"][0]["subkind"], subkind)
                 drawn.add(document["entities"][0]["situation"])
             with self.subTest(subkind=subkind):
-                self.assertGreater(len(drawn), 8)
+                self.assertGreater(len(drawn), 15)
                 self.assertEqual({a for a in drawn if re.search(banned, a)}, set())
+
+    def test_a_place_shows_the_parts_it_has(self) -> None:
+        """A carnival ride bore "shattered windows"; a stone circle had an oak door."""
+        for pack, kind, subkind, banned in (
+            (HORROR_PACK, "haunted place", "rusted carnival ride", r"\b(windows?|pane|gutters)\b"),
+            (HORROR_PACK, "haunted place", "family mausoleum", r"\b(windows?|pane|timber|spire)\b"),
+            (FANTASY_PACK, "structure", "standing stone circle", r"\b(windows?|doors?|gate|walls|battlements|whitewash)\b"),
+            (FANTASY_PACK, "structure", "wayside shrine", r"\b(windows?|doors?|gate|walls|battlements|whitewash)\b"),
+            (FANTASY_PACK, "structure", "dwarven stronghold gate", r"\b(window|oak)\b"),
+        ):
+            for seed in range(200):
+                _text, document = generate_scene(
+                    seed, pack, wired_entities={}, entity_count=1,
+                    widgets={"entity1_kind": kind, "entity1_subkind": subkind},
+                )
+                entity = document["entities"][0]
+                for name in ("aperture", "emitters", "surface_detail", "markings", "material", "appendages"):
+                    self.assertNotRegex(entity.get(name) or "", banned, (subkind, name, seed))
 
     def test_a_cart_never_dwarfs_and_a_building_is_never_dwarfed(self) -> None:
         """A windmill "dwarfed by" a painted travelling wagon."""

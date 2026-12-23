@@ -2288,6 +2288,8 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "brass bull": ("steam-venting muzzle",),
     "structure": ("arched gateway", "portcullis gate", "great oak door", "round stained-glass window"),
     "witch's hut": ("low crooked door", "small round window"),
+    # A ring of stones and a niche on a post have no gate or door; the dwarven gate is one.
+    "standing stone circle": (), "wayside shrine": (), "dwarven stronghold gate": (),
     "sailing ship": ("stern cabin window", "open cargo hatch", "boarding gangway"),
     "flying ship": ("stern cabin window", "open cargo hatch"),
     "river ferry": (), "hot-air balloon": (), "snow sled": (),
@@ -3096,6 +3098,15 @@ _S_DWELLING_EV = (
 )
 _S_DWELLING_ACT = ("trailing smoke from its chimneys", "drying a line of washing in the breeze",
                    "hanging lanterns along its eaves")
+#: A gate in a cliff has no roof, shingles, eaves or washing line.
+_S_DWARF_GATE_EV = (
+    "grinding open on a hall full of forge light", "shaking dust from its carvings as its doors slam shut",
+)
+_S_DWARF_GATE_EV_WAR = ("withstanding an ogre swinging a battering ram",)
+_S_DWARF_GATE_ACT = (
+    "sending out a marching column of armoured dwarves", "opening its doors to a weary trader leading a mule",
+    "burning tall braziers on either side of its doors",
+)
 _S_WINDMILL_ACT = ("turning its sails in a steady wind",)
 _S_LIGHTHOUSE_ACT_SHORE = ("sweeping a lantern beam across the waves",)
 _S_CITADEL_ACT_SKY = ("drifting slowly among the clouds",)
@@ -4478,6 +4489,9 @@ _BUCKETS = (
     (_S_ARCANE_ACT, "activity", "n", _AIR, _A, ""),
     (_S_DWELLING_EV, "event", "n", _AIR, _A, ""),
     (_S_DWELLING_ACT, "activity", "n", _AIR, _A, ""),
+    (_S_DWARF_GATE_EV, "event", "n", _AIR, _A, ""),
+    (_S_DWARF_GATE_EV_WAR, "event", "c", _AIR, _A, ""),
+    (_S_DWARF_GATE_ACT, "activity", "n", _AIR, _A, ""),
     (_S_WINDMILL_ACT, "activity", "n", _AIR, _A, ""),
     (_S_LIGHTHOUSE_ACT_SHORE, "activity", "n", _SHORE, _A, ""),
     (_S_STRUCTURE_IDLE, "idle", "n", _AIR, _A, ""),
@@ -4889,6 +4903,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
         + _S_CITADEL_EV_SKY
     ),
     "dwelling": _S_STRUCTURE_CORE + _S_DWELLING_EV + _S_DWELLING_ACT,
+    "dwarven stronghold gate": _S_STRUCTURE_CORE + _S_DWARF_GATE_EV + _S_DWARF_GATE_EV_WAR + _S_DWARF_GATE_ACT,
     "windmill": _S_STRUCTURE_CORE + _S_DWELLING_EV + _S_DWELLING_ACT + _S_WINDMILL_ACT,
     "lighthouse": _S_STRUCTURE_CORE + _S_DWELLING_EV + _S_DWELLING_ACT + _S_LIGHTHOUSE_ACT_SHORE,
     # Round XXXII
@@ -7781,14 +7796,26 @@ _add_traits(ENVIRONMENT_FIELD, {v: ("always-night",) for v in (
 _add_traits("situation", {"basking flat on a sun-warmed rock": ("sun-act",)})
 
 # A standing stone circle trailed incense "from its roof".
-_add_traits("subkind", {v: ("roofless-type",) for v in ("standing stone circle", "dwarven stronghold gate")})
-_add_traits("subkind", {v: ("chimneyless-type",) for v in ("lighthouse", "windmill", "dwarven stronghold gate")})
+_add_traits("subkind", {v: ("roofless-type",) for v in ("standing stone circle",)})
+_add_traits("subkind", {v: ("chimneyless-type",) for v in ("lighthouse", "windmill")})
 _add_traits("situation", {v: ("roof-act",) for v in (
     "trailing incense smoke from its roof", "catching a sudden gust across its roof",
 )})
 _add_traits("situation", {"trailing smoke from its chimneys": ("chimney-act",)})
-TRAIT_CONFLICTS = TRAIT_CONFLICTS + (("roofless-type", "roof-act"), ("chimneyless-type", "chimney-act"))
+_WALLLESS = ("standing stone circle", "wayside shrine")
+_add_traits("subkind", {v: ("windowless-type",) for v in (*_WALLLESS, "dwarven stronghold gate")})
+_add_traits("subkind", {v: ("wallless-type",) for v in _WALLLESS})
+_add_traits("emitters", {"lantern-hung window": ("window-part",)})
+_add_traits("surface_detail", {v: ("wall-part",) for v in (
+    "ivy climbing the walls", "crumbling battlements", "arrow-scarred walls", "fresh whitewash",
+)})
+_add_traits("markings", {"painted crests above the gate": ("wall-part",)})
+TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
+    ("windowless-type", "window-part"), ("wallless-type", "wall-part"),
+) + (("roofless-type", "roof-act"), ("chimneyless-type", "chimney-act"))
 TRAIT_REASONS.update({
+    "windowless-type|window-part": "this place has no windows",
+    "wallless-type|wall-part": "this place has no walls",
     "roofless-type|roof-act": "this place has no roof",
     "chimneyless-type|chimney-act": "this building has no chimney",
 })

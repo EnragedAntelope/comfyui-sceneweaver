@@ -10,7 +10,7 @@ genre is a data module and two registration lines.
 
 _Last verified: 2026-12-23_
 
-- **Status:** `main` is v0.12.0, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.13.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -45,8 +45,13 @@ _Last verified: 2026-12-23_
   draws for some locked parts), reports a kept lock's conflict only when the
   finished scene has one, fixes English a model reads literally, and ships Round
   XXXIII: new places and subjects in all three packs ("0.12.0" in
-  `docs/architecture.md`). Registry (checked 2026-12-22): 0.11.1 is Active, the
-  first since 0.8.0, and 0.12.0 was Pending at its publish; the versions between carry the recreate code's known false
+  `docs/architecture.md`). 0.13.0 makes a relation fit what both subjects are doing,
+  keeps an act to the places that have what it names and a building to the parts it
+  has, gives every type that can flee an act for it, adds night as a Place state in
+  fantasy and horror, stops rain in deserts, sweeps scenes of two or more subjects,
+  shows the run readout in Nodes 2.0 and adds the nodes' help pages ("0.13.0" in
+  `docs/architecture.md`). Registry (checked 2026-12-23): 0.11.1 is Active, the
+  first since 0.8.0, and 0.12.0 is still Pending; the versions between carry the recreate code's known false
   positive (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
   the `coherence-round-*` branches).
@@ -67,12 +72,7 @@ _Last verified: 2026-12-23_
   `docs/round-xxxiii-render-status.md`). Scene
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
-- **In progress:** `temp/next-round`, unreleased and without a version bump on purpose:
-  it waits for the next release, 0.13.0. It makes a relation fit what both subjects are doing,
-  keeps an act to the places that have what it names, gives every type that can flee an
-  act for it, adds night as a Place state in fantasy and horror, stops rain in deserts,
-  sweeps scenes of two or more subjects, shows the run readout in Nodes 2.0 and adds
-  the nodes' help pages ("After 0.12.0" in `docs/architecture.md`). Every merge to
+- **In progress:** nothing on a branch. Every merge to
   `main` beyond docs carries a version bump, which publishes. 0.8.0 went through three render batches
   (Round XXX), two of them reviewed by the maintainer, who keeps
   render-testing;
@@ -106,8 +106,8 @@ _Last verified: 2026-12-23_
     its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
     renames one sci-fi act, listed in "Round XXXII content"; 0.10.1 renames two
     horror acts and drops one, listed in its section; 0.12.0 replaces the acts listed
-    in `docs/round-xxxiii-render-status.md`; the unreleased branch renames the values
-    tabled in "After 0.12.0"). Release notes live in commit messages, never in
+    in `docs/round-xxxiii-render-status.md`; 0.13.0 renames the values
+    tabled in its section). Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
@@ -376,11 +376,14 @@ that reads a gitignored file passes locally and fails on a clean checkout.
 - **A type is made of what its name says.** A pool keyed by group or kind gave a clay golem cast
   iron and an ocean world gravel. A type named for a substance or missing a common part
   (windows, a chimney, a roof) gets its own pool or a `...less-type` trait; its colours too.
+- **Compare variety per type, not per pack.** Several buildings lost a quarter of their acts
+  while the pack-wide figure rose. Lock each type, count its effective acts on `main` and
+  on the branch, and author replacements for any type that fell.
 - **Read random scenes after the gates are green.** Every class added after 0.12.0 was found by
   reading a few dozen scenes of one and two subjects aloud, with all gates passing.
 - **An act that names a thing declares the place that has it**, and its witness counts:
   a priest needs `dry`, a sleeper `footing`. Look for misses by sampling real scenes, not
-  by crossing the act table with the place table ("After 0.12.0").
+  by crossing the act table with the place table ("0.13.0").
 - **One readout, both views.** Nodes 2.0 never calls `onDrawForeground`; anything the
   user must see is a DOM widget, appended last and never serialized.
 - **Verify the node face in a browser, in both views.** The jsdom suite drives the real

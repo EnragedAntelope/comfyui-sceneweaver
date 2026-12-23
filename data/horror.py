@@ -658,7 +658,7 @@ SUBKIND_GROUPS: dict[str, tuple[str, ...]] = {
     "dwelling": ("abandoned farmhouse", "gothic manor", "isolated cabin", "derelict motel"),
     "sacred ruin": ("ruined chapel", "family mausoleum", "boarded-up church"),
     "attraction": ("rusted carnival ride", "derelict funhouse"),
-    "landmark": ("lonely lighthouse", "rotting windmill", "rusted water tower"),
+    "landmark": ("lonely lighthouse", "rotting windmill"),
     # Round XXVI variety: the places the sick were taken, never their patients
     # as monsters (docs/genre-roadmap.md content guidelines).
     "institution": ("condemned hospital", "shuttered sanatorium"),
@@ -748,7 +748,6 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "sacred ruin": ("plague-era", "gutted", "sinking"),
     "attraction": ("seaside", "travelling", "burnt-out"),
     "landmark": ("coastal", "prairie", "lightning-struck"),
-    "rusted water tower": ("seaside", "farm-town", "storm-bent"),
     "institution": ("wartime", "victorian", "flood-damaged"),
     "swarm of cockroaches": ("sewer-bred", "kitchen-fat", "albino"),
     "swarm of spiders": ("cellar-dwelling", "wolf-pack", "web-shrouded"),
@@ -852,9 +851,6 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     ),
     "landmark": (
         "salt-pitted whitewashed stone", "sun-cracked weatherboard", "scorched and split timber",
-    ),
-    "rusted water tower": (
-        "salt-pitted riveted iron", "sun-cracked painted steel", "buckled corrugated steel",
     ),
     "institution": ("bomb-chipped concrete", "glazed tile over brick", "tide-marked stucco"),
     "swarm of cockroaches": (
@@ -1006,7 +1002,6 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "derelict funhouse": ("garish funhouse facade", "clown-faced funhouse front") + ("leaning facade with a giant grinning mouth", "two-storey frontage with crooked windows",),
     "lonely lighthouse": ("tall white tower on the rocks", "squat stone light tower") + ("striped tower with a keeper's cottage", "iron light tower on a jetty",),
     "rotting windmill": ("timber mill tower with broken sails", "stone windmill tower") + ("post mill with a sagging body", "squat smock mill",),
-    "rusted water tower": ("bulbous tank on stilt legs", "tall cylindrical tank on a frame") + ("round tank on a brick plinth", "riveted tank with a ladder cage",),
     "condemned hospital": ("long condemned ward wing", "brick hospital block with a clock tower") + ("hospital block with boarded windows", "hospital wing with a collapsed roof",),
     "shuttered sanatorium": ("long building with rows of shuttered balconies", "hilltop sanatorium block") + ("long wing with a domed rotunda", "terraced wards on a slope",),
     # swarm
@@ -1151,10 +1146,12 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     # haunted place
     "dwelling": ("weathered clapboard", "blackened brick", "rotting timber", "moss-streaked stone") + _VARIANT_MATERIAL["dwelling"],
     "sacred ruin": ("moss-streaked stone", "blackened brick", "weathered marble", "rotting timber") + _VARIANT_MATERIAL["sacred ruin"],
+    # A tomb of "rotting timber" with a spire drew a cottage chapel.
+    "family mausoleum": (
+        "moss-streaked stone", "blackened brick", "weathered marble", "rain-worn granite",
+    ) + _VARIANT_MATERIAL["sacred ruin"],
     "attraction": ("rust-streaked steel", "peeling painted plywood") + _VARIANT_MATERIAL["attraction"],
     "landmark": ("weathered clapboard", "rust-streaked steel", "moss-streaked stone") + _VARIANT_MATERIAL["landmark"],
-    # A "rusted" tower of whitewashed stone.
-    "rusted water tower": ("rust-streaked steel", "patched riveted iron") + _VARIANT_MATERIAL["rusted water tower"],
     "institution": ("soot-stained brick", "cracked render over brick", "moss-streaked stone") + _VARIANT_MATERIAL["institution"],
     # swarm
     "swarm of cockroaches": ("glossy chitin shells",) + _VARIANT_MATERIAL["swarm of cockroaches"],
@@ -1374,14 +1371,13 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     # haunted place
     "dwelling": ("sagging porch", "crooked chimney", "broken shutter", "weathervane"),
     "sacred ruin": ("leaning stone cross", "crumbling spire", "iron-barred gate"),
+    "family mausoleum": ("leaning stone cross", "cracked marble urn", "iron-barred gate"),
     "rusted carnival ride": ("rusted arm of gondolas", "peeling painted clown face"),
     "derelict funhouse": ("peeling painted clown face", "cracked plaster clown statue"),
     # "broken sail" is a windmill part; the bare "landmark" kind key used to
-    # cover all three landmark subkinds, so a lighthouse and a water tower
-    # grew sails too (round-xvi's kind-level-pool-is-a-trap shape).
+    # cover every landmark subkind, so a lighthouse grew sails too (round-xvi's kind-level-pool-is-a-trap shape).
     "lonely lighthouse": ("rusted access ladder", "cracked lamp-room glass"),
     "rotting windmill": ("rusted access ladder", "broken sail"),
-    "rusted water tower": ("rusted access ladder", "corroded support strut"),
     "institution": ("row of boarded windows", "rusted iron fire escape", "collapsed entrance portico"),
     "swarm": (),
 }
@@ -1436,7 +1432,6 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "sacred ruin": ("guttering candle behind a broken pane", "rusted grave lantern at its gate"),
     "lonely lighthouse": ("faint lamp high in its lamp room",),
     "rotting windmill": ("lamp in a high broken window",),
-    "rusted water tower": ("blinking red warning lamp",),
     "institution": ("lamp in an upstairs window", "lamp in a top-floor ward window"),
     "attraction": ("string of bare bulbs", "flickering marquee light"),
     "phantom vehicle": ("flickering carriage lamp", "light behind its glass"),
@@ -1544,7 +1539,6 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "cracked mirror": (),
     "antique rocking chair": ("worn wicker seat",),
     "haunted place": ("front door hanging open", "cellar door", "gaping broken window"),
-    "rusted water tower": (),
     "attraction": ("boarded-up entrance", "gaping clown-mouth entrance"),
     "phantom vehicle": ("side hatch hanging open", "row of cracked panes"),
     "swarm": (),
@@ -1729,7 +1723,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "ribbon sash", "tiny bow tie", "gilded crest", "cracked plaster clown statue",
             "brass pendulum", "sagging porch", "crooked chimney", "weathervane",
             "rusted arm of gondolas", "peeling painted clown face", "rusted access ladder",
-            "jutting rib", "cracked lamp-room glass", "corroded support strut",
+            "jutting rib", "cracked lamp-room glass",
             "row of boarded windows", "rusted iron fire escape", "collapsed entrance portico",
             "ragged stump of a neck", "barbed stone tail", "length of cut string",
             "silver coffin rail", "row of curtained panes", "tall smoking smokestack",
@@ -1743,7 +1737,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "grasping hand", "pin-studded shoulder", "curling ram horn", "cloven hoof", "stubby horn",
         )),
         ("a small set", (
-            "leaning stone cross", "twisted spike", "broken shutter", "broken sail",
+            "leaning stone cross", "cracked marble urn", "twisted spike", "broken shutter", "broken sail",
             "trailing tatter",
                          "fused extra arm")),
         ("a limb set", ("long spindly finger", "sucker-lined tentacle", "barbed tentacle",
@@ -1753,7 +1747,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
         ("a lone part", ("spectral flame in its chest", "inner light in its chest",
                          "guttering candle behind a broken pane", "rusted grave lantern at its gate",
                          "faint lamp high in its lamp room", "lamp in a high broken window",
-                         "blinking red warning lamp", "lamp in a top-floor ward window",
+                         "lamp in a top-floor ward window",
                          "luminous vein along its flank",
                          "hooded lantern", "guttering candle", "flashlight beam",
                          "faint inner light", "lamp in an upstairs window", "flickering porch lamp",
@@ -2487,6 +2481,9 @@ _OWN_DWELLING_2 = (
 
 _OWN_SACRED_RUIN_0 = (
     "tolling its cracked bell all by itself",
+)
+
+_OWN_SACRED_ANGEL = (
     "toppling a stone angel from its roof",
 )
 
@@ -2515,6 +2512,35 @@ _OWN_LANDMARK_1 = (
 _OWN_LANDMARK_2 = (
     "creaking as something climbs inside it",
     "moaning a low note in the wind",
+)
+
+#: A ride and a tomb have no panes, shutters or chimney, so each has
+#: acts of its own in place of the ones the shared core cannot give it.
+_OWN_RIDE_EV = (
+    "trapping a screaming man under a jammed safety bar",
+    "throwing sparks as it spins far too fast",
+    "dragging a screaming night watchman by his coat",
+    "flinging a loose seat through the air",
+)
+_OWN_RIDE_ACT = (
+    "carrying a grinning mannequin in every seat",
+    "showing a hunched clown waiting in one of its seats",
+    "dripping black oil onto its empty seats",
+    "carrying a lone pale passenger slowly around",
+)
+_OWN_MAUSOLEUM_EV = (
+    "splitting open as a clawed creature forces its way out",
+    "pouring grave dirt over a terrified mourner",
+    "shaking dust from its walls as something pounds inside",
+    "swinging its door wide on an empty coffin",
+    "spilling a carpet of rats from its open door",
+    "trapping a screaming gravedigger in its doorway",
+)
+_OWN_MAUSOLEUM_ACT = (
+    "drawing a sleepwalking woman to its open door",
+    "leaking a cold green light from under its door",
+    "showing deep claw marks down the inside of its open door",
+    "drawing a line of hooded figures up to its door",
 )
 
 _OWN_INSTITUTION_0 = (
@@ -3115,9 +3141,14 @@ _BUCKETS = (
     (_OWN_DWELLING_1, "activity", "n", _A, _A, ""),
     (_OWN_DWELLING_2, "idle", "n", _A, _A, ""),
     (_OWN_SACRED_RUIN_0, "event", "n", _A, _A, ""),
+    (_OWN_SACRED_ANGEL, "event", "n", _A, _A, ""),
     (_OWN_SACRED_RUIN_1, "activity", "n", _A, _A, ""),
     (_OWN_SACRED_RUIN_2, "idle", "n", _A, _A, ""),
     (_OWN_SACRED_RUIN_3, "idle", "n", _GROUND, _A, "d"),
+    (_OWN_RIDE_EV, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_OWN_RIDE_ACT, "activity", "n", frozenset({"air", "floor"}), _A, ""),
+    (_OWN_MAUSOLEUM_EV, "event", "n", _GRAVE | {"air", "floor"}, _A, ""),
+    (_OWN_MAUSOLEUM_ACT, "activity", "n", _GRAVE | {"air", "floor"}, _A, ""),
     (_OWN_LANDMARK_0, "event", "n", _A, _A, ""),
     (_OWN_LANDMARK_1, "idle", "n", _SKY, _A, "d"),
     (_OWN_LANDMARK_2, "activity", "n", _A, _A, ""),
@@ -3287,7 +3318,14 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "dressmaker's mannequin": _S_OBJECT_CORE + _S_MANNEQUIN_EV + _S_MANNEQUIN_ROOM,
     "haunted place": _S_PLACE_CORE,
     "attraction": _S_PLACE_CORE + _OWN_ATTRACTION_0 + _OWN_ATTRACTION_1,
-    "rusted carnival ride": _S_PLACE_CORE + _S_RIDE_ACT + _OWN_ATTRACTION_0 + _OWN_ATTRACTION_1,
+    "rusted carnival ride": (
+        _S_PLACE_CORE + _S_RIDE_ACT + _OWN_ATTRACTION_0 + _OWN_ATTRACTION_1 + _OWN_RIDE_EV + _OWN_RIDE_ACT
+    ),
+    # The bell, the altar steps and the choir loft are a church's.
+    "family mausoleum": (
+        _S_PLACE_CORE + _OWN_SACRED_ANGEL + _OWN_SACRED_RUIN_2 + _OWN_SACRED_RUIN_3 + _OWN_MAUSOLEUM_EV
+        + _OWN_MAUSOLEUM_ACT
+    ),
     "lonely lighthouse": _S_PLACE_CORE + _S_LIGHTHOUSE_ACT + _OWN_LANDMARK_0 + _OWN_LANDMARK_1 + _OWN_LANDMARK_2,
     "institution": _S_PLACE_CORE + _S_INSTITUTION_EV + _S_INSTITUTION_GROUND + _OWN_INSTITUTION_0 + _OWN_INSTITUTION_1,
     "amalgam": _S_ELDRITCH_CORE + _OWN_AMALGAM_0 + _OWN_AMALGAM_1 + _OWN_AMALGAM_2,
@@ -3302,7 +3340,10 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "stalker": _S_MORTAL_CORE + _OWN_STALKER_0 + _OWN_STALKER_1 + _OWN_STALKER_2 + _OWN_STALKER_3 + _OWN_STALKER_4,
     "dwelling": _S_PLACE_CORE + _OWN_DWELLING_0 + _OWN_DWELLING_1 + _OWN_DWELLING_2,
-    "sacred ruin": _S_PLACE_CORE + _OWN_SACRED_RUIN_0 + _OWN_SACRED_RUIN_1 + _OWN_SACRED_RUIN_2 + _OWN_SACRED_RUIN_3,
+    "sacred ruin": (
+        _S_PLACE_CORE + _OWN_SACRED_RUIN_0 + _OWN_SACRED_ANGEL + _OWN_SACRED_RUIN_1 + _OWN_SACRED_RUIN_2
+        + _OWN_SACRED_RUIN_3
+    ),
     "landmark": _S_PLACE_CORE + _OWN_LANDMARK_0 + _OWN_LANDMARK_1 + _OWN_LANDMARK_2,
     "headless horseman": (
         _S_HORSEMAN_RETREAT
@@ -3887,7 +3928,6 @@ _SUBKIND_NEEDS: dict[str, frozenset[str]] = {
     "bone-and-sinew colossus": frozenset({"vast"}),
     "lonely lighthouse": frozenset({"shoreline"}),
     "rotting windmill": frozenset({"ground"}),
-    "rusted water tower": frozenset({"ground"}),
     # A ride or a funhouse outside a fairground was drawn on a moor and in a
     # flooded street; a motel in snowbound pine woods. Each needs its own place.
     "rusted carnival ride": frozenset({"ground", "fairground"}),
@@ -4301,6 +4341,11 @@ AFFORDANCE_ALLOWLIST: frozenset[str] = frozenset({
     # Named for what it is, not where it stands; its needs are declared.
     "thing beneath the ice", "boarded-up church", "boarded-up village square",
     "hospital corridor after closing", "peeling hotel hallway",
+    # The tomb's own walls and door.
+    "shaking dust from its walls as something pounds inside", "drawing a sleepwalking woman to its open door",
+    "leaking a cold green light from under its door", "showing deep claw marks down the inside of its open door",
+    "swinging its door wide on an empty coffin", "spilling a carpet of rats from its open door",
+    "trapping a screaming gravedigger in its doorway", "drawing a line of hooded figures up to its door",
 })
 
 STANCE_KEYWORDS: dict[str, tuple[str, ...]] = {
@@ -4924,7 +4969,6 @@ _add_traits("form", {v: ("stone-built",) for v in (
     "squat stone tomb with iron doors", "columned marble tomb",
 )})
 _add_traits("form", {v: ("metal-built",) for v in (
-    "bulbous tank on stilt legs", "tall cylindrical tank on a frame",
     "rusted swing carousel on a steel frame", "stalled ferris wheel on a steel frame",
 )})
 _add_traits("material", {v: ("timber-material",) for v in ("weathered clapboard", "rotting timber")})
@@ -5213,9 +5257,9 @@ TRAIT_REASONS.update({
     "arid-place|season-aspect": "a desert town has no trees to drop leaves or branches",
 })
 
-# A water tower "banging its shutters", a mausoleum with a smoking chimney: the acts every
+# A carnival ride "banging its shutters", a mausoleum with a smoking chimney: the acts every
 # haunted place shares name parts that not every place has.
-_WINDOWLESS = ("rusted carnival ride", "rusted water tower", "family mausoleum")
+_WINDOWLESS = ("rusted carnival ride", "family mausoleum")
 _add_traits("subkind", {v: ("windowless-type",) for v in _WINDOWLESS})
 _add_traits("subkind", {v: ("chimneyless-type",) for v in (
     *_WINDOWLESS, "ruined chapel", "boarded-up church", "derelict funhouse", "lonely lighthouse", "rotting windmill",
@@ -5233,11 +5277,19 @@ _add_traits("situation", {v: ("chimney-act",) for v in (
 _add_traits("situation", {v: ("roof-act",) for v in (
     "losing a chunk of its roof", "drawing a crooked line of crows to its roof",
 )})
+# The same for the shared details: a carnival ride bore "shattered windows".
+_add_traits("surface_detail", {"shattered windows": ("window-part",), "sagging gutters": ("roof-part",)})
+_add_traits("markings", {"boarded-over windows": ("window-part",)})
+_add_traits("aperture", {"gaping broken window": ("window-part",)})
+_add_traits("emitters", {"guttering candle behind a broken pane": ("window-part",)})
 TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
+    ("windowless-type", "window-part"), ("roofless-type", "roof-part"),
     ("windowless-type", "window-act"), ("chimneyless-type", "chimney-act"), ("roofless-type", "roof-act"),
 )
 TRAIT_REASONS.update({
     "windowless-type|window-act": "this place has no windows",
+    "windowless-type|window-part": "this place has no windows",
+    "roofless-type|roof-part": "this place has no roof",
     "chimneyless-type|chimney-act": "this place has no chimney",
     "roofless-type|roof-act": "this place has no roof",
 })
