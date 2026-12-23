@@ -1547,20 +1547,26 @@ def _redraw_triggers(
     The trigger is drawn away from every value that fires the rule. A trigger
     with nothing else to draw keeps its value, so a lock never empties another
     field; the caller then reports the conflict. True when anything moved.
+
+    Two triggers can hold each other in place (a petrified beast allows only stone
+    acts, a stone act only a petrified beast). When nothing moves, the first is
+    drawn as if the second were free and the second then follows it; if the pair
+    still fires a rule, the scene is put back as it was.
     """
     current = state.get(target)
-    moved = False
-    for rule, trigger, bound_target, triggers in _bound_rules(pack, slots):
-        if bound_target != target or trigger in locked_paths:
-            continue
-        if state.get(trigger) not in triggers:
-            continue
-        if not _rule_breaks(rule, current):
-            continue
-        definition = address_of.get(trigger)
-        if definition is None:
-            continue
-        forbidden = set(triggers) | banned.get(trigger, set())
+
+    def firing() -> "list[tuple[str, Any]]":
+        return [
+            (trigger, triggers)
+            for rule, trigger, bound_target, triggers in _bound_rules(pack, slots)
+            if bound_target == target and trigger not in locked_paths
+            and state.get(trigger) in triggers and _rule_breaks(rule, current)
+            and trigger in address_of
+        ]
+
+    def redraw(trigger: str, triggers: Any, bans: "set[str]") -> bool:
+        definition = address_of[trigger]
+        forbidden = set(triggers) | bans
         is_control = definition.base in _control_fields(pack) and definition.slot is not None
         if is_control:
             forbidden |= _control_values_ruled_out_by_locks(
@@ -1575,15 +1581,38 @@ def _redraw_triggers(
         if replacement is None and sticky:
             replacement = _draw(rng, pack, definition, scope, scene_filter, forbidden)
         if replacement is None:
-            continue
+            return False
         state[trigger] = replacement
-        moved = True
         if is_control:
             _rescope_slot(
                 rng, pack, state, address_of, locked_paths,
                 scene_filter, definition.slot, {definition.base}, nulled,
             )
-    return moved
+        return True
+
+    def settle(bans: "Mapping[str, set[str]]") -> bool:
+        moved = False
+        for trigger, triggers in firing():
+            if state.get(trigger) in triggers and redraw(trigger, triggers, bans.get(trigger, set())):
+                moved = True
+                bans = _banned_by_state(pack, state, address_of, scene_filter, slots)
+        return moved
+
+    if settle(banned):
+        return True
+    held = firing()
+    if len({trigger for trigger, _ in held}) < 2:
+        return False
+    before, nulled_before = dict(state), set(nulled)
+    if redraw(*held[0], set()):
+        settle(_banned_by_state(pack, state, address_of, scene_filter, slots))
+        if not firing():
+            return True
+    state.clear()
+    state.update(before)
+    nulled.clear()
+    nulled.update(nulled_before)
+    return False
 
 
 def _apply_constraints(
@@ -1660,6 +1689,10 @@ def _apply_constraints(
                         slots, target, banned, sticky_bans, nulled,
                     ):
                         changed = True
+                        # The rest of this pass judges the scene as it now is: against
+                        # the old one, a state and an act that depend on each other
+                        # both moved and swapped places until the passes ran out.
+                        banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
                         continue
                     # Nothing else could move; ``_warn_broken_locks`` reports it
                     # if the settled scene still breaks the rule.
@@ -1773,9 +1806,38 @@ def _apply_constraints(
     _silence_head_noun_repeats(
         pack, state, address_of, locked_paths, rng, scene_filter, slots
     )
+    _redraw_twin_acts(pack, state, address_of, locked_paths, rng, scene_filter, slots)
     _redraw_stale_counts(pack, state, address_of, locked_paths, rng, scene_filter, slots)
     _silence_word_echoes(pack, state, locked_paths, slots)
     _warn_broken_locks(pack, state, locked_paths, slots, warnings)
+
+
+def _redraw_twin_acts(
+    pack: GenrePack,
+    state: dict[str, str | None],
+    address_of: Mapping[str, FieldDef],
+    locked_paths: "set[str]",
+    rng: random.Random,
+    scene_filter: str,
+    slots: int,
+) -> None:
+    """Give a subject its own act when another subject already does the same one.
+
+    Two subjects described with one act read as a single subject copied. The later
+    slot moves first; a locked act stays, and so does the only act a slot has.
+    """
+    paths = [slot_path(slot, SITUATION_FIELD) for slot in range(slots, 0, -1)]
+    for path in paths:
+        taken = {state.get(other) for other in paths if other != path} - {None}
+        if state.get(path) not in taken or path in locked_paths:
+            continue
+        banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
+        replacement = _draw(
+            rng, pack, address_of[path], _scope_for(pack, state, path), scene_filter,
+            taken | banned.get(path, set()) | _values_that_would_break(pack, state, path, slots),
+        )
+        if replacement is not None:
+            state[path] = replacement
 
 
 def _redraw_stale_counts(

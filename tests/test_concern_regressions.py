@@ -13,12 +13,13 @@ from typing import Callable, Mapping
 
 from data import fantasy as FANTASY
 from data import horror as HORROR
-from data.genre import POSTURE_VERBS, _FAR_PLACEMENT, GenrePack, archetype_for, subjects, type_field, affordances_of, group_of, pool_for, resolved_needs
+from data.genre import POSTURE_VERBS, RANDOM, relation_key, _FAR_PLACEMENT, GenrePack, archetype_for, subjects, type_field, affordances_of, group_of, pool_for, resolved_needs
 from data.fantasy import FANTASY_PACK
 from data.horror import HORROR_PACK
 from data.scifi import SCIFI_PACK
 from engine.grammar import head_is_plural
 from engine.scene import generate_entity, generate_scene
+from scripts.coherence_sweep import pair_classes
 
 SEEDS = 120
 
@@ -1697,6 +1698,114 @@ class HandBudgetTests(unittest.TestCase):
                         over.setdefault(key, seed)
             with self.subTest(pack=pack.slug):
                 self.assertEqual(over, {}, f"{pack.slug}: more than two hands of items {list(over)[:3]}")
+
+
+class PairTests(unittest.TestCase):
+    """Scenes of two subjects: what one does must allow what it does to the other."""
+
+    @staticmethod
+    def _document(relation: str, first: str, second: str) -> dict:
+        return {
+            "entities": [{"index": 1, "situation": first}, {"index": 2, "situation": second}],
+            "relations": [{"endpoints": [1, 2], "value": relation}],
+        }
+
+    def test_the_sweep_sees_a_planted_pair(self) -> None:
+        for relation, first in (
+            ("hunting", "sleeping on a hoard of gold"), ("pursuing", "kneeling in prayer"),
+            ("attacking", "fleeing through an asteroid field"),
+        ):
+            with self.subTest(first=first):
+                self.assertEqual(
+                    pair_classes(self._document(relation, first, "standing guard")), ["relation-against-act"]
+                )
+        self.assertEqual(
+            pair_classes(self._document("watching", "standing guard", "standing guard")), ["twin-act"]
+        )
+        self.assertEqual(  # The sleeper is not the subject.
+            pair_classes(self._document("hunting", "stealing a ring from a sleeping traveller", "roaring")), []
+        )
+
+    def test_pairs_of_subjects_agree(self) -> None:
+        for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
+            bad: dict[str, int] = {}
+            for seed in range(400):
+                _text, document = generate_scene(
+                    seed, pack, widgets={relation_key(1, 2): RANDOM}, wired_entities={}, entity_count=2
+                )
+                for entity in document["entities"]:
+                    if not entity.get("situation"):
+                        bad["no-situation"] = seed
+                for name in pair_classes(document):
+                    bad[name] = seed
+            with self.subTest(pack=pack.slug):
+                self.assertEqual(bad, {})
+
+    def test_a_relation_fits_the_size_and_the_body(self) -> None:
+        """A small station "towered over" a warship, a wreck was "attacked", a ghost carried off."""
+        big = {"looming over", "towering over", "dwarfing"}
+        for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
+            small = {v for v, t in pack.value_traits["scale"].items() if "small-scale" in t}
+            bad: list = []
+            for seed in range(500):
+                _text, document = generate_scene(
+                    seed, pack, widgets={relation_key(1, 2): RANDOM}, wired_entities={}, entity_count=2
+                )
+                for relation in document["relations"]:
+                    first, second = (document["entities"][i - 1] for i in relation["endpoints"])
+                    value = relation["value"]
+                    if (
+                        (value in big and first.get("scale") in small)
+                        or (value in {"half-hidden behind", "dwarfed by"} and second.get("scale") in small)
+                        or (value == "attacking" and second["kind"] in {"wreck", "artifact", "haunted place"})
+                        or (value in {"dragging", "carrying off", "feeding on"}
+                            and second["kind"] in {"spirit", "swarm"})
+                    ):
+                        bad.append((seed, value, first["kind"], second["kind"]))
+            with self.subTest(pack=pack.slug):
+                self.assertEqual(bad, [])
+
+    def test_a_locked_relation_moves_the_act(self) -> None:
+        """A sleeping subject wakes for a locked "hunting". A state and an act that each
+        hold the other in place can still defeat it, rarely, and then it is reported."""
+        for pack, relation in (
+            (SCIFI_PACK, "pursuing"), (FANTASY_PACK, "hunting"), (HORROR_PACK, "stalking"),
+        ):
+            kept = 0
+            for seed in range(300):
+                _text, document = generate_scene(
+                    seed, pack, widgets={relation_key(1, 2): relation}, wired_entities={}, entity_count=2
+                )
+                self.assertEqual([r["value"] for r in document["relations"]], [relation])
+                if pair_classes(document):
+                    kept += 1
+                    self.assertTrue(any("kept the locked value" in w for w in document["_meta"]["warnings"]))
+            with self.subTest(pack=pack.slug):
+                self.assertLessEqual(kept, 1)
+
+    def test_a_locked_act_is_kept_by_both_subjects(self) -> None:
+        act = "standing powered down beside a gate"
+        _text, document = generate_scene(
+            3, SCIFI_PACK, wired_entities={}, entity_count=2,
+            widgets={"entity1_kind": "robot or mech", "entity2_kind": "robot or mech",
+                     "entity1_situation": act, "entity2_situation": act},
+        )
+        self.assertEqual([e["situation"] for e in document["entities"]], [act, act])
+
+    def test_a_ruined_keep_is_never_new(self) -> None:
+        """A "newly built ruined keep"."""
+        new = {v for v, t in FANTASY_PACK.value_traits["condition"].items() if "pristine-state" in t}
+        self.assertIn("newly built", new)
+        drawn = set()
+        for seed in range(400):
+            _text, document = generate_scene(
+                seed, FANTASY_PACK, wired_entities={}, entity_count=1,
+                widgets={"entity1_kind": "structure", "entity1_subkind": "ruined keep"},
+            )
+            self.assertEqual(document["entities"][0]["subkind"], "ruined keep")
+            drawn.add(document["entities"][0].get("condition"))
+        self.assertGreater(len(drawn), 3)
+        self.assertEqual(drawn & new, set())
 
 
 if __name__ == "__main__":

@@ -3498,6 +3498,46 @@ swimming pool, a bridge city (each failed its wording render).
 Every audit before this round drew one subject. This round measured two to four, and
 looked at the node in a browser in both of ComfyUI's views.
 
+### A relation has to fit what both subjects are doing
+
+* **Found.** A relation was checked against what each subject *is*
+  (`relation_roles`) and never against what it is *doing*: a sleeping dragon was
+  "hunting", a kobold fleeing with a trinket was "hunting" too, and two subjects ran
+  from each other. A locked relation had the same hole.
+* **Fixed** with ordinary `exclude` rules at the end of each pack's constraints, with
+  the act or the condition as the trigger. The relation is re-drawn; when the relation
+  is locked, the act moves instead. `_AWAY_ACTS` and `_ASLEEP_ACTS` hold the acts a
+  tier cannot tell apart; a new act of someone fleeing, hiding or asleep joins them.
+* **Size and body.** "Looming over" needs a subject its own scale word does not call
+  small. "Attacking" needs a `target` (not a wreck, a world or a relic); horror's
+  "dragging", "feeding on" and "carrying off" need a `solid` one (not a ghost or a swarm).
+* **Twin acts.** Two subjects given the same act read as one subject copied.
+  `_redraw_twin_acts` moves the later one; a locked act and an only act stay.
+* **New relations** that ask nothing of the subject, because a dormant one had almost
+  none left: "dwarfed by", "side by side with", "just out of reach of". The last two are
+  weighted down so they stay occasional. Rendered in all three packs; the sizes and the
+  spacing are drawn. "Half-hidden behind" and "blocking the path of" were tried in fantasy
+  and horror and dropped: every render put the hidden subject in front and the blocker
+  beside.
+
+### The measurement
+
+`scripts/coherence_sweep.py --entities N` draws N subjects with random relations
+between neighbours, classifies each subject on its own, and adds two pair classes with
+a ceiling of zero: `relation-against-act` and `twin-act`. Their word lists are written
+in the script on purpose: a check that reads the table a rule was built from can only
+agree with it. Unwired, before the fixes, the two classes together were in 1.17% of
+sci-fi, 4.42% of fantasy and 1.75% of horror two-subject scenes.
+
+### A state and an act that hold each other
+
+`_redraw_triggers` moved one trigger of a broken rule at a time. An asleep condition
+only allows sleeping acts, so with a relation locked, a new act was handed straight
+back and the sleeper stayed "hunting". It now moves the condition first and lets the
+act follow, or puts the scene back as it was. The bans are re-read after every such
+move; reading them once let two values swap places until the pass limit ("constraint
+rules did not settle").
+
 ### The node face
 
 * A relationship row shows only when both of its subjects are in the scene. All six
@@ -3518,3 +3558,18 @@ looked at the node in a browser in both of ComfyUI's views.
   their tooltips a sliver wide. `.comfyignore` anchors `/docs/` so these ship.
 * Both nodes declare `search_aliases`, so "random scene" or "creature generator" in
   the node search finds them.
+
+### Values
+
+Renamed or replaced; a workflow that locked one reports "value not in list":
+
+| Pack | Was | Now | Why |
+|---|---|---|---|
+| sci-fi form | two stars touching at their edges | double star touching at its edges | "A white two stars" |
+| horror act | sprinting after a terrified woman with its cut strings trailing | seizing the hair of a terrified woman | the victim was drawn behind the marionette |
+| horror act | chasing a fleeing man on all fours | crawling on all fours over a fallen man | the same |
+| sci-fi act | drawing loose debris off the deck toward itself | drawing loose debris through the air toward itself | a relic on a glacier has no deck |
+
+A "ruined keep" is never "newly built", "pristine" or "gleaming" (`ruined-type`).
+Fantasy vessels gain a dormant act, "half-covered by a rotting canvas sheet": two
+derelicts in a courtyard had one act between them.

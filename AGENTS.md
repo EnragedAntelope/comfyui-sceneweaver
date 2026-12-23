@@ -68,8 +68,9 @@ _Last verified: 2026-12-23_
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
 - **In progress:** `temp/next-round`, unreleased and without a version bump on purpose:
-  it waits for the next release. It shows the run readout in Nodes 2.0 and adds the
-  nodes' help pages ("After 0.12.0" in `docs/architecture.md`). Every merge to
+  it waits for the next release. It makes a relation fit what both subjects are doing,
+  sweeps scenes of two or more subjects, shows the run readout in Nodes 2.0 and adds
+  the nodes' help pages ("After 0.12.0" in `docs/architecture.md`). Every merge to
   `main` beyond docs carries a version bump, which publishes. 0.8.0 went through three render batches
   (Round XXX), two of them reviewed by the maintainer, who keeps
   render-testing;
@@ -103,7 +104,8 @@ _Last verified: 2026-12-23_
     its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
     renames one sci-fi act, listed in "Round XXXII content"; 0.10.1 renames two
     horror acts and drops one, listed in its section; 0.12.0 replaces the acts listed
-    in `docs/round-xxxiii-render-status.md`). Release notes live in commit messages, never in
+    in `docs/round-xxxiii-render-status.md`; the unreleased branch renames the values
+    tabled in "After 0.12.0"). Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
@@ -192,6 +194,9 @@ python scripts/coherence_sweep.py --pack fantasy --gate
 python scripts/coherence_sweep.py --pack fantasy --gate --path unwired
 python scripts/coherence_sweep.py --pack horror --gate
 python scripts/coherence_sweep.py --pack horror --gate --path unwired
+python scripts/coherence_sweep.py --pack scifi --entities 2 --seeds 1500 --gate --path unwired
+python scripts/coherence_sweep.py --pack fantasy --entities 2 --seeds 1500 --gate --path unwired
+python scripts/coherence_sweep.py --pack horror --entities 2 --seeds 1500 --gate --path unwired
 npm ci && npm run test:frontend
 python -m ruff check .
 ```
@@ -362,6 +367,8 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   control that changes what the node *generates* (`entity_count`) must be read
   by the engine, not merely shown - a control the engine ignores is a lie on the
   node face.
+- **A relation fits what both subjects are doing.** A new act of someone fleeing, hiding
+  or asleep joins `_AWAY_ACTS` or `_ASLEEP_ACTS`, or a sleeper goes hunting.
 - **One readout, both views.** Nodes 2.0 never calls `onDrawForeground`; anything the
   user must see is a DOM widget, appended last and never serialized.
 - **Verify the node face in a browser, in both views.** The jsdom suite drives the real

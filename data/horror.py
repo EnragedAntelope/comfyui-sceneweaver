@@ -262,6 +262,8 @@ SCENE_FIELDS: "OrderedDict[str, FieldSpec]" = OrderedDict([
     )),
     (RELATION_FIELD, FieldSpec(
         group=_RELATIONS, label="Relation",
+        # The quiet pairings; an inert subject has little else, so they stay occasional.
+        weights={"side by side with": 0.3, "just out of reach of": 0.6},
         tooltip="How two slots relate. Rendered only when both entities exist. Opt-in.",
         kind_scoped=False, tag_scoped=True, default=NONE,
     )),
@@ -2732,12 +2734,12 @@ _S_VINE_DORMANT = (
     "wound around a grey corpse with one arm hanging free",
 )
 _S_PUPPET_EV = (
-    "sprinting after a terrified woman with its cut strings trailing",
+    "seizing the hair of a terrified woman",
     "leaping onto the back of a fleeing man",
     "wrapping its wooden arms around a struggling man",
     "lunging at a screaming woman with both hands out",
     "grabbing a screaming woman by the wrist",
-    "chasing a fleeing man on all fours",
+    "crawling on all fours over a fallen man",
     "straddling the chest of a screaming man on the floor",
     "pinning a struggling man down with both hands",
     "choking a gasping man with both hands",
@@ -3398,6 +3400,7 @@ RELATION_POOL: tuple[str, ...] = (
     "hiding from", "confronting", "following", "attacking", "protecting", "reaching for",
     "standing behind", "cornering", "dragging", "feeding on", "luring", "worshipping",
     "carrying off", "mimicking", "summoning", "warding off",
+    "dwarfed by", "side by side with", "just out of reach of",
 )
 RELATION_POSITION_POOL: tuple[str, ...] = (
     "from behind", "from above", "from below", "in the background", "in the foreground",
@@ -3616,15 +3619,16 @@ POOLS: dict[str, dict[str, tuple[str, ...]]] = {
 # Relations: roles and rules
 # ---------------------------------------------------------------------------
 
+#: ``solid`` has flesh to grip: nothing drags a ghost or carries off a swarm.
 KIND_CAPABILITIES: dict[str, frozenset[str]] = {
-    "undead": frozenset({"agent", "mobile"}),
-    "spirit": frozenset({"agent", "mobile"}),
-    "cryptid": frozenset({"agent", "mobile"}),
-    "eldritch horror": frozenset({"agent", "mobile", "massive"}),
-    "mortal": frozenset({"agent", "mobile", "sapient"}),
-    "cursed object": frozenset(),
+    "undead": frozenset({"agent", "mobile", "target", "solid"}),
+    "spirit": frozenset({"agent", "mobile", "target"}),
+    "cryptid": frozenset({"agent", "mobile", "target", "solid"}),
+    "eldritch horror": frozenset({"agent", "mobile", "massive", "target"}),
+    "mortal": frozenset({"agent", "mobile", "sapient", "target", "solid"}),
+    "cursed object": frozenset({"target"}),
     "haunted place": frozenset({"massive"}),
-    "swarm": frozenset({"agent", "mobile"}),
+    "swarm": frozenset({"agent", "mobile", "target"}),
 }
 
 RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
@@ -3637,19 +3641,23 @@ RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "hiding from": (frozenset({"mobile"}), frozenset({"agent"})),
     "confronting": (frozenset({"agent"}), frozenset({"agent"})),
     "following": (frozenset({"mobile"}), frozenset({"mobile"})),
-    "attacking": (frozenset({"agent"}), frozenset()),
+    "attacking": (frozenset({"agent"}), frozenset({"target"})),
     "protecting": (frozenset({"sapient"}), frozenset()),
-    "reaching for": (frozenset({"agent"}), frozenset()),
+    "reaching for": (frozenset({"agent"}), frozenset({"target"})),
     "standing behind": (frozenset({"agent"}), frozenset({"agent"})),
     "cornering": (frozenset({"mobile", "agent"}), frozenset({"mobile"})),
-    "dragging": (frozenset({"mobile", "agent"}), frozenset({"mobile"})),
-    "feeding on": (frozenset({"mobile", "agent"}), frozenset({"mobile"})),
+    "dragging": (frozenset({"mobile", "agent"}), frozenset({"solid"})),
+    "feeding on": (frozenset({"mobile", "agent"}), frozenset({"solid"})),
     "luring": (frozenset({"agent"}), frozenset({"sapient"})),
     "worshipping": (frozenset({"sapient"}), frozenset({"massive"})),
-    "carrying off": (frozenset({"mobile", "agent"}), frozenset({"mobile"})),
+    "carrying off": (frozenset({"mobile", "agent"}), frozenset({"solid"})),
     "mimicking": (frozenset({"agent"}), frozenset({"sapient"})),
     "summoning": (frozenset({"sapient"}), frozenset({"agent"})),
     "warding off": (frozenset({"sapient"}), frozenset({"agent"})),
+    # What a dead or sleeping thing can still be to another.
+    "dwarfed by": (frozenset(), frozenset({"massive"})),
+    "side by side with": (frozenset(), frozenset()),
+    "just out of reach of": (frozenset(), frozenset({"agent"})),
 }
 
 CONSTRAINTS: tuple[ConstraintRule, ...] = (
@@ -5326,6 +5334,109 @@ _add_traits("staging", _far_stagings)
 _add_traits(SITUATION_FIELD, _busy_acts)
 TRAIT_CONFLICTS = TRAIT_CONFLICTS + (("busy-act", "far-staging"),)
 TRAIT_REASONS["busy-act|far-staging"] = "an action is lost when its subject stands far off"
+
+
+# What a subject is doing has to allow what it is doing to another subject: a
+# sleeping dragon was "hunting" and a fleeing kobold was "hunting" too. The act is the
+# trigger, so the relation is re-drawn; a locked relation re-draws the act instead.
+_AWAY_ACTS: tuple[str, ...] = (
+    "backing away with a crucifix raised", "backing away with a flashlight raised",
+    "hiding behind an overturned table", "hiding very still",
+    "lurching away from a torch thrust toward them", "running for their life",
+    "stumbling backwards away from something in the dark",
+)
+#: Everything but where one body lies against another.
+_WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
+    "looming over",
+    "dwarfed by", "side by side with", "just out of reach of",
+})
+_RELATIONS_TO_THE_AWAKE: tuple[str, ...] = (
+    "stalking", "hunting", "fleeing from", "hiding from", "confronting", "following",
+    "cornering", "luring", "mimicking", "just out of reach of",
+)
+_RELATIONS_AT_SPEED: tuple[str, ...] = (
+    "stalking", "hunting", "fleeing from", "creeping toward", "following", "attacking",
+    "cornering", "dragging", "feeding on", "carrying off",
+)
+#: The states that leave a subject nothing but a dormant act; without these a locked
+#: relation re-draws the act and the state hands the same act back.
+_STILL_STATES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["condition"].items() if {"inactive", "asleep"} & set(traits)
+))
+_RELATIONS_NOT_IN_FLIGHT: tuple[str, ...] = tuple(v for v in _WILLED_RELATIONS if v not in {
+    "fleeing from", "hiding from", "watching", "warding off",
+})
+#: A size the scale word says outright has to agree with the size the relation claims.
+_SMALL_SCALES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["scale"].items() if "small-scale" in traits
+))
+_LARGE_SCALES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["scale"].items() if "large-scale" in traits
+))
+CONSTRAINTS = CONSTRAINTS + (
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.scale", values=_SMALL_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("looming over",),
+        reason="a small subject does not loom over another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.scale", values=_SMALL_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by",),
+        reason="a small subject does not dwarf another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.scale", values=_LARGE_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by",),
+        reason="a vast subject is not dwarfed",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=RELATION_ANY, value="side by side with",
+        excludes_field=RELATION_ANY_POSITION,
+        excludes_values=tuple(v for v in RELATION_POSITION_POOL if v not in {
+            "in the background", "in the foreground", "in the middle distance",
+        }),
+        reason="side by side already says where the two stand",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.condition", values=_STILL_STATES,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a subject that is asleep, ruined or shut down does nothing to another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.condition", values=_STILL_STATES,
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_TO_THE_AWAKE,
+        reason="this relation needs the other subject awake and able to act",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=tuple(sorted(DORMANT_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="something lifeless or asleep does nothing to another subject",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=tuple(sorted(DORMANT_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_TO_THE_AWAKE,
+        reason="this relation needs the other subject awake and able to act",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_AWAY_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_NOT_IN_FLIGHT,
+        reason="a subject running or hiding is not also closing with another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from", "hiding from"),
+        reason="two subjects do not run from each other",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted(
+            v for v, tier in SITUATION_TIERS.items()
+            if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
+        )),
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
+        reason="a subject at rest is not also rushing at another",
+    ),
+)
 
 
 HORROR_PACK = GenrePack(

@@ -74,6 +74,13 @@ jobs:
         run: |
           python scripts/coherence_sweep.py --pack horror --gate
           python scripts/coherence_sweep.py --pack horror --gate --path unwired
+      - name: Sweep scenes of two subjects
+        # The relation and twin-act classes only exist once a second subject does,
+        # and every sweep above draws one.
+        run: |
+          python scripts/coherence_sweep.py --pack scifi --entities 2 --seeds 1500 --gate --path unwired
+          python scripts/coherence_sweep.py --pack fantasy --entities 2 --seeds 1500 --gate --path unwired
+          python scripts/coherence_sweep.py --pack horror --entities 2 --seeds 1500 --gate --path unwired
 
   frontend:
     name: Frontend tests

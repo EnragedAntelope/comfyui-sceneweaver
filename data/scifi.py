@@ -355,6 +355,8 @@ SCENE_FIELDS: "OrderedDict[str, FieldSpec]" = OrderedDict([
     (RELATION_FIELD, FieldSpec(
         group=_RELATIONS,
         label="Relation",
+        # The quiet pairings; an inert subject has little else, so they stay occasional.
+        weights={"side by side with": 0.3, "just out of reach of": 0.6, "lying in the path of": 0.6},
         tooltip="How two slots relate. Rendered only when both of its entities "
                 "exist. Defaults to None: six random relations between four "
                 "random entities reads as noise, so this is opt-in.",
@@ -1407,7 +1409,7 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "star body":     ("roiling plasma sphere", "flare-wreathed sphere") + ("sunspot-mottled sphere", "swollen pulsing sphere",),
     "singularity":   ("accretion disc around a dark core", "warped ring of infalling gas") + ("dark core with twin polar plumes", "flattened spiral of infalling gas",),
     "diffuse cloud": ("spiral coil of gas", "expanding gas shell", "towering pillar of dust and gas") + ("ragged sprawl of dust and gas",),
-    "binary system": ("close-orbiting star core", "plasma-bridged double star") + ("two stars touching at their edges", "giant star shedding gas onto a small companion",),
+    "binary system": ("close-orbiting star core", "plasma-bridged double star") + ("double star touching at its edges", "giant star shedding gas onto a small companion",),
     "disc system":   ("broad sheet of banded rings", "tilted ring disc parted by a dark gap",
                       "narrow clumped ring set", "disc of dust and rock", "banded disc"),
 
@@ -3830,7 +3832,7 @@ _SITUATION_ARTIFACT = (
     "snuffing out the work lights set up around it one by one",
     "bursting in a wave of light",
     "collapsing into a singularity",
-    "drawing loose debris off the deck toward itself",
+    "drawing loose debris through the air toward itself",
     "pulling a survey drone toward itself in a crackle of force",
     "cracking the ground beneath it",
     "pulling a descending lander out of the sky",
@@ -5403,7 +5405,7 @@ SITUATION_TIERS: dict[str, str] = {
     'snuffing out the work lights set up around it one by one': 'event',
     'bursting in a wave of light': 'event',
     'collapsing into a singularity': 'event',
-    'drawing loose debris off the deck toward itself': 'event',
+    'drawing loose debris through the air toward itself': 'event',
     "pulling a survey drone toward itself in a crackle of force": 'event',
     'cracking the ground beneath it': 'event',
     'pulling a descending lander out of the sky': 'event',
@@ -5517,6 +5519,7 @@ RELATION_POOL: tuple[str, ...] = (
     "dwarfing",
     "half-hidden behind",
     "lying in the path of",
+    "dwarfed by", "side by side with", "just out of reach of",
     "flanking",
     "trailing",
     "shadowing",
@@ -6085,14 +6088,14 @@ _SCALE_RULES: tuple[ConstraintRule, ...] = tuple(
 #: role or an ability, not a trait: it is what makes an endpoint fit for a
 #: relation, and the engine only ever tests set membership.
 KIND_CAPABILITIES: dict[str, frozenset[str]] = {
-    "starship": frozenset({"agent", "mobile", "vessel", "made", "rescuer"}),
-    "surface vehicle": frozenset({"agent", "mobile", "made", "rescuer", "mount"}),
-    "robot or mech": frozenset({"agent", "mobile", "made", "rescuer", "mender"}),
-    "alien creature": frozenset({"agent", "mobile"}),
-    "spacefarer": frozenset({"agent", "mobile", "person", "rescuer", "mender", "rider"}),
-    "space station": frozenset({"agent", "dockable", "massive", "made"}),
+    "starship": frozenset({"agent", "mobile", "vessel", "made", "rescuer", "target"}),
+    "surface vehicle": frozenset({"agent", "mobile", "made", "rescuer", "mount", "target"}),
+    "robot or mech": frozenset({"agent", "mobile", "made", "rescuer", "mender", "target"}),
+    "alien creature": frozenset({"agent", "mobile", "target"}),
+    "spacefarer": frozenset({"agent", "mobile", "person", "rescuer", "mender", "rider", "target"}),
+    "space station": frozenset({"agent", "dockable", "massive", "made", "target"}),
     "celestial body": frozenset({"massive"}),
-    "alien artifact": frozenset(),
+    "alien artifact": frozenset({"target"}),
     "wreck": frozenset({"massive"}),
 }
 
@@ -6102,7 +6105,7 @@ KIND_CAPABILITIES: dict[str, frozenset[str]] = {
 #: the second. The two position exclusions below are not role rules -- they are
 #: about a bearing that reads as absolute, not about what an endpoint can do.
 RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
-    "attacking": (frozenset({"agent"}), frozenset()),
+    "attacking": (frozenset({"agent"}), frozenset({"target"})),
     "observing": (frozenset({"agent"}), frozenset()),
     "facing": (frozenset({"agent"}), frozenset()),
     "pursuing": (frozenset({"mobile"}), frozenset({"mobile"})),
@@ -6118,6 +6121,9 @@ RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "dwarfing": (frozenset({"massive"}), frozenset()),
     "half-hidden behind": (frozenset(), frozenset({"massive"})),
     "lying in the path of": (frozenset(), frozenset({"mobile"})),
+    "dwarfed by": (frozenset(), frozenset({"massive"})),
+    "side by side with": (frozenset(), frozenset()),
+    "just out of reach of": (frozenset(), frozenset({"agent"})),
     "flanking": (frozenset({"mobile"}), frozenset({"mobile"})),
     "trailing": (frozenset({"mobile"}), frozenset({"mobile"})),
     "shadowing": (frozenset({"mobile"}), frozenset({"mobile"})),
@@ -6901,7 +6907,7 @@ VALUE_NEEDS["situation"].update({
     "pinning a salvage drone beneath a buckled plate": frozenset({}),  # wreck
     "dragging a survivor into the dark": frozenset({}),  # alien creature
     "pulling a spiral of loose rubble toward its base": frozenset({}),  # alien artifact
-    "drawing loose debris off the deck toward itself": frozenset({"floor", "gravity"}),  # alien artifact
+    "drawing loose debris through the air toward itself": frozenset({"floor", "gravity"}),  # alien artifact
     "drifting with its bays sealed": frozenset({}),  # space station
     "drifting with its engines cold": frozenset({}),  # courier,starship
     "drilling a core sample from the bedrock": frozenset({"ground"}),  # surface vehicle
@@ -8355,7 +8361,7 @@ _SITUATION_CONFLICT = (
     "snuffing out the work lights set up around it one by one",
     "bursting in a wave of light",
     "collapsing into a singularity",
-    "drawing loose debris off the deck toward itself",
+    "drawing loose debris through the air toward itself",
     "pulling a survey drone toward itself in a crackle of force",
     "cracking the ground beneath it",
     "pulling a descending lander out of the sky",
@@ -12880,6 +12886,121 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
 _TRAIT_REASONS["tail-limb|tail-weapon"] = "one body has one tail"
 _TRAIT_REASONS["cloth-wear|armoured-build"] = "a coat or coverall does not make an armoured outline"
 _TRAIT_REASONS["sand-worded|sand-colour"] = "the material already says sand"
+
+
+# What a subject is doing has to allow what it is doing to another subject: a
+# sleeping dragon was "hunting" and a fleeing kobold was "hunting" too. The act is the
+# trigger, so the relation is re-drawn; a locked relation re-draws the act instead.
+_AWAY_ACTS: tuple[str, ...] = (
+    "clinging to the outside of a tumbling escape pod", "cowering in the beam of a searchlight tower",
+    "crouching behind a cargo pod", "ducking low and backing away", "fleeing in a hard turn",
+    "fleeing through an asteroid field", "hiding in the lee of a tumbling asteroid",
+    "limping out of a battle trailing torn debris", "recoiling from a sudden burst of light",
+    "tumbling away from a hull after a suit-thruster failure",
+)
+_ASLEEP_ACTS = frozenset({
+    "drifting asleep on outspread wings", "standing powered down beside a gate", "twitching in its sleep",
+    # Out of control is as helpless as asleep.
+    *(v for v in SITUATION_TIERS if "tumbling end over end" in v),
+})
+#: Everything but where one body lies against another.
+_WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
+    "orbiting", "looming over", "towering over", "drifting beside", "dwarfing",
+    "half-hidden behind", "lying in the path of",
+    "dwarfed by", "side by side with", "just out of reach of",
+})
+_RELATIONS_TO_THE_AWAKE: tuple[str, ...] = (
+    "pursuing", "fleeing from", "ignoring", "escorting", "flanking", "trailing", "shadowing",
+    "hailing", "signalling", "riding", "just out of reach of",
+)
+_RELATIONS_AT_SPEED: tuple[str, ...] = (
+    "attacking", "pursuing", "fleeing from", "closing on", "creeping toward", "rescuing",
+)
+#: The states that leave a subject nothing but a dormant act; without these a locked
+#: relation re-draws the act and the state hands the same act back.
+_STILL_STATES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["condition"].items() if {"inactive", "asleep"} & set(traits)
+))
+_RELATIONS_NOT_IN_FLIGHT: tuple[str, ...] = tuple(v for v in _WILLED_RELATIONS if v not in {
+    "fleeing from", "facing", "observing", "hailing", "signalling",
+})
+#: A size the scale word says outright has to agree with the size the relation claims.
+_SMALL_SCALES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["scale"].items() if "small-scale" in traits
+))
+_LARGE_SCALES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["scale"].items() if "large-scale" in traits
+))
+CONSTRAINTS = CONSTRAINTS + (
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.scale", values=_SMALL_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("looming over", "towering over", "dwarfing"),
+        reason="a small subject does not loom over another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.scale", values=_SMALL_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("half-hidden behind", "dwarfed by"),
+        reason="a small subject neither hides nor dwarfs another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.scale", values=_LARGE_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by",),
+        reason="a vast subject is not dwarfed",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=RELATION_ANY, value="side by side with",
+        excludes_field=RELATION_ANY_POSITION,
+        excludes_values=tuple(v for v in RELATION_POSITION_POOL if v not in {
+            "in the background", "in the foreground", "in the middle distance",
+        }),
+        reason="side by side already says where the two stand",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=RELATION_ANY, value="lying in the path of",
+        excludes_field=RELATION_ANY_POSITION,
+        excludes_values=("from behind", "from above", "from below"),
+        reason="a thing in the way is ahead, not behind, above or below",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.condition", values=_STILL_STATES,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a subject that is asleep, ruined or shut down does nothing to another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.condition", values=_STILL_STATES,
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_TO_THE_AWAKE,
+        reason="this relation needs the other subject awake and able to act",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=tuple(sorted(DORMANT_ACTS | _ASLEEP_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="something lifeless, asleep or out of control does nothing to another subject",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=tuple(sorted(DORMANT_ACTS | _ASLEEP_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_TO_THE_AWAKE,
+        reason="this relation needs the other subject awake and able to act",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_AWAY_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_NOT_IN_FLIGHT,
+        reason="a subject running or hiding is not also closing with another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from",),
+        reason="two subjects do not run from each other",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted(
+            v for v, tier in SITUATION_TIERS.items()
+            if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
+        )),
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
+        reason="a subject at rest is not also rushing at another",
+    ),
+)
 
 
 SCIFI_PACK = GenrePack(
