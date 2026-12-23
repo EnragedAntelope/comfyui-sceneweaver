@@ -3718,7 +3718,7 @@ _CREATURE_SOARING = (
 )
 
 _SITUATION_SPACEFARER = (
-    "swimming hard away through a cloud of stirred-up silt",
+    "kicking hard away through a cloud of stirred-up silt",
     "making first contact with open hands",
     "sealing a hull breach with a foam sprayer",
     "beckoning urgently toward an open airlock",
@@ -12896,7 +12896,7 @@ VALUE_STANCES[SITUATION_FIELD].update({v: frozenset() for v in _XXXIII_ACTS})
 # Something each of these visibly runs from, for a locked "fleeing from".
 _RETREATS = {
     "recoiling from a snapping arc of electricity": frozenset({"dry"}),
-    "swimming hard away through a cloud of stirred-up silt": frozenset({"submerged"}),
+    "kicking hard away through a cloud of stirred-up silt": frozenset({"submerged"}),
     "banking hard away from a toppling rock spire": frozenset({"ground", "sky", "gravity"}),
 }
 SITUATION_TIERS.update(dict.fromkeys(_RETREATS, "event"))
@@ -12904,7 +12904,6 @@ TAGS[SITUATION_FIELD].update(dict.fromkeys(_RETREATS, "neutral"))
 _add_needs(SITUATION_FIELD, _RETREATS)
 VALUE_STANCES[SITUATION_FIELD].update({
     **dict.fromkeys(_RETREATS, frozenset()),
-    "swimming hard away through a cloud of stirred-up silt": frozenset({"swims"}),
     "banking hard away from a toppling rock spire": frozenset({"flies"}),
 })
 _add_traits("subkind", {"racing pod": ("inherently-small",), "bartender robot": ("inherently-small", "civil-role")})

@@ -324,7 +324,7 @@ RUNNING_AWAY = re.compile(
     r"(fleeing (with|in|through)|running for their life|cowering in|scrambling away"
     r"|backing away|stumbling backwards|bolting in|ducking low|hiding (in|under|behind|very)"
     r"|(recoiling|shrinking back|staggering back|reeling back|pulling back) from"
-    r"|(cringing|flailing|flapping|wheeling|veering|banking hard|scattering|swimming hard) away)\b",
+    r"|(cringing|flailing|flapping|wheeling|veering|banking hard|scattering|kicking hard) away)\b",
     re.I)
 RESTING = re.compile(
     r"(sitting|resting|dozing|sleeping|snoring|yawning|basking|idling|parking|slumped"
