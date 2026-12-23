@@ -2182,7 +2182,7 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "star body":     ("plasma jet", "radiant polar jet", "auroral band",
                       "coronal discharge arc"),
     "singularity":   ("accretion streamer", "plasma jet", "radiant polar jet"),
-    "binary system": ("tidal stream arc", "accretion streamer", "plasma jet"),
+    "binary system": ("coronal discharge arc", "accretion streamer", "plasma jet"),
     "diffuse cloud": ("ionisation front", "embedded star cluster",
                       "radiant gas filament"),
     "diffuse being": ("radiant core", "crackling discharge arc", "emissive wisp"),
@@ -3114,7 +3114,7 @@ _CARDINALITY_EMITTERS = _cardinality(
         "reactor vent",
         "signal mast beacon", "docking guide light", "antenna tip beacon",
         "hangar mouth light bar",
-        "storm discharge arc", "sublimating ice fissure", "tidal stream arc",
+        "storm discharge arc", "sublimating ice fissure",
         "volcanic vent", "dust plume", "outgassing plume", "sunward tail streamer",
     )),
     ("a body row", (

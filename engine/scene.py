@@ -1055,6 +1055,16 @@ def _normalized_head(value: str) -> str:
     return head_noun(value).lower().rstrip("s")
 
 
+def _named_parts(name: str, value: str) -> "set[str]":
+    """The nouns a clause puts in the picture: its head, and for a silhouette the parts
+    after "with" -- "a tall body with folded moth wings" already has its wings."""
+    parts = {_normalized_head(value)}
+    if name == STANCE_FIELD and " with " in value:
+        tail = value.split(" with ", 1)[1]
+        parts |= {_normalized_head(part) for part in tail.replace(", ", " and ").split(" and ")}
+    return parts
+
+
 def _share_vocabulary(pack: GenrePack, a: str, b: str) -> bool:
     """Whether two fields draw from one declared vocabulary (the colour trio)."""
     return any(a in group and b in group for group in pack.shared_vocabulary)
@@ -1129,10 +1139,9 @@ def _silence_repeats(
         value = values.get(name)
         if value is None:
             continue
-        head = _normalized_head(value)
-        held_by = head_owner.get(head)
+        held_by = head_owner.get(_normalized_head(value))
         if held_by is None:
-            head_owner[head] = name
+            head_owner.update(dict.fromkeys(_named_parts(name, value), name))
             continue
         if _share_vocabulary(pack, name, held_by):
             continue
@@ -1161,7 +1170,7 @@ def _silence_repeats(
         if replacement is None:
             continue
         values[name] = replacement
-        head_owner[_normalized_head(replacement)] = name
+        head_owner.update(dict.fromkeys(_named_parts(name, replacement), name))
         # A count scopes on its noun, so re-drawing the noun invalidates the
         # count drawn under the old one. Re-draw it under the new noun.
         partner = pack.entity_fields[name].count_partner
@@ -1962,10 +1971,9 @@ def _silence_head_noun_repeats(
             value = state.get(path)
             if value is None:
                 continue
-            head = _normalized_head(value)
-            held_by = head_owner.get(head)
+            held_by = head_owner.get(_normalized_head(value))
             if held_by is None:
-                head_owner[head] = name
+                head_owner.update(dict.fromkeys(_named_parts(name, value), name))
                 continue
             if _share_vocabulary(pack, name, held_by):
                 continue
@@ -1992,7 +2000,7 @@ def _silence_head_noun_repeats(
             if replacement is None:
                 continue
             state[path] = replacement
-            head_owner[_normalized_head(replacement)] = name
+            head_owner.update(dict.fromkeys(_named_parts(name, replacement), name))
             # A count scopes on its noun; re-draw it under the new noun.
             partner = pack.entity_fields[name].count_partner
             if partner is not None:

@@ -3538,6 +3538,15 @@ act follow, or puts the scene back as it was. The bans are re-read after every s
 move; reading them once let two values swap places until the pass limit ("constraint
 rules did not settle").
 
+### A silhouette's own parts
+
+Both head-noun guards read a form up to its "with", so "a tall body with folded moth
+wings" was a "body" and a second pair of wings followed it. `_named_parts` gives a
+silhouette the parts it names after "with" too, and the later part is re-drawn. A subject
+whose whole pool is that part (the many-eyed abomination and its eyes) keeps it, because a
+field is never emptied. A part that every silhouette of its subject names can no longer be
+drawn, so do not author one.
+
 ### The node face
 
 * A relationship row shows only when both of its subjects are in the scene. All six
@@ -3569,6 +3578,9 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 | horror act | sprinting after a terrified woman with its cut strings trailing | seizing the hair of a terrified woman | the victim was drawn behind the marionette |
 | horror act | chasing a fleeing man on all fours | crawling on all fours over a fallen man | the same |
 | sci-fi act | drawing loose debris off the deck toward itself | drawing loose debris through the air toward itself | a relic on a glacier has no deck |
+| sci-fi emitter | tidal stream arc | coronal discharge arc | "a tidal stream and six tidal stream arcs" |
+| horror context | handless grandfather clock | grandfather clock with a blank dial | drew a severed hand on the clock |
+| horror appendage | dusty moth wing | long spindly finger | every moth-winged silhouette already has its wings |
 
 A "ruined keep" is never "newly built", "pristine" or "gleaming" (`ruined-type`).
 Fantasy vessels gain a dormant act, "half-covered by a rotting canvas sheet": two

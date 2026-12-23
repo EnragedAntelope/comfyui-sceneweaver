@@ -585,7 +585,7 @@ CONTEXT_POOLS: dict[str, tuple[str, ...]] = {
     "otherworld": (
         "door standing open onto nothing", "staircase ending in midair",
         "row of identical doors",
-        "handless grandfather clock", "dining table laid for a single guest",
+        "grandfather clock with a blank dial", "dining table laid for a single guest",
     ),
 }
 
@@ -1333,7 +1333,7 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     "hellish black hound": ("ragged ear", "whip-thin tail"),
     "bog lurker": ("webbed claw hand", "dripping fin crest"),
     "watcher": ("branching antler", "long spindly finger"),
-    "moth-winged watcher": ("dusty moth wing", "feathery antenna"),
+    "moth-winged watcher": ("long spindly finger", "feathery antenna"),
     "hollow-eyed stag": ("branching antler",),
     "crawler": ("long spindly finger", "backwards-bent knee"),
     "effigy": ("straw-stuffed arm", "tattered hat"),
@@ -1729,7 +1729,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
         ("a matched pair", (
             "long clawed hand", "pointed ear", "bony hand", "weed-tangled hand",
             "outstretched hand", "long grasping hand", "pointed wolf ear", "painted wooden hand", "hooked claw hand",
-            "ragged ear", "webbed claw hand", "branching antler", "dusty moth wing",
+            "ragged ear", "webbed claw hand", "branching antler",
             "feathery antenna", "backwards-bent knee", "straw-stuffed arm", "long leather glove",
             "grasping hand", "pin-studded shoulder", "curling ram horn", "cloven hoof", "stubby horn",
         )),

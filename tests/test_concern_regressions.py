@@ -1807,6 +1807,25 @@ class PairTests(unittest.TestCase):
         self.assertGreater(len(drawn), 3)
         self.assertEqual(drawn & new, set())
 
+    def test_a_silhouette_keeps_the_only_copy_of_its_parts(self) -> None:
+        """A "wiry body with stubby horns" and then "a single stubby horn"."""
+        for pack, kind, subkind, part in (
+            (HORROR_PACK, "cryptid", "cackling imp", "horn"),
+            (FANTASY_PACK, "beast", "manticore", "tail"),
+        ):
+            named = 0
+            for seed in range(300):
+                _text, document = generate_scene(
+                    seed, pack, wired_entities={}, entity_count=1,
+                    widgets={"entity1_kind": kind, "entity1_subkind": subkind},
+                )
+                entity = document["entities"][0]
+                self.assertEqual(entity["subkind"], subkind)
+                if part in entity["form"].partition(" with ")[2]:
+                    named += 1
+                    self.assertNotIn(part, entity.get("appendages") or "", (seed, entity["form"]))
+            self.assertGreater(named, 40, subkind)
+
 
 if __name__ == "__main__":
     unittest.main()
