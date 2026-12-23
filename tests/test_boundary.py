@@ -146,6 +146,9 @@ class SubjectSurvivesTests(unittest.TestCase):
     def test_crimson_hull_passes(self) -> None:
         """The plan names this one by name, in both directions."""
         self.assertEqual(rendering_findings("crimson hull"), [])
+        # Night is allowed as the state of a place, never inside an act.
+        self.assertEqual(rendering_findings("set in a swamp, at night"), [])
+        self.assertNotEqual(rendering_findings("howling at night"), [])
         self.assertEqual(negation_findings("crimson hull"), [])
 
     def test_the_pack_actually_ships_subject_colour(self) -> None:

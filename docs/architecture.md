@@ -2876,7 +2876,8 @@ and horror prompts.
     viewer". Pose and heading stay the act's job.
   - **Place state** (`aspect`) is an environment move: "set in a village green,
     under a fresh fall of snow". It covers weather, season and what has
-    happened to the place, never the time of day or the light. Values need,
+    happened to the place, never the light. Night is the one hour it names, in
+    fantasy and horror (`docs/genre-roadmap.md`, section 9). Values need,
     never grant.
   - Both are widgets after Context, so the JS order still equals the schema.
 - **Foreground framings.** "In the foreground is {a_context}." is eligible only
@@ -3511,9 +3512,17 @@ looked at the node in a browser in both of ComfyUI's views.
 * **Fleeing and hiding are an allow list.** A medic sketched a fossil while "fleeing
   from" an android: almost no act fits running away, so the rule names the ones that do
   (`_FLIGHT_ACTS`) and excludes the rest. An act that could be a getaway joins it.
-  Kinds with none got a retreat act that shows what they run from (a crucifix, a torch).
-  A few types still have none (a doppelganger, a celestial guardian); a locked "fleeing
-  from" on them is kept and reported.
+  Kinds with none got a retreat act that shows what they run from (a crucifix, a torch),
+  and so did every type a locked "fleeing from" still left doing something else. Name the
+  witness as a person who does something: "a priest who holds up a crucifix" draws the
+  priest, "a priest's raised crucifix" lost him.
+* **Resting acts are ruled apart.** An act such as "taking cover" is allowed with "hiding
+  from" and not with "fleeing from". While one rule allowed it and another refused it, the
+  two swapped the act back and forth until the pass limit; each relation has its own rule now
+  (`_AT_REST`). A wrecked flyer neither flees nor hides, and a "calm" subject does not either.
+* **A rooted growth does not travel.** A fungal colony "escorted" a freighter, and a
+  strangling vine went "hunting". `_ROOTED_TYPES` (sci-fi) and the vine (horror) are kept
+  out of the relations that move or call out.
 * **A relation names a subject in short.** "The hull-crawling robot clamped to the side
   of a huge starship" was said twice, a second huge starship; `entity_reference` drops
   the trailing clause.
@@ -3588,6 +3597,17 @@ act, place and type together is what found the real ones.
 * A cart, a small boat or a shrine never dwarfs another subject, and a building, a
   station or a world is never dwarfed or "just out of reach". Only a war chariot charges
   into battle; a painted wagon did.
+
+### Night, and rain in the desert
+
+* Fantasy and horror gain three night values of Place state. The decision and the renders
+  behind it are in `docs/genre-roadmap.md`, section 9. A place that is always night (the
+  night market, the realm of endless night) and an act in the sun refuse them.
+* **Rain fell in deserts and on lava.** The rain and snow traits were written in one
+  `_add_traits` literal with the weather trait, and the later entry for the same key
+  replaced them, so the rules that keep rain out of a dry place never fired. More than one
+  in ten fantasy scenes in a dry or hot place had rain or snow. The traits are added one at a time now, and
+  `tests/test_trait_tables.py` fails any `_add_traits` literal that loses one.
 
 ### The node face
 

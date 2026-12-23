@@ -68,8 +68,9 @@ _Last verified: 2026-12-23_
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
 - **In progress:** `temp/next-round`, unreleased and without a version bump on purpose:
-  it waits for the next release. It makes a relation fit what both subjects are doing,
-  keeps an act to the places that have what it names,
+  it waits for the next release, 0.13.0. It makes a relation fit what both subjects are doing,
+  keeps an act to the places that have what it names, gives every type that can flee an
+  act for it, adds night as a Place state in fantasy and horror, stops rain in deserts,
   sweeps scenes of two or more subjects, shows the run readout in Nodes 2.0 and adds
   the nodes' help pages ("After 0.12.0" in `docs/architecture.md`). Every merge to
   `main` beyond docs carries a version bump, which publishes. 0.8.0 went through three render batches
@@ -121,9 +122,9 @@ _Last verified: 2026-12-23_
   - The render-trap class ("forked tongue" draws a fork) is checked for colours
     (`COLOURWORD`) and for the words already seen (`TRAP_PHRASES` in
     `tests/validate_data.py`); a new trap word is caught by eye until it is added there.
-  - Not built, and not committed to: the fantasy Tone filter (needs named
-    content-tag axes) and `time_of_day` for fantasy and horror. Both are designed
-    in `docs/genre-roadmap.md`; if `time_of_day` is built it defaults to unspoken.
+  - Decided against: the fantasy Tone filter and a `time_of_day` control. Night is
+    three Place state values, for open-air places only. Reasons in
+    `docs/genre-roadmap.md`, sections 8 and 9.
   - The example workflows need Krea2T-Enhancer and `ShowText|pysssss`. A
     core-nodes-only graph is a very-low-priority idea; it must be exported from a
     running ComfyUI, never hand-written.
@@ -459,7 +460,11 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   than wording the state into the act, which repeats it when the state is drawn.
 - **Traits are added, never merged in a dict literal.** A later `**{...}` for the
   same key replaces the earlier entry; three sea monsters lost `inherently-vast`
-  that way. Use the pack's `_add_traits`.
+  that way, and rain fell in deserts because it happened again inside one `_add_traits`
+  call. One call per trait; `tests/test_trait_tables.py` finds a loss.
+- **Two rules may not disagree about one act.** If one rule asks for an act and another
+  refuses it under the same relation, they swap it until the pass limit. Give each relation
+  its own list.
 - **A re-drawn place keeps the scene's subjects.** A rule that re-draws the
   environment avoids the places the scene's subjects cannot stand in; a river
   barge refusing a stormy sea was put in a forge. Any new re-draw of a

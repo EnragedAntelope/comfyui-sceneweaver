@@ -13,6 +13,7 @@ from typing import Callable, Mapping
 
 from data import fantasy as FANTASY
 from data import horror as HORROR
+from data import scifi as SCIFI
 from data.genre import POSTURE_VERBS, RANDOM, relation_key, _FAR_PLACEMENT, GenrePack, archetype_for, subjects, type_field, affordances_of, group_of, pool_for, resolved_needs
 from data.fantasy import FANTASY_PACK
 from data.horror import HORROR_PACK
@@ -1805,8 +1806,8 @@ class PairTests(unittest.TestCase):
         self.assertIn("is facing the hull-crawling robot.", text)
 
     def test_a_locked_flight_moves_the_act(self) -> None:
-        """A medic sketched a fossil while fleeing. The few types with no act to run with
-        keep the lock, and the scene reports it."""
+        """A medic sketched a fossil while fleeing. A state and an act that hold each other
+        in place can still defeat the lock, rarely, and then the scene reports it."""
         for pack, relations in (
             (SCIFI_PACK, ("fleeing from",)), (FANTASY_PACK, ("fleeing from", "hiding from")),
             (HORROR_PACK, ("fleeing from", "hiding from")),
@@ -1819,10 +1820,54 @@ class PairTests(unittest.TestCase):
                     )
                     warned = any("kept the locked value" in w for w in document["_meta"]["warnings"])
                     kept += warned
+                    self.assertFalse(any("did not settle" in w for w in document["_meta"]["warnings"]), seed)
                     if pair_classes(document):
                         self.assertTrue(warned, (seed, relation))
                 with self.subTest(pack=pack.slug, relation=relation):
-                    self.assertLessEqual(kept, 30)
+                    self.assertLessEqual(kept, 2)
+
+    def test_every_type_that_can_flee_has_an_act_for_it(self) -> None:
+        """A doppelganger, a celestial guardian and a medical automaton had none, so a locked
+        "fleeing from" left them doing something else."""
+        for pack, acts, kinds in (
+            (SCIFI_PACK, SCIFI._FLIGHT_ACTS, {
+                "robot or mech": ("medical automaton", "hull-crawler robot", "bartender robot"),
+            }),
+            (FANTASY_PACK, FANTASY._FLIGHT_ACTS, {
+                "spirit or elemental": ("celestial guardian", "djinn"), "construct": ("brass falcon",),
+                "dragon": ("wyvern",), "giant-kin": ("cave troll",), "hybrid folk": ("werewolf", "lamia"),
+                "folk": ("queen",),
+            }),
+            (HORROR_PACK, HORROR._FLIGHT_ACTS, {
+                "cryptid": ("doppelganger",), "undead": ("headless horseman",), "mortal": ("sinister clown",),
+                "eldritch horror": ("tentacled abomination",),
+            }),
+        ):
+            for kind, subkinds in kinds.items():
+                for subkind in subkinds:
+                    with self.subTest(subkind=subkind):
+                        for seed in range(15):
+                            _text, document = generate_scene(
+                                seed, pack, wired_entities={}, entity_count=2,
+                                widgets={"entity1_kind": kind, "entity1_subkind": subkind,
+                                         relation_key(1, 2): "fleeing from"},
+                            )
+                            self.assertEqual(document["entities"][0]["subkind"], subkind)
+                            self.assertIn(document["entities"][0]["situation"], acts, seed)
+
+    def test_a_rooted_growth_never_travels(self) -> None:
+        """A fungal colony "escorting" a freighter, a thorn vine "hunting" a priest."""
+        rooted = (
+            (SCIFI_PACK, set(SCIFI._ROOTED_TYPES), ("pursuing", "escorting", "hailing", "fleeing from")),
+            (HORROR_PACK, {"strangling thorn vine"}, ("hunting", "following", "fleeing from")),
+        )
+        for pack, types, relations in rooted:
+            for relation in relations:
+                for seed in range(150):
+                    _text, document = generate_scene(
+                        seed, pack, widgets={relation_key(1, 2): relation}, wired_entities={}, entity_count=2
+                    )
+                    self.assertNotIn(document["entities"][0]["subkind"], types, (relation, seed))
 
     def test_a_locked_act_is_kept_by_both_subjects(self) -> None:
         act = "standing powered down beside a gate"
@@ -1920,6 +1965,39 @@ class ActPlaceTests(unittest.TestCase):
         self.assertIn("dry", sky)
         self.assertIn("footing", deep)
         self.assertNotIn("dry", deep)
+
+    def test_night_falls_on_open_air_places_only(self) -> None:
+        for pack, night in ((FANTASY_PACK, FANTASY._ASP_NIGHT), (HORROR_PACK, HORROR._ASP_NIGHT)):
+            drawn = 0
+            for seed in range(500):
+                _text, document = generate_scene(seed, pack, widgets={}, wired_entities={}, entity_count=1)
+                if document["aspect"] in night:
+                    drawn += 1
+                    self.assertIn("sky", affordances_of(pack, document["environment"]))
+                    self.assertNotIn(document["environment"], {"bustling night market", "realm of endless night"})
+            with self.subTest(pack=pack.slug):
+                self.assertGreater(drawn, 10)
+            for seed in range(60):  # A lock picks the place, and nothing is reported.
+                _text, document = generate_scene(
+                    seed, pack, widgets={"aspect": "at night"}, wired_entities={}, entity_count=1
+                )
+                self.assertEqual(document["aspect"], "at night")
+                self.assertIn("sky", affordances_of(pack, document["environment"]))
+                self.assertEqual(document["_meta"]["warnings"], [])
+
+    def test_no_rain_or_snow_in_a_desert_or_a_place_of_fire(self) -> None:
+        """"Set in a red sandstone canyon, in a thin cold drizzle": a later entry of the same
+        table replaced the rain trait."""
+        wet = {"in driving rain", "in a thin cold drizzle", "on a rainy night", "in swirling snow"}
+        traits = FANTASY_PACK.value_traits["environment"]
+        places = [v for v, t in traits.items() if {"arid-place", "hot-place"} & set(t)]
+        self.assertGreater(len(places), 4)
+        for place in places:
+            for seed in range(40):
+                _text, document = generate_scene(
+                    seed, FANTASY_PACK, widgets={"environment": place}, wired_entities={}, entity_count=1
+                )
+                self.assertNotIn(document["aspect"], wet, (place, seed))
 
     def test_only_a_chariot_charges_into_battle(self) -> None:
         act = "charging headlong across a battlefield behind armoured horses"

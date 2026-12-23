@@ -309,7 +309,8 @@ SCENE_FIELDS: "OrderedDict[str, FieldSpec]" = OrderedDict([
     ("aspect", FieldSpec(
         group=_SCENE, label="Place state",
         tooltip="What is happening to the place -- driving rain, a fresh fall of snow, autumn "
-                "leaves, freshly ransacked. Weather, season and state; never the time or the light.",
+                "leaves, freshly ransacked. Weather, season and state, or night over an "
+                "open-air place.",
         scope=(ENVIRONMENT_FIELD,), omission_weight=5.0,
     )),
 ])
@@ -4223,11 +4224,29 @@ _S_DRAGON_RETREAT = ("shrinking back from a knight holding up a blazing torch",)
 _S_GIANT_RETREAT = ("flailing away from a swarm of angry bees",)
 _S_UNDEAD_RETREAT = ("shrinking back from a priest holding up a blazing lantern",)
 _S_CONSTRUCT_RETREAT = ("staggering back from a knight swinging a heavy hammer",)
+_S_DRAGON_RETREAT_SKY = ("wheeling away from a burst of wild magic",)
+_S_GIANT_RETREAT_CAVE = ("staggering back from a dwarf swinging a burning torch",)
+_S_RETREAT_DEEP = ("backing away into a cloud of stirred-up silt",)
+_S_GUARDIAN_RETREAT = ("reeling back from a horned demon's burning whip",)
+_S_DJINN_RETREAT = (
+    "pouring back into a brass lamp in a rush of smoke", "recoiling from a sorcerer holding up a brass lamp",
+)
+_S_FALCON_RETREAT = ("flapping away from a cook swinging a broom",)
+_S_WEREWOLF_RETREAT = ("cringing away from a hunter's silver dagger",)
+_S_FOLK_RETREAT = ("running in fear with a look over one shoulder",)
 _BUCKETS = (
     (_S_DRAGON_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
     (_S_GIANT_RETREAT, "event", "n", frozenset({"sky", "floor"}), _A, ""),
     (_S_UNDEAD_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
     (_S_CONSTRUCT_RETREAT, "event", "c", frozenset({"air", "floor"}), _A, ""),
+    (_S_DRAGON_RETREAT_SKY, "event", "n", frozenset({"vast"}), frozenset({"flies"}), ""),
+    (_S_GIANT_RETREAT_CAVE, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_RETREAT_DEEP, "event", "n", frozenset({"submerged"}), _A, ""),
+    (_S_GUARDIAN_RETREAT, "event", "c", _AIR, _A, ""),
+    (_S_DJINN_RETREAT, "event", "n", _AIR, _A, ""),
+    (_S_FALCON_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_WEREWOLF_RETREAT, "event", "c", frozenset({"air", "floor"}), _A, ""),
+    (_S_FOLK_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
     (_S_BONEDRAKE_EV, "event", "n", _A, _A, ""),
     (_S_BONEDRAKE_EV_GROUND, "event", "n", _GROUND, _A, ""),
     (_S_BONEDRAKE_EV_WAR, "event", "c", _AIR, _A, ""),
@@ -4712,7 +4731,7 @@ _BUCKETS = (
 )
 
 # Shared compositions, as literal concatenations.
-_S_DRAGON_CORE = _S_DRAGON_RETREAT + (
+_S_DRAGON_CORE = _S_DRAGON_RETREAT + _S_DRAGON_RETREAT_SKY + (
     _S_DRAGON_EV_WAR + _S_DRAGON_EV_BREATH + _S_DRAGON_EV_AIR + _S_DRAGON_EV_COLD + _S_DRAGON_EV
     + _S_DRAGON_ACT
     + _S_DRAGON_IDLE + _S_DRAGON_CALM + _S_DRAGON_NEST + _S_STONE_DORMANT + _S_STONE_DORMANT_LIFE
@@ -4723,7 +4742,7 @@ _S_BEAST_CORE = (
     + _S_BEAST_IDLE + _S_BEAST_CALM_SHORE + _S_STONE_DORMANT
     + _S_STONE_DORMANT_LIFE + _S_SLEEP + _S_SLEEP_LIFE + _S_BEAST_ACT_COLD + _S_BEAST_ACT_DUST
 )
-_S_GIANT_CORE = _S_GIANT_RETREAT + (
+_S_GIANT_CORE = _S_GIANT_RETREAT + _S_GIANT_RETREAT_CAVE + (
     _S_GIANT_EV_WAR + _S_GIANT_EV_AIR_WAR + _S_GIANT_EV + _S_GIANT_ACT + _S_GIANT_IDLE
     + _S_GIANT_EV_LIFE + _S_GIANT_ACT_SHORE + _S_GIANT_ACT_WALLS + _S_GIANT_ACT_COLD
     + _S_STONE_DORMANT + _S_STONE_DORMANT_LIFE + _S_SLEEP + _S_SLEEP_LIFE
@@ -4786,7 +4805,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
         + _S_SEA_EV_DEEP + _S_SEA_IDLE_DEEP + _S_STONE_DORMANT_DEEP
     ),
     "many-headed dragon": (
-        _S_DRAGON_CORE + _S_HYDRA_EV_WAR + _S_HYDRA_ACT + _S_HYDRA_ACT_SHORE + _S_HYDRA_EV_SHORE
+        _S_DRAGON_CORE + _S_RETREAT_DEEP + _S_HYDRA_EV_WAR + _S_HYDRA_ACT + _S_HYDRA_ACT_SHORE + _S_HYDRA_EV_SHORE
     ),
     "mythic beast": _S_BEAST_CORE,
     "hoofed beast": _S_BEAST_CORE + _S_BEAST_CALM_LIFE + _S_HOOF_EV_GROUND + _S_HOOF_EV + _S_HOOF_ACT_GROUND + _OWN_HOOFED_BEAST_0 + _OWN_HOOFED_BEAST_1 + _OWN_HOOFED_BEAST_2,
@@ -4838,7 +4857,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "undead": _S_UNDEAD_CORE + _S_BONES_EV + _S_BONES_ACT + _S_BONES_DORMANT,
     # A heap of bones is a skeleton's; a mummy "lying in a heap of bones" drew one.
-    "walking dead": _S_UNDEAD_CORE + _S_WALKDEAD_EV + _S_WALKDEAD_EV_LIFE + _S_UNDEAD_DEEP,
+    "walking dead": _S_UNDEAD_CORE + _S_RETREAT_DEEP + _S_WALKDEAD_EV + _S_WALKDEAD_EV_LIFE + _S_UNDEAD_DEEP,
     "skeleton warrior": (
         _S_UNDEAD_CORE + _S_WALKDEAD_EV + _S_WALKDEAD_EV_LIFE + _S_BONES_EV + _S_BONES_ACT
         + _S_BONES_DORMANT
@@ -4848,11 +4867,11 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "gargoyle": _S_CONSTRUCT_CORE + _S_GARGOYLE_EV_SKY + _S_GARGOYLE_EV_WAR + _S_GARGOYLE_EV + _S_GARGOYLE_ACT + _OWN_ANIMATED_0 + _OWN_ANIMATED_1 + _OWN_ANIMATED_2 + _OWN_ANIMATED_3 + _OWN_ANIMATED_4,
     # A made animal has no fists or fingers: the construct core is a humanoid's.
     "brass beast": (
-        _S_BRASS_EV + _S_BRASS_EV_WAR + _S_BRASS_ACT + _S_BRASS_EV_WALK + _S_BRASS_EV_WALK_WAR
+        _S_CONSTRUCT_RETREAT + _S_BRASS_EV + _S_BRASS_EV_WAR + _S_BRASS_ACT + _S_BRASS_EV_WALK + _S_BRASS_EV_WALK_WAR
         + _S_BRASS_ACT_WALK + _S_CONSTRUCT_DORMANT + _S_CONSTRUCT_DORMANT_LIFE
     ),
     "brass falcon": (
-        _S_BRASS_EV + _S_BRASS_EV_WAR + _S_BRASS_ACT + _S_BRASS_FALCON_EV + _S_BRASS_FALCON_EV_WAR
+        _S_FALCON_RETREAT + _S_DRAGON_RETREAT_SKY + _S_BRASS_EV + _S_BRASS_EV_WAR + _S_BRASS_ACT + _S_BRASS_FALCON_EV + _S_BRASS_FALCON_EV_WAR
         + _S_BRASS_FALCON_EV_ANY + _S_BRASS_FALCON_ACT_AIR + _S_BRASS_FALCON_ACT_SKY
         + _S_BRASS_FALCON_ACT + _S_CONSTRUCT_DORMANT + _S_CONSTRUCT_DORMANT_LIFE
     ),
@@ -4869,15 +4888,15 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "lighthouse": _S_STRUCTURE_CORE + _S_DWELLING_EV + _S_DWELLING_ACT + _S_LIGHTHOUSE_ACT_SHORE,
     # Round XXXII
     "lamia": (
-        _S_LAMIA_EV + _S_LAMIA_EV_WAR + _S_LAMIA_ACT + _S_LAMIA_IDLE + _S_NAGA_EV + _OWN_SERPENT_FOLK_0
+        _S_DRAGON_RETREAT + _S_LAMIA_EV + _S_LAMIA_EV_WAR + _S_LAMIA_ACT + _S_LAMIA_IDLE + _S_NAGA_EV + _OWN_SERPENT_FOLK_0
         + _OWN_SERPENT_FOLK_1
     ),
     "werewolf": (
-        _S_WEREWOLF_EV + _S_WEREWOLF_EV_WAR + _S_WEREWOLF_EV_WALLS + _S_WEREWOLF_EV_GROUND + _S_WEREWOLF_ACT
+        _S_WEREWOLF_RETREAT + _S_WEREWOLF_EV + _S_WEREWOLF_EV_WAR + _S_WEREWOLF_EV_WALLS + _S_WEREWOLF_EV_GROUND + _S_WEREWOLF_ACT
         + _S_WEREWOLF_ACT_LIFE + _S_WEREWOLF_ACT_SHORE + _S_WEREWOLF_CALM + _S_WEREWOLF_IDLE
     ),
     "lizardfolk warrior": (
-        _S_LIZARD_EV + _S_LIZARD_EV_WAR + _S_LIZARD_EV_SHORE + _S_LIZARD_ACT + _S_LIZARD_ACT_FIRE
+        _S_DRAGON_RETREAT + _S_LIZARD_EV + _S_LIZARD_EV_WAR + _S_LIZARD_EV_SHORE + _S_LIZARD_ACT + _S_LIZARD_ACT_FIRE
         + _S_LIZARD_ACT_SHORE + _S_LIZARD_CALM + _S_LIZARD_IDLE
     ),
     "giant eagle": (
@@ -4886,7 +4905,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     # Round XXXIII
     "skeletal dragon": (
-        _S_BONEDRAKE_EV + _S_BONEDRAKE_EV_GROUND + _S_BONEDRAKE_EV_WAR + _S_BONEDRAKE_ACT + _S_BONEDRAKE_IDLE
+        _S_DRAGON_RETREAT + _S_DRAGON_RETREAT_SKY + _S_BONEDRAKE_EV + _S_BONEDRAKE_EV_GROUND + _S_BONEDRAKE_EV_WAR + _S_BONEDRAKE_ACT + _S_BONEDRAKE_IDLE
         + _S_DRAGON_EV_WAR + _S_DRAGON_EV + _S_WINGED_EV + _S_WINGED_EV_SKY + _S_WINGED_EV_SKY_WAR
         + _S_WINGED_ACT_SKY + _S_WINGED_EV_LAND + _S_WINGED_ACT + _S_WINGED_IDLE_CRAG + _S_WINGED_EV_WALLS
     ),
@@ -4900,23 +4919,23 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "flying carpet": _S_CARPET_EV_SKY + _S_CARPET_EV_WAR + _S_CARPET_ACT_SKY + _S_CARPET_IDLE + _S_CARPET_IDLE_GROUND,
     "giant toad": _S_BEAST_CORE + _S_GREAT_EV_LIFE + _S_TOAD_EV + _S_TOAD_ACT,
     "queen": (
-        _S_QUEEN_EV + _S_QUEEN_EV_WAR + _S_QUEEN_ACT + _S_QUEEN_CALM + _S_QUEEN_IDLE
+        _S_FOLK_RETREAT + _S_QUEEN_EV + _S_QUEEN_EV_WAR + _S_QUEEN_ACT + _S_QUEEN_CALM + _S_QUEEN_IDLE
     ),
     "court jester": (
-        _S_JESTER_EV + _S_JESTER_EV_FIRE + _S_JESTER_ACT + _S_JESTER_IDLE
+        _S_FOLK_RETREAT + _S_JESTER_EV + _S_JESTER_EV_FIRE + _S_JESTER_ACT + _S_JESTER_IDLE
     ),
     "fisher": (
-        _S_FISHER_EV_SHORE + _S_FISHER_EV + _S_FISHER_ACT + _S_FISHER_ACT_SHORE + _S_FISHER_IDLE_SHORE
+        _S_FOLK_RETREAT + _S_FISHER_EV_SHORE + _S_FISHER_EV + _S_FISHER_ACT + _S_FISHER_ACT_SHORE + _S_FISHER_IDLE_SHORE
     ),
     "farmer": (
         _S_FARMER_EV + _S_FARMER_EV_GROUND + _S_FARMER_ACT + _S_FARMER_ACT_LIFE
         + _S_FARMER_IDLE + _S_FOLK_IDLE_LIFE
     ),
     "djinn": (
-        _S_DJINN_EV + _S_DJINN_EV_WAR + _S_DJINN_EV_SKY + _S_DJINN_ACT_SKY + _S_DJINN_ACT + _S_DJINN_IDLE + _S_SPIRIT_IDLE
+        _S_DJINN_RETREAT + _S_DJINN_EV + _S_DJINN_EV_WAR + _S_DJINN_EV_SKY + _S_DJINN_ACT_SKY + _S_DJINN_ACT + _S_DJINN_IDLE + _S_SPIRIT_IDLE
     ),
     "celestial guardian": (
-        _S_GUARDIAN_EV + _S_GUARDIAN_EV_WAR + _S_GUARDIAN_EV_SKY + _S_GUARDIAN_ACT_SKY + _S_GUARDIAN_ACT + _S_GUARDIAN_CALM
+        _S_GUARDIAN_RETREAT + _S_GUARDIAN_EV + _S_GUARDIAN_EV_WAR + _S_GUARDIAN_EV_SKY + _S_GUARDIAN_ACT_SKY + _S_GUARDIAN_ACT + _S_GUARDIAN_CALM
         + _S_GUARDIAN_IDLE + _S_SPIRIT_IDLE
     ),
     "river ferry": (
@@ -5242,10 +5261,12 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-#: Place state: weather, season, and what has happened to the place. Never the
-#: time of day and never the light -- those belong to Stylebook.
+#: Night over an open-air place.
+_ASP_NIGHT = ("at night", "on a rainy night", "under a full moon")
+#: Place state: weather, season, night, and what has happened to the place. Never any
+#: other hour and never the light -- those belong to Stylebook.
 _ASP_RAIN = ("in driving rain", "in a thin cold drizzle")
-_ASP_SKY = _ASP_RAIN + ("beneath a gathering storm", "in a gusting wind", "in swirling snow", "in a howling gale")
+_ASP_SKY = _ASP_RAIN + ("beneath a gathering storm", "in a gusting wind", "in swirling snow", "in a howling gale") + _ASP_NIGHT
 _ASP_SNOW = ("under a fresh fall of snow", "under a hard frost")
 _ASP_COLD = ("in the teeth of a blizzard", "in deep drifts of snow")
 _ASP_SEASON = (
@@ -7681,11 +7702,15 @@ _add_traits("staging", {
 })
 _add_traits("staging", {value: ("cover-staging",) for value in _STG_COVER})
 _add_traits("kind", {kind: ("big-kind",) for kind in ("dragon", "giant-kin", "structure", "vessel")})
+# Added one trait at a time: in one literal the later "weather-aspect" entry replaced
+# "rain-aspect" and "snow-aspect", and rain fell on the dunes and the lava.
+_add_traits("aspect", {v: ("rain-aspect",) for v in (*_ASP_RAIN, "on a rainy night")})
+_add_traits("aspect", {v: ("snow-aspect",) for v in (
+    *_ASP_SNOW, *_ASP_COLD, "in swirling snow", "in the bare grip of winter",
+)})
+# A plain night says nothing about the weather, so it goes with a storm in the context.
+_add_traits("aspect", {v: ("weather-aspect",) for v in (*_ASP_SKY, *_ASP_COLD, "in a fierce sandstorm") if v != "at night"})
 _add_traits("aspect", {
-    **{v: ("rain-aspect",) for v in _ASP_RAIN},
-    **{v: ("snow-aspect",) for v in _ASP_SNOW + _ASP_COLD + ("in swirling snow",)},
-    "in the bare grip of winter": ("snow-aspect",),
-    **{v: ("weather-aspect",) for v in _ASP_SKY + _ASP_COLD + ("in a fierce sandstorm",)},
     **{v: ("season-aspect",) for v in _ASP_SEASON},
     "scorched by a recent wildfire": ("fire-scorched",),
     "scorched by a recent fire": ("fire-scorched",),
@@ -7694,7 +7719,6 @@ _add_traits("aspect", {
         "dripping with water from above",
     )},
 })
-_add_traits("aspect", {v: ("weather-aspect",) for v in _ASP_RAIN + ("in swirling snow",)})
 _add_traits(CONTEXT_FIELD, {
     **{v: ("weather-context",) for v in _CTX_SNOW + _CTX_SAND + (
         "waterspout twisting offshore", "bolt of lightning lancing down from a storm cloud",
@@ -7717,6 +7741,8 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("arid-place", "wet-aspect"),
     ("hot-place", "wet-aspect"),
     ("hands-busy", "two-handed-weapon"),
+    ("always-night", "night-aspect"),
+    ("sun-act", "night-aspect"),
 )
 TRAIT_REASONS.update({
     "off-ground|ground-staging": "a subject in the air or the water is not standing beside a landmark",
@@ -7734,7 +7760,14 @@ TRAIT_REASONS.update({
     "arid-place|wet-aspect": "a desert is not running with mud or floodwater",
     "hot-place|wet-aspect": "a place of fire is not standing in water",
     "hands-busy|two-handed-weapon": "one hand is busy with the act, so the great weapon is put away",
+    "always-night|night-aspect": "the place already says it is night",
+    "sun-act|night-aspect": "nothing basks in the sun at night",
 })
+_add_traits("aspect", {v: ("night-aspect",) for v in _ASP_NIGHT})
+_add_traits(ENVIRONMENT_FIELD, {v: ("always-night",) for v in (
+    "bustling night market", "realm of endless night",
+)})
+_add_traits("situation", {"basking flat on a sun-warmed rock": ("sun-act",)})
 
 
 # ---------------------------------------------------------------------------
@@ -7907,6 +7940,8 @@ _AWAY_ACTS: tuple[str, ...] = (
 #: "fleeing from": a medic sketched a fossil while fleeing from an android.
 _FLIGHT_ACTS = frozenset(
     _AWAY_ACTS + _S_DRAGON_RETREAT + _S_GIANT_RETREAT + _S_UNDEAD_RETREAT + _S_CONSTRUCT_RETREAT
+    + _S_DRAGON_RETREAT_SKY + _S_GIANT_RETREAT_CAVE + _S_RETREAT_DEEP + _S_GUARDIAN_RETREAT + _S_DJINN_RETREAT
+    + _S_FALCON_RETREAT + _S_WEREWOLF_RETREAT + _S_FOLK_RETREAT
 ) | {
     "banking hard on one wingtip", "bouncing over rough ground behind a straining team of horses",
     "bounding away with a stolen scroll in its jaws", "darting away in a zigzag",
@@ -7932,6 +7967,11 @@ _ASLEEP_ACTS = SLEEP_ACTS | {
     "sleeping on a mound of spilled coins", "sleeping with one eye half open",
     "snoring beneath a drift of fallen leaves",
 }
+#: At rest: neither rushing at another subject nor running from one.
+_AT_REST: tuple[str, ...] = tuple(sorted(
+    v for v, tier in SITUATION_TIERS.items()
+    if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
+))
 #: Everything but where one body lies against another.
 _WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
     "looming over", "towering over",
@@ -7943,7 +7983,7 @@ _RELATIONS_TO_THE_AWAKE: tuple[str, ...] = (
     "just out of reach of",
 )
 _RELATIONS_AT_SPEED: tuple[str, ...] = (
-    "attacking", "hunting", "fleeing from", "riding", "creeping toward", "duelling", "stalking",
+    "attacking", "hunting", "riding", "creeping toward", "duelling", "stalking",
     "following", "leading", "taming", "healing", "challenging", "charging at", "approaching",
 )
 #: The states that leave a subject nothing but a dormant act; without these a locked
@@ -7991,6 +8031,16 @@ CONSTRAINTS = CONSTRAINTS + (
         reason="a subject that is asleep, ruined or shut down does nothing to another",
     ),
     ConstraintRule(
+        type=RULE_EXCLUDE, field="first.condition", values=("calm",),
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from", "hiding from"),
+        reason="a calm subject is not running or hiding",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.form", values=_WRECKED_FLYERS,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a wrecked hull does nothing to another subject",
+    ),
+    ConstraintRule(
         type=RULE_EXCLUDE, field="second.condition", values=_STILL_STATES,
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_TO_THE_AWAKE,
         reason="this relation needs the other subject awake and able to act",
@@ -8012,9 +8062,15 @@ CONSTRAINTS = CONSTRAINTS + (
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted(set(SITUATION_TIERS) - (_FLIGHT_ACTS - set(_AT_REST)))),
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from",),
+        reason="a subject at rest or busy with something else is not also running",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
         values=tuple(sorted(set(SITUATION_TIERS) - _FLIGHT_ACTS)),
-        excludes_field=RELATION_ANY, excludes_values=("fleeing from", "hiding from"),
-        reason="a subject busy with something else is not also running or hiding",
+        excludes_field=RELATION_ANY, excludes_values=("hiding from",),
+        reason="a subject busy with something else is not also hiding",
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,
@@ -8023,10 +8079,7 @@ CONSTRAINTS = CONSTRAINTS + (
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
-        values=tuple(sorted(
-            v for v, tier in SITUATION_TIERS.items()
-            if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
-        )),
+        values=_AT_REST,
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
         reason="a subject at rest is not also rushing at another",
     ),

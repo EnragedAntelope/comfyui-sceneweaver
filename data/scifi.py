@@ -3704,6 +3704,7 @@ _CREATURE_SOARING = (
 )
 
 _SITUATION_SPACEFARER = (
+    "swimming hard away through a cloud of stirred-up silt",
     "making first contact with open hands",
     "sealing a hull breach with a foam sprayer",
     "beckoning urgently toward an open airlock",
@@ -4143,6 +4144,7 @@ _SITUATION_VEHICLE_FLOOR2 = (
 
 
 _SITUATION_VEHICLE_FLYING = (
+    "banking hard away from a toppling rock spire",
     "losing a lift-pod panel in a violent gust",
     "breaking up in a violent gust",
     "crash-landing on its belly in a spray of dust",
@@ -4223,7 +4225,8 @@ _DRONE_ACTS = _MACHINE_EVENTS + (
     "swerving around a startled courier",
     "chirping an alarm at a sleeping mechanic",
 )
-_ROBOT_ACTS = (
+_ROBOT_RETREAT = ("recoiling from a snapping arc of electricity",)
+_ROBOT_ACTS = _ROBOT_RETREAT + (
     "shoving through a heap of fallen rubble",
     "turning to follow a sudden movement",
 )
@@ -4628,6 +4631,7 @@ _OWN_FILTER_SWARM = (
 )
 
 _OWN_SYMBIOTIC_BODY = (
+    "recoiling from a sudden burst of light",
     "passing a nutrient bulb from rider to host",
     "separating briefly into two bodies",
     "turning its two heads in opposite directions",
@@ -5080,14 +5084,14 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "heavy chassis": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_HEAVY_CHASSIS,
     "beast machine": _SITUATION_BEAST_MACHINE + _MACHINE_EVENTS + _ROBOT_ACTS + _OWN_BEAST_MACHINE,
     "void frame": _SITUATION_DRONE_SPACE + _MACHINE_EVENTS + _OWN_VOID_FRAME,
-    "hull-crawler robot": _OWN_HULL_CRAWLER + _HULL_CRAWLER_SHARED,
+    "hull-crawler robot": _ROBOT_RETREAT + _OWN_HULL_CRAWLER + _HULL_CRAWLER_SHARED,
     "megastructure": _SITUATION_STATION + _STATION_ACTS + _OWN_MEGASTRUCTURE,
     "hollowed moon fortress": _OWN_MOON_FORTRESS,
     "void combat mech": _OWN_WAR_MECH,
     "shattered planet": (_SITUATION_CELESTIAL_CORE + _SITUATION_WORLD_SHARED
                          + _OWN_SHATTERED_PLANET_EV + _OWN_SHATTERED_PLANET_ACT),
     "racing pod": _OWN_RACING_POD_EV + _OWN_RACING_POD_ACT,
-    "bartender robot": _OWN_BARTENDER_EV + _OWN_BARTENDER_ACT,
+    "bartender robot": _ROBOT_RETREAT + _OWN_BARTENDER_EV + _OWN_BARTENDER_ACT,
     "rail craft": ("idling with its lights on", "slipping through a closing gap at full speed") + _OWN_RAIL_CRAFT,
     "static unit": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_STATIC_UNIT,
     "wheeled/tracked": _SITUATION_VEHICLE + _SITUATION_VEHICLE_SKY + _SITUATION_VEHICLE_FLOOR + _SITUATION_VEHICLE_SKY2 + _SITUATION_VEHICLE_FLOOR2 + _SITUATION_VEHICLE_SUBMERGED + _SITUATION_VEHICLE_FLOOR3 + _OWN_WHEELED_TRACKED,
@@ -7644,7 +7648,6 @@ VALUE_TRAITS: dict[str, dict[str, tuple[str, ...]]] = {
             "taking hits from a ridge line",
             "charging across open ground with its ramp raised",
             "advancing across open ground",
-            "ducking low and backing away",
             "standing over the smoking wreckage of a downed skiff",
         )),
         ("labour-act", (
@@ -12873,6 +12876,21 @@ _add_needs(SITUATION_FIELD, {
     **{v: frozenset({"bar"}) for v in _OWN_BARTENDER_EV + _OWN_BARTENDER_ACT},
 })
 VALUE_STANCES[SITUATION_FIELD].update({v: frozenset() for v in _XXXIII_ACTS})
+
+# Something each of these visibly runs from, for a locked "fleeing from".
+_RETREATS = {
+    "recoiling from a snapping arc of electricity": frozenset({"dry"}),
+    "swimming hard away through a cloud of stirred-up silt": frozenset({"submerged"}),
+    "banking hard away from a toppling rock spire": frozenset({"ground", "sky", "gravity"}),
+}
+SITUATION_TIERS.update(dict.fromkeys(_RETREATS, "event"))
+TAGS[SITUATION_FIELD].update(dict.fromkeys(_RETREATS, "neutral"))
+_add_needs(SITUATION_FIELD, _RETREATS)
+VALUE_STANCES[SITUATION_FIELD].update({
+    **dict.fromkeys(_RETREATS, frozenset()),
+    "swimming hard away through a cloud of stirred-up silt": frozenset({"swims"}),
+    "banking hard away from a toppling rock spire": frozenset({"flies"}),
+})
 _add_traits("subkind", {"racing pod": ("inherently-small",), "bartender robot": ("inherently-small", "civil-role")})
 
 
@@ -12914,7 +12932,7 @@ _AWAY_ACTS: tuple[str, ...] = (
 )
 #: Acts that can also be running or hiding. Only these and the ones above go with
 #: "fleeing from": a medic sketched a fossil while fleeing from an android.
-_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | {
+_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | set(_RETREATS) | {
     "banking low over a ridge line", "boosting through tumbling wreckage with its thrusters flaring",
     "climbing a dune ridge at full throttle", "darting into a crevice in the rocks",
     "diving flat as something streaks low overhead", "diving through a break in the cloud tops",
@@ -12943,6 +12961,11 @@ _ASLEEP_ACTS = frozenset({
     # Out of control is as helpless as asleep.
     *(v for v in SITUATION_TIERS if "tumbling end over end" in v),
 })
+#: At rest: neither rushing at another subject nor running from one.
+_AT_REST: tuple[str, ...] = tuple(sorted(
+    v for v, tier in SITUATION_TIERS.items()
+    if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
+))
 #: Everything but where one body lies against another.
 _WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
     "orbiting", "looming over", "towering over", "drifting beside", "dwarfing",
@@ -12954,7 +12977,7 @@ _RELATIONS_TO_THE_AWAKE: tuple[str, ...] = (
     "hailing", "signalling", "riding", "just out of reach of",
 )
 _RELATIONS_AT_SPEED: tuple[str, ...] = (
-    "attacking", "pursuing", "fleeing from", "closing on", "creeping toward", "rescuing",
+    "attacking", "pursuing", "closing on", "creeping toward", "rescuing",
 )
 #: The states that leave a subject nothing but a dormant act; without these a locked
 #: relation re-draws the act and the state hands the same act back.
@@ -13028,9 +13051,9 @@ CONSTRAINTS = CONSTRAINTS + (
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
-        values=tuple(sorted(set(SITUATION_TIERS) - _FLIGHT_ACTS)),
+        values=tuple(sorted(set(SITUATION_TIERS) - (_FLIGHT_ACTS - set(_AT_REST)))),
         excludes_field=RELATION_ANY, excludes_values=("fleeing from",),
-        reason="a subject busy with something else is not also running or hiding",
+        reason="a subject at rest or busy with something else is not also running",
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,
@@ -13039,10 +13062,7 @@ CONSTRAINTS = CONSTRAINTS + (
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
-        values=tuple(sorted(
-            v for v, tier in SITUATION_TIERS.items()
-            if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
-        )),
+        values=_AT_REST,
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
         reason="a subject at rest is not also rushing at another",
     ),
@@ -13088,8 +13108,22 @@ for _field, _need, _values in (
     for _v in _values:
         VALUE_NEEDS.setdefault(_field, {}).update({_v: VALUE_NEEDS.get(_field, {}).get(_v, frozenset()) | {_need}})
 
+#: Rooted growths share the creature's roles, so one was "escorting" a freighter.
+_ROOTED_TYPES = SUBKIND_GROUPS["sessile growth"] + SUBKIND_GROUPS["brooding colony"]
+_ON_THE_MOVE = ("pursuing", "escorting", "flanking", "trailing", "shadowing", "hailing", "signalling")
 # "A ring station is dwarfed by a cargo pod": the kind is massive, this type is not.
 CONSTRAINTS = CONSTRAINTS + (
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.subkind", values=_ROOTED_TYPES,
+        excludes_field=RELATION_ANY,
+        excludes_values=(*_ON_THE_MOVE, "fleeing from", "closing on", "holding station near", "orbiting"),
+        reason="a rooted growth neither travels nor calls out",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.subkind", values=_ROOTED_TYPES,
+        excludes_field=RELATION_ANY, excludes_values=(*_ON_THE_MOVE, "lying in the path of"),
+        reason="a rooted growth goes nowhere to be followed",
+    ),
     ConstraintRule(
         type=RULE_EXCLUDE, field="second.subkind",
         values=("shattered interceptor", "buried lander", "torn-open habitat module", "sunken submersible"),
