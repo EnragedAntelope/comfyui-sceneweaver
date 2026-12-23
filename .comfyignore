@@ -27,7 +27,8 @@ scripts/*
 # Contributor documentation and the README's images. The README itself ships,
 # and it references its images by absolute raw.githubusercontent URL precisely
 # so it still renders on the Registry page with docs/ left out of the zip.
-docs/
+# Anchored: js/docs/ holds the nodes' help pages, which ComfyUI serves.
+/docs/
 AGENTS.md
 CLAUDE.md
 conftest.py

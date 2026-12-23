@@ -3492,3 +3492,29 @@ coherent. In practice:
 
 Considered and dropped: a jack-in-the-box (a toy, not a threat), a drained
 swimming pool, a bridge city (each failed its wording render).
+
+## After 0.12.0 (unreleased): scenes of two or more subjects
+
+Every audit before this round drew one subject. This round measured two to four, and
+looked at the node in a browser in both of ComfyUI's views.
+
+### The node face
+
+* A relationship row shows only when both of its subjects are in the scene. All six
+  pairs used to show from two subjects up.
+* Changing the kind or the subject count, or a first run, shrank the node to its
+  minimum width. `fitHeight` changes the height and keeps the width. A new node opens
+  at `NEW_NODE_WIDTH`, wide enough that no two labels are cut to the same text.
+* **Nodes 2.0 never calls `onDrawForeground`**, so the drawn readout, and every warning
+  in it, was invisible there. The readout is now one DOM widget in both views, so there
+  is no second path to keep in step: `receiveReadout` creates it on the first run,
+  appended last and never serialized, so `widgets_values` keeps its positions. A later
+  run writes into the same box. It has no margin, because the classic view insets a DOM
+  widget and the last line fell outside; it passes the wheel on, so zooming over it works.
+* The server sends whole lines. It used to cut each at a fixed length, and a warning lost
+  its reason; the box now clips what does not fit and shows the full text on hover.
+* **Help pages** are in `js/docs/`, one per node class, the same text for each genre.
+  Without one, ComfyUI builds the Info panel from the inputs, and this many inputs left
+  their tooltips a sliver wide. `.comfyignore` anchors `/docs/` so these ship.
+* Both nodes declare `search_aliases`, so "random scene" or "creature generator" in
+  the node search finds them.

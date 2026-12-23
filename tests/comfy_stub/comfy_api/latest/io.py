@@ -197,6 +197,7 @@ class Schema:
     outputs: list[Output] = field(default_factory=list)
     description: str = ""
     is_output_node: bool = False
+    search_aliases: list[str] = field(default_factory=list)
 
 
 class ComfyNode:

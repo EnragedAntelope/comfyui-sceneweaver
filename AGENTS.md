@@ -8,7 +8,7 @@ genre is a data module and two registration lines.
 
 ## Current state
 
-_Last verified: 2026-12-22_
+_Last verified: 2026-12-23_
 
 - **Status:** `main` is v0.12.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
@@ -67,8 +67,10 @@ _Last verified: 2026-12-22_
   `docs/round-xxxiii-render-status.md`). Scene
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
-- **In progress:** nothing unmerged. Every merge to `main` beyond docs carries a
-  version bump, which publishes. 0.8.0 went through three render batches
+- **In progress:** `temp/next-round`, unreleased and without a version bump on purpose:
+  it waits for the next release. It shows the run readout in Nodes 2.0 and adds the
+  nodes' help pages ("After 0.12.0" in `docs/architecture.md`). Every merge to
+  `main` beyond docs carries a version bump, which publishes. 0.8.0 went through three render batches
   (Round XXX), two of them reviewed by the maintainer, who keeps
   render-testing;
   each reported image becomes a fix plus a regression row. Head cropping on tall
@@ -159,7 +161,7 @@ Before publishing or investigating Manager visibility, read
 | `data/user_options.py` | Merge hook for a gitignored `user_options.json`. Never run at import. |
 | `engine/` | Pure generation logic. No ComfyUI imports, no genre knowledge. |
 | `nodes/` | Node-class factories. **May not name a genre** (a test greps for it). |
-| `js/` | Frontend widgets, served via `WEB_DIRECTORY`. |
+| `js/` | Frontend widgets, served via `WEB_DIRECTORY`. `js/docs/` holds one help page per node class; ComfyUI shows it in the Info panel. |
 | `scripts/` | Maintainer tools: the audits and sweeps, and `builtin_options.py`, the pool lister the README sends users to (the one script the Registry zip keeps). Not imported by the pack. |
 | `tests/comfy_stub/` | Record-only `comfy_api` stand-in for machines without ComfyUI. |
 | `tests/frontend/` | jsdom harness. Drives the real `js/sceneweaver.js`; only ComfyUI's own frontend modules are stubbed. |
@@ -360,7 +362,9 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   control that changes what the node *generates* (`entity_count`) must be read
   by the engine, not merely shown - a control the engine ignores is a lie on the
   node face.
-- **Verify the node face in a browser.** The jsdom suite drives the real
+- **One readout, both views.** Nodes 2.0 never calls `onDrawForeground`; anything the
+  user must see is a DOM widget, appended last and never serialized.
+- **Verify the node face in a browser, in both views.** The jsdom suite drives the real
   `js/sceneweaver.js` and still cannot see paint: canvas group headers passed
   every test and rendered as a single clipped letter on a live node.
 - **Coherence is declared, not listed.** A place says what it affords, a value

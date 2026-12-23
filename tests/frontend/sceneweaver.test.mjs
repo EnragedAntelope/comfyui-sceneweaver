@@ -15,7 +15,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { installDom, resetDom, recordingContext } from "./dom.mjs";
+import { installDom, resetDom } from "./dom.mjs";
 import {
   ENTITY_NODE,
   SCENE_NODE,
@@ -66,7 +66,6 @@ test("a node the payload does not describe is left completely alone", async () =
   const FakeType = await driveBeforeRegisterNodeDef(EXTENSION, "SomeOtherNode");
   assert.equal(FakeType.prototype.onNodeCreated, undefined);
   assert.equal(FakeType.prototype.onExecuted, undefined);
-  assert.equal(FakeType.prototype.onDrawForeground, undefined);
 });
 
 test("an unreachable data route degrades instead of breaking the node", async () => {
@@ -526,106 +525,47 @@ test("no separator widgets remain, and no group headers are drawn", async () => 
   assert.equal(sw.groupHeaderPlan, undefined);
   assert.equal(sw.drawGroupHeaders, undefined);
 
-  node.__type.prototype.onExecuted.call(node, { text: ["a", "b"] });
-  const ctx = recordingContext();
-  node.__type.prototype.onDrawForeground.call(node, ctx);
-  assert.deepEqual(ctx.texts, ["a", "b"], "only the readout is painted");
 });
 
 // ---------------------------------------------------------------------------
 // (d) The node-face readout
 // ---------------------------------------------------------------------------
 
-test("a run's two lines are stored and drawn inside the node footer", async () => {
+const run = (node, ...text) => node.__type.prototype.onExecuted.call(node, { text });
+const readouts = (node) => node.widgets.filter((w) => w.name === "sceneweaver_readout");
+
+test("a run's lines show in one unserialized widget after every declared one", async () => {
   const node = await createNode(EXTENSION, SCENE_NODE);
-  const type = node.__type;
+  const declared = node.widgets.map((w) => w.name);
+  assert.equal(readouts(node).length, 0, "nothing shows before a run");
 
-  type.prototype.onExecuted.call(node, {
-    text: ["deep space | strike carrier", "Any | 1 entity | 0 relations | 94 tok"],
-  });
-
-  const ctx = recordingContext();
-  type.prototype.onDrawForeground.call(node, ctx);
-  assert.deepEqual(ctx.texts, [
-    "deep space | strike carrier",
-    "Any | 1 entity | 0 relations | 94 tok",
-  ]);
-  // Inside the node, in the strip computeSize reserved for it. It used to be
-  // painted below the body, where it floated over the canvas and belonged to
-  // nothing; the whole point of the change is that these are now < size[1].
-  const ys = ctx.calls.filter((c) => c[0] === "fillText").map((c) => c[3]);
-  assert.ok(ys.length > 0);
-  assert.ok(
-    ys.every((y) => y > 0 && y <= node.size[1]),
-    `expected every line inside 0..${node.size[1]}, got ${JSON.stringify(ys)}`,
-  );
+  run(node, "deep space | strike carrier", "Any | 1 entity | 94 tok");
+  assert.deepEqual(node.widgets.map((w) => w.name), [...declared, "sceneweaver_readout"]);
+  const [added] = readouts(node);
+  assert.equal(added.element.textContent, "deep space | strike carrier\nAny | 1 entity | 94 tok");
+  assert.equal(added.serialize, false, "widgets_values must not carry it");
+  assert.equal(added.options.serialize, false, "nor the prompt");
 });
 
-test("a readout line wider than the node is cut to the node's width", async () => {
+test("a second run updates the text instead of adding a second box", async () => {
   const node = await createNode(EXTENSION, SCENE_NODE);
-  const type = node.__type;
-  const warning = "slot 1's wired entity has no kind, so slot 1 draws its own subject";
-
-  type.prototype.onExecuted.call(node, { text: ["short", "also short", warning] });
-  node.size[0] = 200;
-
-  const ctx = recordingContext();
-  type.prototype.onDrawForeground.call(node, ctx);
-  const [, , drawn] = ctx.texts;
-  assert.ok(drawn.endsWith("..."), `expected a cut line, got ${JSON.stringify(drawn)}`);
-  assert.ok(warning.startsWith(drawn.slice(0, -3)), "the cut keeps the start of the line");
-  assert.ok(ctx.measureText(drawn).width <= node.size[0] - 16, "the cut line fits the node");
-  assert.deepEqual(ctx.texts.slice(0, 2), ["short", "also short"], "a line that fits is untouched");
-});
-
-test("the node reserves footer height only once a run has reported", async () => {
-  const node = await createNode(EXTENSION, SCENE_NODE);
-  const type = node.__type;
-
-  const bare = type.prototype.computeSize.call(node)[1];
-  type.prototype.onExecuted.call(node, { text: ["one", "two"] });
-  const withFooter = type.prototype.computeSize.call(node)[1];
-
-  assert.ok(
-    withFooter > bare,
-    `expected the footer to add height: ${bare} -> ${withFooter}`,
-  );
-  // Stable, not cumulative: computeSize is called on every layout pass.
-  assert.equal(type.prototype.computeSize.call(node)[1], withFooter);
-});
-
-test("nothing is drawn before the first run, or while collapsed", async () => {
-  const node = await createNode(EXTENSION, SCENE_NODE);
-  const type = node.__type;
-
-  let ctx = recordingContext();
-  type.prototype.onDrawForeground.call(node, ctx);
-  assert.deepEqual(ctx.texts, []);
-
-  type.prototype.onExecuted.call(node, { text: ["a", "b"] });
-  node.flags.collapsed = true;
-  ctx = recordingContext();
-  type.prototype.onDrawForeground.call(node, ctx);
-  assert.deepEqual(ctx.texts, []);
+  run(node, "one", "two");
+  const [added] = readouts(node);
+  const two = added.options.getMinHeight();
+  run(node, "three", "four", "a warning", "a fourth line is dropped");
+  assert.deepEqual(readouts(node), [added]);
+  assert.equal(added.element.textContent, "three\nfour\na warning");
+  assert.equal(added.element.title, added.element.textContent, "hovering shows a cut line whole");
+  assert.ok(added.options.getMinHeight() > two, "a warning earns a third line of height");
+  assert.equal(added.options.getMaxHeight(), added.options.getMinHeight());
 });
 
 test("a run that reports nothing usable leaves the last readout standing", async () => {
   const node = await createNode(EXTENSION, SCENE_NODE);
-  const type = node.__type;
-  type.prototype.onExecuted.call(node, { text: ["first", "second"] });
-  type.prototype.onExecuted.call(node, {});
-  type.prototype.onExecuted.call(node, { text: [] });
-
-  const ctx = recordingContext();
-  type.prototype.onDrawForeground.call(node, ctx);
-  assert.deepEqual(ctx.texts, ["first", "second"]);
-});
-
-test("the readout never adds a widget", async () => {
-  const node = await createNode(EXTENSION, SCENE_NODE);
-  node.__type.prototype.onExecuted.call(node, { text: ["a", "b"] });
-  node.__type.prototype.onDrawForeground.call(node, recordingContext());
-  assertWidgetOrder(assert, node);
+  run(node, "first", "second");
+  node.__type.prototype.onExecuted.call(node, {});
+  run(node);
+  assert.equal(readouts(node)[0].element.textContent, "first\nsecond");
 });
 
 // ---------------------------------------------------------------------------
@@ -761,37 +701,19 @@ test("onConfigure reveals a slot with a locked kind on reload", async () => {
 });
 
 
-test("the footer grows to three lines only when a third is supplied", async () => {
-  const node = await createNode(EXTENSION, SCENE_NODE);
-  const type = node.__type;
-
-  type.prototype.onExecuted.call(node, { text: ["one", "two"] });
-  const two = sw.readoutHeight(node);
-  type.prototype.onExecuted.call(node, { text: ["one", "two", "warn"] });
-  const three = sw.readoutHeight(node);
-  assert.ok(three > two, `expected a third line to grow the strip: ${two} -> ${three}`);
-
-  // The common two-line case gains no dead space, and a fourth line is dropped.
-  type.prototype.onExecuted.call(node, { text: ["one", "two", "warn", "extra"] });
-  assert.equal(sw.readoutHeight(node), three);
-});
-
 test("a third line on a later run grows the node, and never shrinks a dragged one", async () => {
   const node = await createNode(EXTENSION, SCENE_NODE);
-  const type = node.__type;
-  const run = (...text) => type.prototype.onExecuted.call(node, { text });
-  node.computeSize = type.prototype.computeSize;
   const needed = () => node.computeSize()[1];
 
-  run("one", "two");
+  run(node, "one", "two");
   node.size = [node.size[0], needed()];
-  run("one", "two", "warn");
+  run(node, "one", "two", "warn");
   assert.equal(node.size[1], needed(), "the strip needs the third line's height");
 
-  run("one", "two");
+  run(node, "one", "two");
   node.size = [node.size[0], needed() + 500];
   const dragged = node.size[1];
-  run("one", "two", "warn");
+  run(node, "one", "two", "warn");
   assert.equal(node.size[1], dragged, "a height the user dragged is kept");
 });
 
@@ -831,4 +753,37 @@ test("the six component fields narrow on subkind as well as kind", () => {
       ["hull fitting"]
     );
   }
+});
+
+test("a relation row shows only when both of its subjects are in the scene", async () => {
+  const node = await createNode(EXTENSION, SCENE_NODE);
+  const spec = structuredClone(specFor(SCENE_NODE));
+  spec.fields.relation_2_3 = { ...spec.fields.relation_1_2, endpoints: [2, 3] };
+  node.widgets.push({ name: "relation_2_3", type: "combo", value: "None", options: { values: [] } });
+  widget(node, "entity_count").value = "2";
+  sw.applyCompactFace(node, spec);
+  assert.equal(widget(node, "relation_1_2").hidden, false);
+  assert.equal(widget(node, "relation_2_3").hidden, true, "slot 3 is empty");
+});
+
+test("a new node opens wide enough to read its labels", async () => {
+  const FakeType = await driveBeforeRegisterNodeDef(EXTENSION, SCENE_NODE);
+  const node = makeFakeNode(SCENE_NODE);
+  node.size = [213, 400];
+  FakeType.prototype.onNodeCreated.call(node);
+  assert.equal(node.size[0], 340);
+});
+
+test("revealing a row keeps the width the user gave the node", async () => {
+  const node = await createNode(EXTENSION, SCENE_NODE);
+  node.size = [620, 400];
+  const count = widget(node, "entity_count");
+  count.value = "2";
+  count.callback("2");
+  assert.equal(node.size[0], 620);
+
+  node.size = [620, 10];
+  run(node, "one", "two");
+  assert.equal(node.size[0], 620, "a run grows the height only");
+  assert.ok(node.size[1] > 10);
 });

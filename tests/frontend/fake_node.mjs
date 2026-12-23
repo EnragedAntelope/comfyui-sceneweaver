@@ -4,8 +4,8 @@
  *
  * `js/sceneweaver.js` hooks `beforeRegisterNodeDef`, which is `async` and
  * receives `(nodeType, nodeData)` -- a *class* with a real `.prototype`, not a
- * node instance. It wraps three prototype methods (`onNodeCreated`,
- * `onExecuted`, `onDrawForeground`), so driving it needs the class as well as
+ * node instance. It wraps prototype methods (`onNodeCreated`,
+ * `onExecuted`, `onConfigure`), so driving it needs the class as well as
  * the instance.
  *
  * The widget objects mirror the two frontend generations this pack has to work
@@ -61,7 +61,12 @@ export function makeFakeNode(nodeId) {
       this.size = sz;
     },
     computeSize() {
-      return [300, 24 * this.widgets.length];
+      return [300, this.widgets.reduce((sum, w) => sum + (w.options.getMinHeight?.() ?? 24), 0)];
+    },
+    addDOMWidget(name, type, element, options) {
+      const added = { name, type, element, options };
+      this.widgets.push(added);
+      return added;
     },
     setDirtyCanvas() {
       this.dirtied += 1;

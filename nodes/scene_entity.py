@@ -64,10 +64,20 @@ def build_entity_node(pack: GenrePack) -> type:
                     "allowance -- though a kind a model builds from a silhouette "
                     "still speaks fewer details than one it builds from parts."
                 ),
+                search_aliases=[
+                    f"{pack.display} subject", f"{pack.display} character",
+                    "random subject", "random character", "creature generator",
+                ],
                 inputs=build_inputs(pack, ENTITY_NODE_SLOTS),
                 outputs=[
-                    io.String.Output(display_name="entity_text"),
-                    SceneEntitySocket.Output(display_name="entity"),
+                    io.String.Output(
+                        display_name="entity_text",
+                        tooltip="This entity alone, as prose. For reading, or a prompt of its own.",
+                    ),
+                    SceneEntitySocket.Output(
+                        display_name="entity",
+                        tooltip="Wire this into entity_1_in to entity_4_in on a Scene Weaver.",
+                    ),
                 ],
             )
 
