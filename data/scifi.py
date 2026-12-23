@@ -12944,7 +12944,6 @@ _AWAY_ACTS: tuple[str, ...] = (
     "crouching behind a cargo pod", "ducking low and backing away", "fleeing in a hard turn",
     "fleeing through an asteroid field", "hiding in the lee of a tumbling asteroid",
     "limping out of a battle trailing torn debris", "recoiling from a sudden burst of light",
-    "tumbling away from a hull after a suit-thruster failure",
     "pulling back from a sudden debris storm", "veering away as a starship's engines flare",
     "veering away from a rockslide pouring down the slope", "wheeling away as a smaller hunter snaps at its wing",
     *_RETREATS,

@@ -339,11 +339,11 @@ BUSY = re.compile(
 HELPLESS = re.compile(
     r"(being|breaking (apart|in half|up (?!a cart))|cracking (apart|open along)|spinning out|tumbling|locking up"
     r"|losing|slewing|stalling nose-up|shearing in half|going down under|listing|overturning|careening"
-    r"|taking on water|stuck|bursting apart into|unravelling|fading away)\b", re.I)
+    r"|taking on water|stuck|bursting apart into|unravelling)\b", re.I)
 #: Settled work, which nobody does while rushing at another subject.
 SETTLED = re.compile(
     r"(sketching|studying|plotting|polishing|juggling|haggling|welding|stacking|stirring a (bubbling|huge)"
-    r"|counting|mending|playing|weaving|milking|feeding a (crowd|strip)|sealing|planting|tallying"
+    r"|counting|mending|playing|weaving (a|leaves)|milking|feeding a (crowd|strip)|sealing|planting|tallying"
     r"|running a (pre-flight|diagnostic)|praying|reading|scrying|arranging|chanting)\b", re.I)
 #: Relations that take the first subject's will, and the ones that take it at speed.
 WILLED = frozenset({
