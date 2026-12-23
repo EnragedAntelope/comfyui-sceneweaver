@@ -748,6 +748,7 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "sacred ruin": ("plague-era", "gutted", "sinking"),
     "attraction": ("seaside", "travelling", "burnt-out"),
     "landmark": ("coastal", "prairie", "lightning-struck"),
+    "rusted water tower": ("seaside", "farm-town", "storm-bent"),
     "institution": ("wartime", "victorian", "flood-damaged"),
     "swarm of cockroaches": ("sewer-bred", "kitchen-fat", "albino"),
     "swarm of spiders": ("cellar-dwelling", "wolf-pack", "web-shrouded"),
@@ -851,6 +852,9 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     ),
     "landmark": (
         "salt-pitted whitewashed stone", "sun-cracked weatherboard", "scorched and split timber",
+    ),
+    "rusted water tower": (
+        "salt-pitted riveted iron", "sun-cracked painted steel", "buckled corrugated steel",
     ),
     "institution": ("bomb-chipped concrete", "glazed tile over brick", "tide-marked stucco"),
     "swarm of cockroaches": (
@@ -1149,6 +1153,8 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "sacred ruin": ("moss-streaked stone", "blackened brick", "weathered marble", "rotting timber") + _VARIANT_MATERIAL["sacred ruin"],
     "attraction": ("rust-streaked steel", "peeling painted plywood") + _VARIANT_MATERIAL["attraction"],
     "landmark": ("weathered clapboard", "rust-streaked steel", "moss-streaked stone") + _VARIANT_MATERIAL["landmark"],
+    # A "rusted" tower of whitewashed stone.
+    "rusted water tower": ("rust-streaked steel", "patched riveted iron") + _VARIANT_MATERIAL["rusted water tower"],
     "institution": ("soot-stained brick", "cracked render over brick", "moss-streaked stone") + _VARIANT_MATERIAL["institution"],
     # swarm
     "swarm of cockroaches": ("glossy chitin shells",) + _VARIANT_MATERIAL["swarm of cockroaches"],
@@ -2888,7 +2894,7 @@ _S_FLIER_IDLE = (
     "heaped thickly over a slumped dead man",
 )
 #: Something each of these visibly runs from, for a locked "fleeing from".
-_S_CRUCIFIX_RETREAT = ("cringing away from a priest's raised crucifix",)
+_S_CRUCIFIX_RETREAT = ("cringing away from a priest who holds up a crucifix",)
 _S_ELDRITCH_RETREAT = ("recoiling from a flaming torch thrust at it by a terrified man",)
 _S_SWARM_RETREAT = ("scattering away from a man swinging a flaming torch",)
 _S_ELDRITCH_RETREAT_DEEP = ("recoiling from a diver who shines a lamp at it",)
@@ -5206,6 +5212,35 @@ TRAIT_REASONS.update({
     "arid-place|wet-aspect": "a desert town is not under rain, snow or frost",
     "arid-place|season-aspect": "a desert town has no trees to drop leaves or branches",
 })
+
+# A water tower "banging its shutters", a mausoleum with a smoking chimney: the acts every
+# haunted place shares name parts that not every place has.
+_WINDOWLESS = ("rusted carnival ride", "rusted water tower", "family mausoleum")
+_add_traits("subkind", {v: ("windowless-type",) for v in _WINDOWLESS})
+_add_traits("subkind", {v: ("chimneyless-type",) for v in (
+    *_WINDOWLESS, "ruined chapel", "boarded-up church", "derelict funhouse", "lonely lighthouse", "rotting windmill",
+)})
+_add_traits("subkind", {"rusted carnival ride": ("roofless-type",)})
+_add_traits("situation", {v: ("window-act",) for v in (
+    "banging its shutters in a gust", "going black in every pane after a single flash",
+    "spilling a cloud of moths from a broken pane", "showing a single candle burning behind one pane",
+    "staring out through broken panes", "blazing with light in every pane at once",
+    "pouring black smoke from every broken pane", "showing a pale face behind every pane",
+)})
+_add_traits("situation", {v: ("chimney-act",) for v in (
+    "pouring black smoke from its chimney", "trailing a thin curl of chimney smoke",
+)})
+_add_traits("situation", {v: ("roof-act",) for v in (
+    "losing a chunk of its roof", "drawing a crooked line of crows to its roof",
+)})
+TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
+    ("windowless-type", "window-act"), ("chimneyless-type", "chimney-act"), ("roofless-type", "roof-act"),
+)
+TRAIT_REASONS.update({
+    "windowless-type|window-act": "this place has no windows",
+    "chimneyless-type|chimney-act": "this place has no chimney",
+    "roofless-type|roof-act": "this place has no roof",
+})
 # The variant word says what its looks say, so it carries their traits and the
 # same rules rule it out. Colour traits stay behind.
 _COLOUR_TRAITS = frozenset({"self-coloured", "states-a-colour"})
@@ -5375,18 +5410,17 @@ _AWAY_ACTS: tuple[str, ...] = (
     "hiding behind an overturned table", "hiding very still",
     "lurching away from a torch thrust toward them", "running for their life",
     "stumbling backwards away from something in the dark",
+    "scuttling backwards on all fours", "skittering backwards on all fours",
+    *_S_CRUCIFIX_RETREAT, *_S_ELDRITCH_RETREAT, *_S_SWARM_RETREAT, *_S_ELDRITCH_RETREAT_DEEP,
+    *_S_CLOWN_RETREAT, *_S_HORSEMAN_RETREAT, *_S_DOUBLE_RETREAT,
 )
 #: Acts that can also be running or hiding. Only these and the ones above go with
 #: "fleeing from": a medic sketched a fossil while fleeing from an android.
-_FLIGHT_ACTS = frozenset(
-    _AWAY_ACTS + _S_CRUCIFIX_RETREAT + _S_ELDRITCH_RETREAT + _S_SWARM_RETREAT
-    + _S_ELDRITCH_RETREAT_DEEP + _S_CLOWN_RETREAT + _S_HORSEMAN_RETREAT + _S_DOUBLE_RETREAT
-) | {
+_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | {
     "bounding forward in long strides", "breaking into a run", "collapsing and dragging itself onward",
     "crouching low and still", "diving for cover", "dragging a broken leg behind it",
     "drawing its tentacles slowly back into itself", "fading away at a sudden scream",
     "passing straight through a wall", "peering around a corner", "peering through a gap in the boards",
-    "scuttling backwards on all fours", "skittering backwards on all fours",
     "springing sideways at a sudden noise", "squeezing its body through a narrow gap",
     "standing half-hidden among the trunks", "streaming out from under a door",
     "streaming out of a hollow log across the ground", "stumbling out of the tree line",
@@ -5398,6 +5432,19 @@ _AT_REST: tuple[str, ...] = tuple(sorted(
     v for v, tier in SITUATION_TIERS.items()
     if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
 ))
+#: Out of control or coming to pieces: a ship "breaking in half" was "guarding" another.
+_HELPLESS_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "being ", "bursting apart ", "collapsing at ", "fading away ", "groaning as ", "losing a chunk ",
+    "sagging ", "unravelling ", "vanishing ",
+)) and v not in _FLIGHT_ACTS))
+#: Settled work: a pilot "running a pre-flight check" was "attacking" a beacon.
+_BUSY_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "adjusting ", "arranging ", "counting ", "juggling ", "bandaging ", "burning herbs ", "burying ",
+    "carving a sigil ", "chanting ", "drawing a chalk ", "laying out ", "nailing ", "offering ",
+    "peeling a bandage ", "picking ", "praying ", "reading ", "scratching at ", "scrying ",
+    "setting down ", "sprinkling ", "stacking ", "stirring ", "turning a key ", "wiping their ",
+    "wringing ",
+))))
 #: Everything but where one body lies against another.
 _WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
     "looming over",
@@ -5493,10 +5540,15 @@ CONSTRAINTS = CONSTRAINTS + (
         reason="two subjects do not run from each other",
     ),
     ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_HELPLESS_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a subject out of control does nothing to another",
+    ),
+    ConstraintRule(
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
-        values=_AT_REST,
+        values=tuple(sorted({*_AT_REST, *_BUSY_ACTS})),
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
-        reason="a subject at rest is not also rushing at another",
+        reason="a subject at rest or at work is not also rushing at another",
     ),
 )
 

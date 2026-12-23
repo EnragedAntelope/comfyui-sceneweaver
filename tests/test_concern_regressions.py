@@ -1724,6 +1724,10 @@ class PairTests(unittest.TestCase):
         for relation, first in (
             ("hunting", "sleeping on a hoard of gold"), ("pursuing", "kneeling in prayer"),
             ("attacking", "fleeing through an asteroid field"),
+            ("attacking", "staggering back from a dwarf swinging a burning torch"),
+            ("guarding", "breaking in half across a failing frame"),
+            ("closing on", "locking up mid-motion with a seized joint"),
+            ("attacking", "running a pre-flight check on a docked lander"),
             ("fleeing from", "sketching a strange fossil in a notebook"),
         ):
             with self.subTest(first=first):
@@ -1793,6 +1797,35 @@ class PairTests(unittest.TestCase):
                     self.assertTrue(any("kept the locked value" in w for w in document["_meta"]["warnings"]))
             with self.subTest(pack=pack.slug):
                 self.assertLessEqual(kept, 1)
+
+    def test_no_act_is_both_a_getaway_and_helpless(self) -> None:
+        """One rule asked for "vanishing mid-step" and another refused it, until the pass limit."""
+        for module in (SCIFI, FANTASY, HORROR):
+            with self.subTest(module=module.__name__):
+                self.assertEqual(
+                    module._FLIGHT_ACTS & {*module._HELPLESS_ACTS, *module._BUSY_ACTS}, set()
+                )
+
+    def test_a_locked_relation_picks_subjects_that_can_do_it(self) -> None:
+        """The place was drawn first, so most locked "docked at" scenes had nothing to dock."""
+        for pack, relation in ((FANTASY_PACK, "riding"), (FANTASY_PACK, "healing"), (SCIFI_PACK, "docked at")):
+            needs, bad = pack.relation_roles[relation], []
+            for seed in range(200):
+                _text, document = generate_scene(
+                    seed, pack, widgets={relation_key(1, 2): relation}, wired_entities={}, entity_count=2
+                )
+                self.assertEqual([r["value"] for r in document["relations"]], [relation])
+                kinds = [e["kind"] for e in document["entities"]]
+                if any(not need <= pack.kind_capabilities[kind] for need, kind in zip(needs, kinds)):
+                    bad.append((seed, kinds))
+            with self.subTest(relation=relation):
+                self.assertEqual(bad, [])
+        # A kind the user chose stands.
+        _text, document = generate_scene(
+            3, FANTASY_PACK, wired_entities={}, entity_count=2,
+            widgets={relation_key(1, 2): "riding", "entity2_kind": "undead"},
+        )
+        self.assertEqual(document["entities"][1]["kind"], "undead")
 
     def test_a_relation_names_a_subject_without_its_trailing_clause(self) -> None:
         """"Shadowing the hull-crawling robot clamped to the side of a huge starship"."""
@@ -2026,6 +2059,70 @@ class ActPlaceTests(unittest.TestCase):
             with self.subTest(subkind=subkind):
                 self.assertGreater(len(drawn), 5)
                 self.assertEqual(drawn & banned, set())
+
+    def test_a_type_is_made_of_what_its_name_says(self) -> None:
+        """A clay golem "made of riveted cast iron", an ice moon of basalt, a rusted water
+        tower of whitewashed stone, an ocean world of dust and gravel."""
+        for pack, kind, subkind, word in (
+            (FANTASY_PACK, "construct", "clay golem", r"clay"),
+            (FANTASY_PACK, "construct", "stone golem", r"stone|granite|basalt"),
+            (SCIFI_PACK, "celestial body", "ice moon", r"\bice\b"),
+            (SCIFI_PACK, "celestial body", "ocean world", r"\bsea\b"),
+            (HORROR_PACK, "haunted place", "rusted water tower", r"iron|steel"),
+        ):
+            drawn = set()
+            for seed in range(120):
+                _text, document = generate_scene(
+                    seed, pack, wired_entities={}, entity_count=1,
+                    widgets={"entity1_kind": kind, "entity1_subkind": subkind},
+                )
+                self.assertEqual(document["entities"][0]["subkind"], subkind)
+                drawn.add(document["entities"][0]["material"])
+            with self.subTest(subkind=subkind):
+                self.assertGreater(len(drawn), 3)
+                self.assertEqual({m for m in drawn if not re.search(word, m)}, set())
+
+    def test_no_woodland_act_in_a_desert(self) -> None:
+        """A stone giant heaved a fallen log aside among shifting dunes."""
+        for place in ("desert of shifting dunes", "salt-crusted wasteland"):
+            for seed in range(250):
+                _text, document = generate_scene(
+                    seed, FANTASY_PACK, wired_entities={}, entity_count=1, widgets={"environment": place},
+                )
+                self.assertNotRegex(
+                    document["entities"][0].get("situation") or "",
+                    r"fallen log|mossy|marsh|undergrowth|meadow|pine tree|tree trunk",
+                )
+
+    def test_a_sea_is_a_sea_colour(self) -> None:
+        """A "sand-beige shallow sea" drew a desert; clay was "sandstone", and so was basalt."""
+        sand = {"sand beige", "pale sand", "burnt orange", "rust brown", "olive drab", "umber"}
+        self.assertEqual(sand & set(SCIFI_PACK.pools["primary_color"]["ocean world"]), set())
+        for pool in FANTASY_PACK.pools["primary_color"].values():
+            self.assertNotIn("sandstone", pool)
+
+    def test_a_place_acts_with_the_parts_it_has(self) -> None:
+        """A water tower "banging its shutters", a stone circle smoking "from its roof"."""
+        glass, smoke = r"\b(panes?|shutters)\b", r"\bchimneys?\b"
+        for pack, kind, subkind, banned in (
+            (HORROR_PACK, "haunted place", "rusted water tower", f"{glass}|{smoke}"),
+            (HORROR_PACK, "haunted place", "rusted carnival ride", rf"{glass}|{smoke}|\broof\b"),
+            (HORROR_PACK, "haunted place", "family mausoleum", f"{glass}|{smoke}"),
+            (HORROR_PACK, "haunted place", "lonely lighthouse", smoke),
+            (FANTASY_PACK, "structure", "standing stone circle", rf"{smoke}|\broof\b"),
+            (FANTASY_PACK, "structure", "lighthouse", smoke),
+        ):
+            drawn = set()
+            for seed in range(200):
+                _text, document = generate_scene(
+                    seed, pack, wired_entities={}, entity_count=1,
+                    widgets={"entity1_kind": kind, "entity1_subkind": subkind},
+                )
+                self.assertEqual(document["entities"][0]["subkind"], subkind)
+                drawn.add(document["entities"][0]["situation"])
+            with self.subTest(subkind=subkind):
+                self.assertGreater(len(drawn), 8)
+                self.assertEqual({a for a in drawn if re.search(banned, a)}, set())
 
     def test_a_cart_never_dwarfs_and_a_building_is_never_dwarfed(self) -> None:
         """A windmill "dwarfed by" a painted travelling wagon."""

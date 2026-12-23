@@ -370,8 +370,14 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   by the engine, not merely shown - a control the engine ignores is a lie on the
   node face.
 - **A relation fits what both subjects are doing.** A new act of someone fleeing, hiding
-  or asleep joins `_AWAY_ACTS` or `_ASLEEP_ACTS`, or a sleeper goes hunting. An act that could
+  or asleep joins `_AWAY_ACTS` or `_ASLEEP_ACTS`, or a sleeper goes hunting; one of breaking
+  down or of settled work must open with words `_HELPLESS_ACTS` or `_BUSY_ACTS` list. An act that could
   be a getaway joins `_FLIGHT_ACTS`; only those go with "fleeing from" and "hiding from".
+- **A type is made of what its name says.** A pool keyed by group or kind gave a clay golem cast
+  iron and an ocean world gravel. A type named for a substance or missing a common part
+  (windows, a chimney, a roof) gets its own pool or a `...less-type` trait; its colours too.
+- **Read random scenes after the gates are green.** Every class added after 0.12.0 was found by
+  reading a few dozen scenes of one and two subjects aloud, with all gates passing.
 - **An act that names a thing declares the place that has it**, and its witness counts:
   a priest needs `dry`, a sleeper `footing`. Look for misses by sampling real scenes, not
   by crossing the act table with the place table ("After 0.12.0").

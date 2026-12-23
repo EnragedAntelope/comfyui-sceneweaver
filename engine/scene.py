@@ -822,6 +822,42 @@ def _control_values_ruled_out_by_locks(
     return frozenset(legal - allowed)
 
 
+def _environments_ruled_out_by_relations(
+    pack: GenrePack,
+    definitions: Mapping[str, FieldDef],
+    widgets: Mapping[str, Any],
+    slots: int,
+    occupies: "Iterable[int]",
+    promoted: Mapping[int, Any],
+    scene_filter: str,
+) -> "set[str]":
+    """Places with no kind that can do its part in a relation the user locked.
+
+    The place is drawn first, so a locked "docked at" landed where nothing can dock.
+    A slot whose subject is already chosen asks nothing.
+    """
+    wanted: list[frozenset[str]] = []
+    for pair in relation_pairs(slots):
+        value = _widget_value(definitions[relation_key(*pair)], widgets)
+        if not _is_locked(value) or not set(pair) <= set(occupies):
+            continue
+        for slot, needs in zip(pair, pack.relation_roles.get(value, ())):
+            kind = definitions.get(key_for(slot, KIND_FIELD))
+            if needs and slot not in promoted and not (kind and _is_locked(_widget_value(kind, widgets))):
+                wanted.append(needs)
+    if not wanted:
+        return set()
+    able = pack.kind_capabilities
+    return {
+        place for place in pool_options(pack, ENVIRONMENT_FIELD)
+        if not all(
+            any(needs <= able.get(kind, frozenset())
+                for kind in filtered_pool(pack, KIND_FIELD, {ENVIRONMENT_FIELD: place}, scene_filter))
+            for needs in wanted
+        )
+    }
+
+
 #: ``(primary_only, strict, any_stance, by_type_only)``, tightest first. The
 #: last two keep a guest's needs when no host place supports its stances,
 #: rather than letting it go anywhere; past them the places most like one of
@@ -2207,11 +2243,14 @@ def generate_scene(
     )
     # A locked placement or place state narrows the place the same way: snow
     # on the ground is not a promise a sealed vault can keep.
-    scene_lock_bans = _environments_ruled_out_by_scene_locks(pack, definitions, widgets)
-    if scene_lock_bans and len(subject_bans | scene_lock_bans) < len(
-        pool_options(pack, ENVIRONMENT_FIELD)
+    for lock_bans in (
+        _environments_ruled_out_by_scene_locks(pack, definitions, widgets),
+        _environments_ruled_out_by_relations(
+            pack, definitions, widgets, slots, occupies, promoted, scene_filter
+        ),
     ):
-        subject_bans = subject_bans | scene_lock_bans
+        if len(subject_bans | lock_bans) < len(pool_options(pack, ENVIRONMENT_FIELD)):
+            subject_bans = subject_bans | lock_bans
     state[ENVIRONMENT_FIELD] = _resolve_one(
         rng, pack, environment_def, environment_widget, {}, scene_filter, locked_paths,
         banned=subject_bans,

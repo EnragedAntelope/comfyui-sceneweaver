@@ -1015,7 +1015,8 @@ VARIANT_POOLS: dict[str, tuple[str, ...]] = {
     "mummy": ("royal", "peat-preserved", "priest-cursed"),
     "drowned revenant": ("shipwrecked", "fisher-dead", "river-taken"),
     "restless spirit": ("widowed", "battle-slain", "plague-year"),
-    "golem": ("temple-guarding", "riverbed-shaped", "war-forged"),
+    "stone golem": ("temple-guarding", "quarry-hewn", "war-forged"),
+    "clay golem": ("potter-made", "riverbed-shaped", "kiln-fired"),
     "iron golem": ("furnace-born", "rust-eaten", "siege-built"),
     "bronze colossus": ("harbour-standing", "sun-temple", "crack-mended"),
     "crystal golem": ("geode-hearted", "smoke-cored", "frost-grown"),
@@ -1199,7 +1200,8 @@ _VARIANT_MATERIAL: dict[str, tuple[str, ...]] = {
     "restless spirit": (
         "mourning veil and shroud", "tattered phantom surcoat", "grave-sheet wrappings",
     ),
-    "golem": ("rune-carved temple granite", "cracked river-mud clay", "battle-chipped basalt"),
+    "stone golem": ("rune-carved temple granite", "chisel-marked quarry stone", "battle-chipped basalt"),
+    "clay golem": ("glazed potter's clay", "cracked river-mud clay", "soot-streaked fired clay"),
     "iron golem": (
         "scale-hammered wrought plate", "rust-flaked cast plate", "spike-riveted siege plate",
     ),
@@ -1570,7 +1572,6 @@ _MAT_ADVENTURER = (
     "travel-worn cloak and tunic", "quilted gambeson", "fur-trimmed coat",
 )
 #: "cracked river clay" was cracked on a newly forged golem (#1308).
-_MAT_GOLEM = ("rough-hewn granite", "carved basalt", "baked river clay", "riveted cast iron")
 
 MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     POOL_DEFAULT_KEY: ("weathered stone", "carved oak", "hammered bronze", "woven cloth"),
@@ -1661,7 +1662,10 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "drowned revenant": ("sodden rags and weed", "barnacle-crusted rags") + _VARIANT_MATERIAL["drowned revenant"],
     "restless spirit": ("tattered spectral cloth", "translucent grave shroud") + _VARIANT_MATERIAL["restless spirit"],
     # construct
-    "golem": _MAT_GOLEM + _VARIANT_MATERIAL["golem"],
+    # One pool for both gave a clay golem a body of cast iron.
+    "stone golem": ("rough-hewn granite", "carved basalt", "weathered limestone blocks")
+    + _VARIANT_MATERIAL["stone golem"],
+    "clay golem": ("baked river clay", "straw-flecked clay") + _VARIANT_MATERIAL["clay golem"],
     "iron golem": ("riveted cast iron", "blackened wrought iron") + _VARIANT_MATERIAL["iron golem"],
     "crystal golem": ("faceted quartz crystal", "cloudy crystal") + _VARIANT_MATERIAL["crystal golem"],
     "bronze colossus": ("verdigris bronze", "polished bronze") + _VARIANT_MATERIAL["bronze colossus"],
@@ -1744,7 +1748,7 @@ _COLOR_GARB = (
     "deep crimson", "forest green", "cobalt blue", "black", "pale beige", "ochre", "burgundy",
     "silver-grey", "earth brown", "sky blue", "violet",
 )
-_COLOR_STONE = ("granite grey", "sandstone", "black", "white", "weathered bronze", "lichen grey")
+_COLOR_STONE = ("granite grey", "pale tan", "black", "white", "weathered bronze", "lichen grey")
 _COLOR_SPIRIT = ("pale blue", "soft orange", "blue-green", "silver-white", "violet", "storm grey")
 
 PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
@@ -1771,6 +1775,7 @@ PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
     "bubbling cauldron": ("black", "weathered bronze", "ash grey"),
     "flying carpet": ("deep crimson", "cobalt blue", "emerald green", "burgundy", "violet"),
     "construct": _COLOR_STONE,
+    "clay golem": ("earth brown", "ochre", "russet", "ash grey", "black", "pale beige"),
     "brass beast": ("gold", "bronze", "copper", "weathered bronze"),
     "structure": _COLOR_STONE,
     "vessel": ("black", "earth brown", "crimson", "cobalt blue", "gold", "weathered grey"),
@@ -6989,6 +6994,10 @@ _add_traits(SITUATION_FIELD, {v: ("violent-act",) for v in (
 )})
 # #621 moss on a watchtower in a red sandstone canyon.
 _add_traits("surface_detail", {v: ("plant-growth",) for v in ("moss in the seams", "ivy climbing the walls")})
+_add_traits(SITUATION_FIELD, {v: ("woodland-act",) for v in SITUATION_TIERS if any(w in v for w in (
+    "fallen log", "mossy stone", "marsh path", "undergrowth", "hanging moss", "meadow", "pine tree",
+    "tree trunk", "sapling", "puddle", "muddy", "treetops",
+))})
 _add_traits(ENVIRONMENT_FIELD, {v: ("arid-place",) for v in (
     "red sandstone canyon", "desert of shifting dunes", "salt-crusted wasteland", "volcanic ashlands",
     "petrified forest",
@@ -7735,6 +7744,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("arid-place", "snow-aspect"),
     ("hot-place", "rain-aspect"),
     ("arid-place", "rain-aspect"),
+    ("arid-place", "woodland-act"),
     ("arid-place", "season-aspect"),
     ("weather-context", "weather-aspect"),
     ("fire-context", "fire-scorched"),
@@ -7754,6 +7764,7 @@ TRAIT_REASONS.update({
     "arid-place|snow-aspect": "snow does not lie in a desert",
     "hot-place|rain-aspect": "rain is not falling in a place of fire",
     "arid-place|rain-aspect": "rain is not falling in a desert",
+    "arid-place|woodland-act": "no tree fell and no moss grew in a desert",
     "arid-place|season-aspect": "a desert has no leaves to fall and no meadow to flower",
     "weather-context|weather-aspect": "the context already says what the weather is doing",
     "fire-context|fire-scorched": "a fire still burning has not scorched the place yet",
@@ -7768,6 +7779,19 @@ _add_traits(ENVIRONMENT_FIELD, {v: ("always-night",) for v in (
     "bustling night market", "realm of endless night",
 )})
 _add_traits("situation", {"basking flat on a sun-warmed rock": ("sun-act",)})
+
+# A standing stone circle trailed incense "from its roof".
+_add_traits("subkind", {v: ("roofless-type",) for v in ("standing stone circle", "dwarven stronghold gate")})
+_add_traits("subkind", {v: ("chimneyless-type",) for v in ("lighthouse", "windmill", "dwarven stronghold gate")})
+_add_traits("situation", {v: ("roof-act",) for v in (
+    "trailing incense smoke from its roof", "catching a sudden gust across its roof",
+)})
+_add_traits("situation", {"trailing smoke from its chimneys": ("chimney-act",)})
+TRAIT_CONFLICTS = TRAIT_CONFLICTS + (("roofless-type", "roof-act"), ("chimneyless-type", "chimney-act"))
+TRAIT_REASONS.update({
+    "roofless-type|roof-act": "this place has no roof",
+    "chimneyless-type|chimney-act": "this building has no chimney",
+})
 
 
 # ---------------------------------------------------------------------------
@@ -7934,17 +7958,16 @@ _AWAY_ACTS: tuple[str, ...] = (
     "bolting in sudden alarm", "fleeing with a stolen trinket", "hiding behind a barrel",
     "hiding behind a giant mushroom", "hiding under a broad leaf", "peering out from a hiding place",
     "peering out from behind a rock", "pulling away from a shouting man on the bank",
-    "recoiling in alarm", "scrambling away in panic",
+    "recoiling in alarm", "scrambling away in panic", "reeling back from a sudden blinding flash",
+    "bounding away with a stolen scroll in its jaws", "darting away in a zigzag",
+    *_S_DRAGON_RETREAT, *_S_GIANT_RETREAT, *_S_UNDEAD_RETREAT, *_S_CONSTRUCT_RETREAT,
+    *_S_DRAGON_RETREAT_SKY, *_S_GIANT_RETREAT_CAVE, *_S_RETREAT_DEEP, *_S_GUARDIAN_RETREAT,
+    *_S_DJINN_RETREAT, *_S_FALCON_RETREAT, *_S_WEREWOLF_RETREAT, *_S_FOLK_RETREAT,
 )
 #: Acts that can also be running or hiding. Only these and the ones above go with
 #: "fleeing from": a medic sketched a fossil while fleeing from an android.
-_FLIGHT_ACTS = frozenset(
-    _AWAY_ACTS + _S_DRAGON_RETREAT + _S_GIANT_RETREAT + _S_UNDEAD_RETREAT + _S_CONSTRUCT_RETREAT
-    + _S_DRAGON_RETREAT_SKY + _S_GIANT_RETREAT_CAVE + _S_RETREAT_DEEP + _S_GUARDIAN_RETREAT + _S_DJINN_RETREAT
-    + _S_FALCON_RETREAT + _S_WEREWOLF_RETREAT + _S_FOLK_RETREAT
-) | {
+_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | {
     "banking hard on one wingtip", "bouncing over rough ground behind a straining team of horses",
-    "bounding away with a stolen scroll in its jaws", "darting away in a zigzag",
     "dashing over the snow with its bells swinging", "diving aside from a blast of flame",
     "diving beneath the waves", "diving for cover", "diving steeply out of the clouds",
     "diving with its wings folded back", "dodging a hail of arrows with a crouching archer aboard",
@@ -7972,6 +7995,37 @@ _AT_REST: tuple[str, ...] = tuple(sorted(
     v for v, tier in SITUATION_TIERS.items()
     if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
 ))
+#: Out of control or coming to pieces: a ship "breaking in half" was "guarding" another.
+_HELPLESS_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "being ", "breaking apart ", "bubbling over ", "burning ", "careening ", "cracking down ",
+    "collapsing ", "heeling ", "listing ", "lurching onto ", "overturning ", "shedding cargo ",
+    "shedding loose ", "snapping its ropes ", "splitting along ", "sticking fast ", "stuck ",
+    "swaying under ", "taking on water ", "tipping as ", "toppling off ", "trembling as hairline ",
+    "tripping ", "tumbling ",
+))))
+#: Settled work: a pilot "running a pre-flight check" was "attacking" a beacon.
+_BUSY_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "accepting ", "admiring ", "breaking up a cart ", "planting a banner ", "arguing ", "baiting ",
+    "balancing ", "bandaging ", "banging ", "braiding ", "brushing ", "carrying a farmer ",
+    "carrying a laughing ", "carrying a sleeping ", "carrying a wedding ", "carrying an old ",
+    "carving ", "casting a wide round ", "coaxing ", "combing ", "conjuring ", "counting ",
+    "cracking open a walnut ", "cupping a small ", "dancing ", "daubing ", "drinking ", "drying ",
+    "feeding ", "filling ", "fitting ", "gathering herbs ", "grazing ", "grooming ", "gutting ",
+    "haggling ", "hammering a red-hot ", "handing ", "hanging lanterns ", "hanging silver ",
+    "hauling a bulging ", "hauling a dripping ", "hauling a giant ", "heaving a giant prize ",
+    "heaving a huge ", "helping ", "herding ", "holding a huge ", "holding out ", "honing ", "housing ",
+    "hosting ", "inspecting ", "juggling ", "laughing and ", "laying ", "licking ", "lifting a cloak ",
+    "lifting a wicker ", "mending ", "milking ", "mixing ", "murmuring ", "offering ", "picking a lock ",
+    "picking their ", "placing ", "playing ", "polishing ", "poring ", "pouring wine ",
+    "pulling a string ", "pushing a wheelbarrow ", "pushing carved ", "quenching ", "reeling in ",
+    "roasting ", "rummaging ", "scattering seed ", "scratching ", "selling ", "setting a snare ",
+    "sharpening ", "shearing ", "sniffing a strange ", "spearing ", "stacking ", "stirring a bubbling ",
+    "stirring a huge ", "straightening ", "stretching a hide ", "stringing ", "stroking ", "strumming ",
+    "studying ", "taking a coin ", "teaching ", "tending ", "threading a string ", "threading teeth ",
+    "tidying ", "tinkering ", "toasting ", "tossing a fish ", "tossing apples ", "trading ",
+    "turning the pages ", "tying ", "unpacking ", "unrolling ", "untangling ", "wallowing ", "weaving ",
+    "weighing ", "whispering ", "wrestling a ", "wringing ",
+))))
 #: Everything but where one body lies against another.
 _WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
     "looming over", "towering over",
@@ -8078,10 +8132,15 @@ CONSTRAINTS = CONSTRAINTS + (
         reason="two subjects do not run from each other",
     ),
     ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_HELPLESS_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a subject out of control does nothing to another",
+    ),
+    ConstraintRule(
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
-        values=_AT_REST,
+        values=tuple(sorted({*_AT_REST, *_BUSY_ACTS})),
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
-        reason="a subject at rest is not also rushing at another",
+        reason="a subject at rest or at work is not also rushing at another",
     ),
 )
 

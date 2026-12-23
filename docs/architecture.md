@@ -3520,6 +3520,20 @@ looked at the node in a browser in both of ComfyUI's views.
   from" and not with "fleeing from". While one rule allowed it and another refused it, the
   two swapped the act back and forth until the pass limit; each relation has its own rule now
   (`_AT_REST`). A wrecked flyer neither flees nor hides, and a "calm" subject does not either.
+* **Backing away is not attacking.** The retreat acts were allowed with "fleeing from" and
+  never kept from the relations that close in: a troll "staggering back from a dwarf" was
+  "attacking" a potion-brewer. Every retreat is in `_AWAY_ACTS` now, and `RUNNING_AWAY` in the
+  sweep reads their verbs.
+* **Out of control, or at work.** A starship "breaking in half" was "guarding" another and a
+  pilot "running a pre-flight check" was "attacking" a beacon. `_HELPLESS_ACTS` go with no
+  willed relation, and `_BUSY_ACTS` with none that rushes at the other subject. Both are read
+  from the act's opening words, so a new act that opens the same way is covered; one that opens
+  another way needs its words added. The second subject may still be breaking up: that is what
+  a rescue is for.
+* **A locked relation picks its place.** The place is drawn first, so most locked "docked at"
+  scenes landed where nothing can dock, and one locked "riding" in five put the rider on a
+  lich; both only warned. `_environments_ruled_out_by_relations` keeps to places with a kind
+  for each part, and the rules then find the kind. A place or kind the user chose stands.
 * **A rooted growth does not travel.** A fungal colony "escorted" a freighter, and a
   strangling vine went "hunting". `_ROOTED_TYPES` (sci-fi) and the vine (horror) are kept
   out of the relations that move or call out.
@@ -3598,6 +3612,25 @@ act, place and type together is what found the real ones.
   station or a world is never dwarfed or "just out of reach". Only a war chariot charges
   into battle; a painted wagon did.
 
+### A type and what its name says
+
+Reading random scenes found types drawn against their own name. A list of the materials
+every type named for a substance can draw found the rest; do the same after adding one.
+
+* **Materials.** One "golem" pool made most clay golems of stone or cast iron. An ice moon had
+  a crust of basalt, an ocean world one of dust and gravel, and a rusted water tower was
+  whitewashed stone. Each has its own pool now, and a world has a "surface", not a "crust".
+  Colour is part of it: a "sand-beige" sea drew a desert, so the ocean world, the ice moon and
+  the clay golem have their own colours too.
+* **Parts.** The acts every haunted place shares name panes, shutters, a chimney and a roof. A
+  water tower, a carnival ride and a mausoleum drew them all. `windowless-type`,
+  `chimneyless-type` and `roofless-type` keep those acts to the places that have the part. A
+  new building type needs these traits if it lacks one.
+
+* **"Sandstone" was a colour.** It drew "sandstone basalt blocks". It is "pale tan" now.
+* **A desert has no fallen log.** `woodland-act` keeps logs, moss, meadows and undergrowth out
+  of an `arid-place`; a stone giant heaved a log aside among shifting dunes.
+
 ### Night, and rain in the desert
 
 * Fantasy and horror gain three night values of Place state. The decision and the renders
@@ -3655,6 +3688,8 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 | fantasy form | tall spired casket | spired model of a cathedral | the same word |
 | fantasy form | arm-shaped casket | upright sculpted forearm with blessing fingers | the same word |
 | fantasy form | small domed casket | small domed chest | the same word |
+| fantasy primary colour | sandstone | pale tan | a stone's name, spoken in front of another stone |
+| horror act | cringing away from a priest's raised crucifix | cringing away from a priest who holds up a crucifix | the priest was left out |
 | fantasy act | spinning a weathervane wildly | spinning the weathervane on top of a barn | it was held in the hand like a spear |
 
 A music box and a puzzle box are never "large".

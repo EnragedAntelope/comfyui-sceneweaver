@@ -322,7 +322,9 @@ ASLEEP = re.compile(
     r"|in an open (coffin|sarcophagus)|toppled|with its engines cold|end over end)\b", re.I)
 RUNNING_AWAY = re.compile(
     r"(fleeing (with|in|through)|running for their life|cowering in|scrambling away"
-    r"|backing away with|stumbling backwards|bolting in|ducking low|hiding (in|under|behind|very))\b",
+    r"|backing away|stumbling backwards|bolting in|ducking low|hiding (in|under|behind|very)"
+    r"|(recoiling|shrinking back|staggering back|reeling back|pulling back) from"
+    r"|(cringing|flailing|flapping|wheeling|veering|banking hard|scattering|swimming hard) away)\b",
     re.I)
 RESTING = re.compile(
     r"(sitting|resting|dozing|sleeping|snoring|yawning|basking|idling|parking|slumped"
@@ -333,6 +335,16 @@ BUSY = re.compile(
     r"|juggling|chanting|scrying|humming|saluting|adjusting|grazing|sniffing|gnawing|roasting|stirring"
     r"|attacking|lunging|hurling|slashing|biting|pouncing|stalking|swallowing|tearing|smothering"
     r"|dragging a (limp|bloodied|torn|screaming|shrieking)|cutting|severing|bagging|weaving a|laughing|roaring|coiling to strike)\b", re.I)
+#: Coming to pieces or out of control: it is not guarding or hunting anything.
+HELPLESS = re.compile(
+    r"(being|breaking (apart|in half|up (?!a cart))|cracking (apart|open along)|spinning out|tumbling|locking up"
+    r"|losing|slewing|stalling nose-up|shearing in half|going down under|listing|overturning|careening"
+    r"|taking on water|stuck|bursting apart into|unravelling|fading away)\b", re.I)
+#: Settled work, which nobody does while rushing at another subject.
+SETTLED = re.compile(
+    r"(sketching|studying|plotting|polishing|juggling|haggling|welding|stacking|stirring a (bubbling|huge)"
+    r"|counting|mending|playing|weaving|milking|feeding a (crowd|strip)|sealing|planting|tallying"
+    r"|running a (pre-flight|diagnostic)|praying|reading|scrying|arranging|chanting)\b", re.I)
 #: Relations that take the first subject's will, and the ones that take it at speed.
 WILLED = frozenset({
     "attacking", "pursuing", "hunting", "stalking", "fleeing from", "hiding from", "watching",
@@ -367,7 +379,8 @@ def pair_classes(document: dict) -> "list[str]":
         first, second = (acts.get(index, "") for index in relation["endpoints"])
         value = relation["value"]
         if (
-            (value in WILLED and ASLEEP.match(first))
+            (value in WILLED and (ASLEEP.match(first) or HELPLESS.match(first)))
+            or (value in AT_SPEED and SETTLED.match(first))
             or (value in AT_SPEED and RESTING.match(first))
             or (value in NOT_WHILE_FLEEING and RUNNING_AWAY.match(first))
             or (value in {"fleeing from", "hiding from"}

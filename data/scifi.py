@@ -1650,6 +1650,12 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "disc system": ("water ice and dust", "dark carbon rubble",
                     "ice-coated boulders"),
     "star body":  ("molten rock",),
+    # An "ice moon" of basalt, and an "ocean world" of dust and gravel.
+    "ice moon": ("water ice", "methane ice", "ammonia ice", "ice-and-dust mantle", "nitrogen ice"),
+    "ocean world": (
+        "open sea broken by scattered islands", "wind-streaked open sea",
+        "open sea edged with pack ice", "shallow sea over pale reefs",
+    ),
     "solid world": (
         "basalt crust", "iron-nickel rock", "water ice", "methane ice",
         "silicate regolith",
@@ -1744,6 +1750,14 @@ PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
     "star body": ("blue-white", "white", "golden yellow", "deep orange", "dull red"),
     "binary system": ("blue-white", "white", "golden yellow", "deep orange", "dull red"),
     "singularity": (),
+    # A "sand-beige shallow sea" drew a desert.
+    "ocean world": (
+        "deep teal", "pale teal", "deep navy", "cobalt blue", "slate blue", "viridian green", "deep indigo",
+    ),
+    "ice moon": (
+        "pale teal", "titanium white", "zinc white", "off-white", "cool grey", "ash grey", "slate blue",
+        "dusty pink", "matte black",
+    ),
     "diffuse cloud": ("red-violet", "teal", "amber", "crimson", "electric blue"),
     "diffuse being": ("emissive violet", "radiant gold", "electric blue", "pale green", "hot white"),
 }
@@ -7501,6 +7515,8 @@ VALUE_TRAITS: dict[str, dict[str, tuple[str, ...]]] = {
         "water ice": ("frost-bound",),
         "methane ice": ("frost-bound",),
         "ammonia ice": ("frost-bound",),
+        "nitrogen ice": ("frost-bound",),
+        "ice-and-dust mantle": ("frost-bound",),
         "scorched ceramic tile": ("heat-scarred",),
         "molten rock": ("heat-scarred",),
         "fungus-grown plating": ("biological-overgrowth",),
@@ -8986,7 +9002,7 @@ ARCHETYPES: dict[str, Archetype] = {
         sentences=(
             Sentence(text="{subject} {copula} {situation}."),
             Sentence(text="{subject}."),
-            Sentence(text="{pronoun} {pronoun_copula} {form} seen from space[, its crust {material}]."),
+            Sentence(text="{pronoun} {pronoun_copula} {form} seen from space[, its surface {material}]."),
             Sentence(text="{pronoun} {pronoun_copula} a world of {material}."),
             Sentence(text="{pronoun} {pronoun_copula} {primary_color}."),
             Sentence(text="{pronoun} bears {appendages, emitters, aperture, sensors, extras}."),
@@ -12929,10 +12945,13 @@ _AWAY_ACTS: tuple[str, ...] = (
     "fleeing through an asteroid field", "hiding in the lee of a tumbling asteroid",
     "limping out of a battle trailing torn debris", "recoiling from a sudden burst of light",
     "tumbling away from a hull after a suit-thruster failure",
+    "pulling back from a sudden debris storm", "veering away as a starship's engines flare",
+    "veering away from a rockslide pouring down the slope", "wheeling away as a smaller hunter snaps at its wing",
+    *_RETREATS,
 )
 #: Acts that can also be running or hiding. Only these and the ones above go with
 #: "fleeing from": a medic sketched a fossil while fleeing from an android.
-_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | set(_RETREATS) | {
+_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | {
     "banking low over a ridge line", "boosting through tumbling wreckage with its thrusters flaring",
     "climbing a dune ridge at full throttle", "darting into a crevice in the rocks",
     "diving flat as something streaks low overhead", "diving through a break in the cloud tops",
@@ -12966,6 +12985,37 @@ _AT_REST: tuple[str, ...] = tuple(sorted(
     v for v, tier in SITUATION_TIERS.items()
     if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
 ))
+#: Out of control or coming to pieces: a ship "breaking in half" was "guarding" another.
+_HELPLESS_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "being ", "breaking apart ", "breaking in half ", "breaking into ", "breaking up ",
+    "coasting to a halt ", "cracking apart ", "cracking its hull ", "cracking open ", "crash-landing ",
+    "going down under ", "jolting as ", "locking up ", "losing ", "lurching as ",
+    "rolling down a slope out ", "shearing ", "shuddering as ", "shuddering under ",
+    "skidding sideways ", "slewing ", "sliding sideways ", "snapping an axle ", "spinning down ",
+    "spinning out ", "splitting ", "stalling ", "suffering ", "taking a volley ", "taking hits ",
+    "tearing loose ", "tearing open ", "throwing a track ", "tilting hard ",
+    "trailing a long plume of escaping ", "trailing a slow stream of broken ",
+    "trailing a stream of bubbles from a breach ", "trailing black smoke ", "trailing smoke ",
+    "tumbling ", "venting a faint plume ", "venting a plume of molten ", "venting vapour ",
+    "venting white vapour ", "wrenching loose ",
+)) and v not in _FLIGHT_ACTS))
+#: Settled work: a pilot "running a pre-flight check" was "attacking" a beacon.
+_BUSY_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "anointing ", "bagging ", "balancing ", "blessing ", "bolting ", "brushing ", "building ",
+    "carrying a tray ", "chalking ", "chanting ", "checking ", "clipping a sample ", "coaxing ",
+    "collecting ", "counting ", "cutting a panel ", "cutting a scrapped ", "daubing ", "dressing ",
+    "drilling a core ", "driving a survey ", "dropping smoking ", "feeding ", "giving orders ",
+    "grazing ", "haggling ", "hammering ", "handing ", "hoisting a beam ", "juggling ", "keying ",
+    "leaning over a counter ", "licking ", "lining up ", "making first contact ", "nibbling ",
+    "panning ", "passing a nutrient ", "passing thick ", "patching ", "pegging ", "performing ",
+    "planting ", "plotting ", "plugging ", "polishing ", "pouring a luminous ", "pouring from two ",
+    "pouring molten ", "presenting ", "pulling a tool ", "pushing a cart ", "running a diagnostic ",
+    "running a festival ", "running a pre-flight ", "running a test ", "saluting ", "saving ",
+    "scraping frost ", "sealing ", "setting a drink ", "shaking a drink ", "signing ", "sketching ",
+    "sliding a full ", "sliding a shrouded ", "stacking ", "stirring ", "strapping ", "studying ",
+    "swapping ", "swinging a smoking ", "taking on fuel ", "tallying ", "tightening ", "trading carved ",
+    "tying ", "unbolting ", "unrolling ", "waking ", "welding ", "wiping ",
+))))
 #: Everything but where one body lies against another.
 _WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
     "orbiting", "looming over", "towering over", "drifting beside", "dwarfing",
@@ -13061,10 +13111,15 @@ CONSTRAINTS = CONSTRAINTS + (
         reason="two subjects do not run from each other",
     ),
     ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_HELPLESS_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a subject out of control does nothing to another",
+    ),
+    ConstraintRule(
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
-        values=_AT_REST,
+        values=tuple(sorted({*_AT_REST, *_BUSY_ACTS})),
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
-        reason="a subject at rest is not also rushing at another",
+        reason="a subject at rest or at work is not also rushing at another",
     ),
 )
 
