@@ -1714,6 +1714,7 @@ class PairTests(unittest.TestCase):
         for relation, first in (
             ("hunting", "sleeping on a hoard of gold"), ("pursuing", "kneeling in prayer"),
             ("attacking", "fleeing through an asteroid field"),
+            ("fleeing from", "sketching a strange fossil in a notebook"),
         ):
             with self.subTest(first=first):
                 self.assertEqual(
@@ -1782,6 +1783,37 @@ class PairTests(unittest.TestCase):
                     self.assertTrue(any("kept the locked value" in w for w in document["_meta"]["warnings"]))
             with self.subTest(pack=pack.slug):
                 self.assertLessEqual(kept, 1)
+
+    def test_a_relation_names_a_subject_without_its_trailing_clause(self) -> None:
+        """"Shadowing the hull-crawling robot clamped to the side of a huge starship"."""
+        text, document = generate_scene(
+            1, SCIFI_PACK, wired_entities={}, entity_count=2,
+            widgets={"entity2_kind": "robot or mech", "entity2_subkind": "hull-crawler robot",
+                     relation_key(1, 2): "facing"},
+        )
+        self.assertEqual(document["entities"][1]["subkind"], "hull-crawler robot")
+        self.assertEqual(text.count("side of a huge starship"), 1)
+        self.assertIn("is facing the hull-crawling robot.", text)
+
+    def test_a_locked_flight_moves_the_act(self) -> None:
+        """A medic sketched a fossil while fleeing. The few types with no act to run with
+        keep the lock, and the scene reports it."""
+        for pack, relations in (
+            (SCIFI_PACK, ("fleeing from",)), (FANTASY_PACK, ("fleeing from", "hiding from")),
+            (HORROR_PACK, ("fleeing from", "hiding from")),
+        ):
+            for relation in relations:
+                kept = 0
+                for seed in range(200):
+                    _text, document = generate_scene(
+                        seed, pack, widgets={relation_key(1, 2): relation}, wired_entities={}, entity_count=2
+                    )
+                    warned = any("kept the locked value" in w for w in document["_meta"]["warnings"])
+                    kept += warned
+                    if pair_classes(document):
+                        self.assertTrue(warned, (seed, relation))
+                with self.subTest(pack=pack.slug, relation=relation):
+                    self.assertLessEqual(kept, 30)
 
     def test_a_locked_act_is_kept_by_both_subjects(self) -> None:
         act = "standing powered down beside a gate"

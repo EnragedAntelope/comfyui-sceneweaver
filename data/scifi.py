@@ -12912,6 +12912,32 @@ _AWAY_ACTS: tuple[str, ...] = (
     "limping out of a battle trailing torn debris", "recoiling from a sudden burst of light",
     "tumbling away from a hull after a suit-thruster failure",
 )
+#: Acts that can also be running or hiding. Only these and the ones above go with
+#: "fleeing from": a medic sketched a fossil while fleeing from an android.
+_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | {
+    "banking low over a ridge line", "boosting through tumbling wreckage with its thrusters flaring",
+    "climbing a dune ridge at full throttle", "darting into a crevice in the rocks",
+    "diving flat as something streaks low overhead", "diving through a break in the cloud tops",
+    "dodging a tumbling hull fragment", "flaring its drive coils for a jump",
+    "folding both wings and plunging through a bank of cloud", "jettisoning its cargo to gain speed",
+    "jinking between two pursuing patrol cutters", "kicking up a wake of dust on a low pass",
+    "launching a screen of decoy flares", "leaping off a ridge at full throttle",
+    "leaping over a wide crack in the ground", "manoeuvring through a debris field on suit thrusters",
+    "pouring through a narrow gap like a liquid", "pulling back from a sudden debris storm",
+    "punching through a debris curtain at speed", "racing a storm front toward shelter",
+    "racing along an elevated guideway", "running a course through a debris field",
+    "running dark past a derelict", "running through a collapsing gantry",
+    "seeping through a bulkhead in slow tendrils", "sheltering in the lee of a cloud bank",
+    "sidestepping a rockslide pouring down a slope", "skimming low over a cloud bank at full speed",
+    "skimming low over broken ground at speed", "slipping quietly out of a crowded dock",
+    "slipping through a closing gap at full speed", "squeezing its body through a narrow gap in the rocks",
+    "streaking through wreckage with its back thrusters blazing", "streaming away in a long luminous ribbon",
+    "stumbling as the ground gives way underfoot", "swerving hard around a rock pillar",
+    "swerving hard around a sudden obstacle", "taking cover behind a buckled bulkhead",
+    "thrusting hard with every engine at full", "twisting aside as a missile streaks past its shoulder",
+    "veering away as a starship's engines flare", "veering away from a rockslide pouring down the slope",
+    "weaving through towering cloud columns at speed", "wheeling away as a smaller hunter snaps at its wing",
+}
 _ASLEEP_ACTS = frozenset({
     "drifting asleep on outspread wings", "standing powered down beside a gate", "twitching in its sleep",
     # Out of control is as helpless as asleep.
@@ -12999,6 +13025,12 @@ CONSTRAINTS = CONSTRAINTS + (
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_AWAY_ACTS,
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_NOT_IN_FLIGHT,
         reason="a subject running or hiding is not also closing with another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted(set(SITUATION_TIERS) - _FLIGHT_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from",),
+        reason="a subject busy with something else is not also running or hiding",
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,

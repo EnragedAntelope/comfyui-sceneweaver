@@ -197,6 +197,10 @@ def _compose_host(
     return " ".join([*extra, value]) if extra else value
 
 
+#: A name's trailing participle clause: "robot | clamped to the side of ...".
+_TRAILING_CLAUSE = re.compile(r" \w+ed (?:to|on|in|against) ")
+
+
 def entity_reference(entity: ResolvedEntity, pack: GenrePack) -> str:
     """How a relation names this entity: "the heavy freighter".
 
@@ -215,7 +219,8 @@ def entity_reference(entity: ResolvedEntity, pack: GenrePack) -> str:
     for name in (*candidates, "kind"):
         value = entity.get(name)
         if value:
-            return f"the {spoken_value(pack, name, value)}"
+            # "clamped to the side of a huge starship" said twice draws two starships.
+            return f"the {_TRAILING_CLAUSE.split(spoken_value(pack, name, value))[0]}"
     return f"the {pack.display.lower()} subject"
 
 

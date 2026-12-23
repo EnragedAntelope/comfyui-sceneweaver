@@ -3508,6 +3508,15 @@ looked at the node in a browser in both of ComfyUI's views.
   the act or the condition as the trigger. The relation is re-drawn; when the relation
   is locked, the act moves instead. `_AWAY_ACTS` and `_ASLEEP_ACTS` hold the acts a
   tier cannot tell apart; a new act of someone fleeing, hiding or asleep joins them.
+* **Fleeing and hiding are an allow list.** A medic sketched a fossil while "fleeing
+  from" an android: almost no act fits running away, so the rule names the ones that do
+  (`_FLIGHT_ACTS`) and excludes the rest. An act that could be a getaway joins it.
+  Kinds with none got a retreat act that shows what they run from (a crucifix, a torch).
+  A few types still have none (a doppelganger, a celestial guardian); a locked "fleeing
+  from" on them is kept and reported.
+* **A relation names a subject in short.** "The hull-crawling robot clamped to the side
+  of a huge starship" was said twice, a second huge starship; `entity_reference` drops
+  the trailing clause.
 * **Size and body.** "Looming over" needs a subject its own scale word does not call
   small. "Attacking" needs a `target` (not a wreck, a world or a relic); horror's
   "dragging", "feeding on" and "carrying off" need a `solid` one (not a ghost or a swarm).

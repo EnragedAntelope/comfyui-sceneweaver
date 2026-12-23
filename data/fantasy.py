@@ -4218,7 +4218,16 @@ _OWN_FOREST_SPIRIT_0 = (
 _OWN_FOREST_SPIRIT_1 = (
     "leading a stag through the undergrowth",
 )
+#: Something each of these visibly runs from, for a locked "fleeing from".
+_S_DRAGON_RETREAT = ("shrinking back from a knight holding up a blazing torch",)
+_S_GIANT_RETREAT = ("flailing away from a swarm of angry bees",)
+_S_UNDEAD_RETREAT = ("shrinking back from a priest holding up a blazing lantern",)
+_S_CONSTRUCT_RETREAT = ("staggering back from a knight swinging a heavy hammer",)
 _BUCKETS = (
+    (_S_DRAGON_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_GIANT_RETREAT, "event", "n", frozenset({"sky", "floor"}), _A, ""),
+    (_S_UNDEAD_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_CONSTRUCT_RETREAT, "event", "c", frozenset({"air", "floor"}), _A, ""),
     (_S_BONEDRAKE_EV, "event", "n", _A, _A, ""),
     (_S_BONEDRAKE_EV_GROUND, "event", "n", _GROUND, _A, ""),
     (_S_BONEDRAKE_EV_WAR, "event", "c", _AIR, _A, ""),
@@ -4703,7 +4712,7 @@ _BUCKETS = (
 )
 
 # Shared compositions, as literal concatenations.
-_S_DRAGON_CORE = (
+_S_DRAGON_CORE = _S_DRAGON_RETREAT + (
     _S_DRAGON_EV_WAR + _S_DRAGON_EV_BREATH + _S_DRAGON_EV_AIR + _S_DRAGON_EV_COLD + _S_DRAGON_EV
     + _S_DRAGON_ACT
     + _S_DRAGON_IDLE + _S_DRAGON_CALM + _S_DRAGON_NEST + _S_STONE_DORMANT + _S_STONE_DORMANT_LIFE
@@ -4714,7 +4723,7 @@ _S_BEAST_CORE = (
     + _S_BEAST_IDLE + _S_BEAST_CALM_SHORE + _S_STONE_DORMANT
     + _S_STONE_DORMANT_LIFE + _S_SLEEP + _S_SLEEP_LIFE + _S_BEAST_ACT_COLD + _S_BEAST_ACT_DUST
 )
-_S_GIANT_CORE = (
+_S_GIANT_CORE = _S_GIANT_RETREAT + (
     _S_GIANT_EV_WAR + _S_GIANT_EV_AIR_WAR + _S_GIANT_EV + _S_GIANT_ACT + _S_GIANT_IDLE
     + _S_GIANT_EV_LIFE + _S_GIANT_ACT_SHORE + _S_GIANT_ACT_WALLS + _S_GIANT_ACT_COLD
     + _S_STONE_DORMANT + _S_STONE_DORMANT_LIFE + _S_SLEEP + _S_SLEEP_LIFE
@@ -4732,13 +4741,13 @@ _S_FOLK_CORE = (
     + _S_FOLK_EV_FIRE_CAMP + _S_FOLK_ACT_GROUND + _S_FOLK_ACT_WALLS + _S_FOLK_IDLE_LIFE
     + _S_FOLK_ACT_COLD + _S_FOLK_ACT_DUST + _S_FOLK_EV_DECK
 )
-_S_UNDEAD_CORE = (
+_S_UNDEAD_CORE = _S_UNDEAD_RETREAT + (
     _S_UNDEAD_EV_WAR + _S_UNDEAD_EV_WAR_WALLS + _S_UNDEAD_EV + _S_UNDEAD_ACT + _S_UNDEAD_CANDLE_WALLS + _S_UNDEAD_EV_GROUND + _S_UNDEAD_EV_TOMB
     + _S_UNDEAD_EV_BARS + _S_UNDEAD_EV_DECK
     + _S_UNDEAD_ACT_WALLS + _S_UNDEAD_DORMANT + _S_UNDEAD_DORMANT_WALLS + _S_UNDEAD_DORMANT_DEEP
     + _S_UNDEAD_ACT2
 )
-_S_CONSTRUCT_CORE = (
+_S_CONSTRUCT_CORE = _S_CONSTRUCT_RETREAT + (
     _S_CONSTRUCT_EV_WAR + _S_CONSTRUCT_EV + _S_CONSTRUCT_ACT + _S_CONSTRUCT_IDLE + _S_CONSTRUCT_EV2
     + _S_CONSTRUCT_EV2_WAR + _S_CONSTRUCT_ACT2
     + _S_CONSTRUCT_EV_WALLS + _S_CONSTRUCT_ACT_WALLS + _S_CONSTRUCT_DORMANT
@@ -7894,6 +7903,26 @@ _AWAY_ACTS: tuple[str, ...] = (
     "peering out from behind a rock", "pulling away from a shouting man on the bank",
     "recoiling in alarm", "scrambling away in panic",
 )
+#: Acts that can also be running or hiding. Only these and the ones above go with
+#: "fleeing from": a medic sketched a fossil while fleeing from an android.
+_FLIGHT_ACTS = frozenset(
+    _AWAY_ACTS + _S_DRAGON_RETREAT + _S_GIANT_RETREAT + _S_UNDEAD_RETREAT + _S_CONSTRUCT_RETREAT
+) | {
+    "banking hard on one wingtip", "bouncing over rough ground behind a straining team of horses",
+    "bounding away with a stolen scroll in its jaws", "darting away in a zigzag",
+    "dashing over the snow with its bells swinging", "diving aside from a blast of flame",
+    "diving beneath the waves", "diving for cover", "diving steeply out of the clouds",
+    "diving with its wings folded back", "dodging a hail of arrows with a crouching archer aboard",
+    "drifting through a stone wall", "ducking back into cover", "ducking beneath a low archway",
+    "fading into a curl of vapour", "galloping across a meadow", "galloping across open ground",
+    "gliding into a sheltered cove", "gliding through the depths", "leaping a crack in the ice",
+    "leaping clear over a fallen log", "leaping over a wooden fence ahead of a charging bull",
+    "outracing a swooping dragon with a terrified rider aboard", "peering around a corner",
+    "ploughing ahead at full speed", "rowing hard with every oar", "running before a storm",
+    "scuttling sideways across the rocks", "seeping through a narrow crack", "shrinking to a faint flicker",
+    "shrinking to a knee-high wisp of itself", "slipping silently between tree trunks",
+    "sprinting forward in long strides", "turning sharply to avoid a collision", "turning to look back",
+}
 #: Asleep, or lying in ambush: nothing here is going anywhere.
 _ASLEEP_ACTS = SLEEP_ACTS | {
     "half-buried in sand with only its stinger showing",
@@ -7980,6 +8009,12 @@ CONSTRAINTS = CONSTRAINTS + (
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_AWAY_ACTS,
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_NOT_IN_FLIGHT,
         reason="a subject running or hiding is not also closing with another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted(set(SITUATION_TIERS) - _FLIGHT_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from", "hiding from"),
+        reason="a subject busy with something else is not also running or hiding",
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,

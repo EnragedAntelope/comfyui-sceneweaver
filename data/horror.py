@@ -2884,7 +2884,14 @@ _S_FLIER_IDLE = (
     "hanging in a restless cloud around a kneeling woman",
     "heaped thickly over a slumped dead man",
 )
+#: Something each of these visibly runs from, for a locked "fleeing from".
+_S_CRUCIFIX_RETREAT = ("cringing away from a priest's raised crucifix",)
+_S_ELDRITCH_RETREAT = ("recoiling from a flaming torch thrust at it by a terrified man",)
+_S_SWARM_RETREAT = ("scattering away from a man swinging a flaming torch",)
 _BUCKETS = (
+    (_S_CRUCIFIX_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_ELDRITCH_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
+    (_S_SWARM_RETREAT, "event", "n", frozenset({"air", "floor"}), _A, ""),
     (_S_DEAD_EV, "event", "n", _A, _A, ""),
     (_S_DEAD_EV_WALK, "event", "n", _A, _WALK, ""),
     (_S_DEAD_EV_GORE, "event", "c", _A, _A, ""),
@@ -3171,10 +3178,10 @@ _S_SPIRIT_CORE = (
     _S_SPIRIT_EV + _S_SPIRIT_ACT + _S_SPIRIT_HOVER + _S_SPIRIT_IDLE + _S_SPIRIT_WALLS + _S_SPIRIT_EV_WALLS
     + _S_SPIRIT_ACT_WATER + _S_SPIRIT_ACT_GRAVE + _S_SPIRIT_ACT_DEEP + _S_SPIRIT_EV_WRECK
 )
-_S_CRYPTID_CORE = (
+_S_CRYPTID_CORE = _S_CRUCIFIX_RETREAT + (
     _S_CRYPTID_EV + _S_CRYPTID_EV_WAR + _S_CRYPTID_ACT + _S_CRYPTID_IDLE + _S_CRYPTID_LIFE
 )
-_S_ELDRITCH_CORE = (
+_S_ELDRITCH_CORE = _S_ELDRITCH_RETREAT + (
     _S_ELDRITCH_EV + _S_ELDRITCH_EV_GORE + _S_ELDRITCH_ACT + _S_ELDRITCH_IDLE + _S_ELDRITCH_GROUND
     + _S_ELDRITCH_DEEP + _S_ELDRITCH_DORMANT + _S_ELDRITCH_SLEEP + _S_ELDRITCH_EV_WRECK
 )
@@ -3193,7 +3200,7 @@ _S_OBJECT_CORE = (
 _S_PLACE_CORE = (
     _S_PLACE_EV + _S_PLACE_ACT + _S_PLACE_IDLE + _S_PLACE_DORMANT + _S_PLACE_EV2 + _S_PLACE_DORMANT_SKY
 )
-_S_SWARM_CORE = (
+_S_SWARM_CORE = _S_SWARM_RETREAT + (
     _S_SWARM_EV + _S_SWARM_EV_GORE + _S_SWARM_EV_AIR + _S_SWARM_ACT + _S_SWARM_ACT_AIR + _S_SWARM_IDLE
     + _S_SWARM_EV_WALLS + _S_SWARM_ACT_WALLS + _S_SWARM_CLIMB + _S_SWARM_EV_GROUND + _S_SWARM_LIFE
     + _S_SWARM_GRAVE + _S_SWARM_SHORE + _S_SWARM_EV_WRECK
@@ -3307,6 +3314,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "horned demon": (
         _S_DEMON_EV
+        + _S_CRUCIFIX_RETREAT
         + _S_DEMON_ACT
         + _S_INFERNAL_WATCH
         + _S_INFERNAL_EV
@@ -3316,6 +3324,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "cackling imp": (
         _S_IMP_EV
+        + _S_CRUCIFIX_RETREAT
         + _S_INFERNAL_WATCH
         + _S_INFERNAL_EV
         + _S_INFERNAL_WALLS
@@ -3371,6 +3380,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "murder of crows": (
         _S_FLIER_EV
+        + _S_SWARM_RETREAT
         + _S_FLIER_EV_GORE
         + _S_FLIER_EV_LIFE
         + _S_FLIER_EV_ROOM
@@ -3383,6 +3393,7 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     "flying vermin": (
         _S_FLIER_EV
+        + _S_SWARM_RETREAT
         + _S_FLIER_EV_GORE
         + _S_FLIER_EV_LIFE
         + _S_FLIER_EV_ROOM
@@ -5349,6 +5360,22 @@ _AWAY_ACTS: tuple[str, ...] = (
     "lurching away from a torch thrust toward them", "running for their life",
     "stumbling backwards away from something in the dark",
 )
+#: Acts that can also be running or hiding. Only these and the ones above go with
+#: "fleeing from": a medic sketched a fossil while fleeing from an android.
+_FLIGHT_ACTS = frozenset(
+    _AWAY_ACTS + _S_CRUCIFIX_RETREAT + _S_ELDRITCH_RETREAT + _S_SWARM_RETREAT
+) | {
+    "bounding forward in long strides", "breaking into a run", "collapsing and dragging itself onward",
+    "crouching low and still", "diving for cover", "dragging a broken leg behind it",
+    "drawing its tentacles slowly back into itself", "fading away at a sudden scream",
+    "passing straight through a wall", "peering around a corner", "peering through a gap in the boards",
+    "scuttling backwards on all fours", "skittering backwards on all fours",
+    "springing sideways at a sudden noise", "squeezing its body through a narrow gap",
+    "standing half-hidden among the trunks", "streaming out from under a door",
+    "streaming out of a hollow log across the ground", "stumbling out of the tree line",
+    "vanishing between one step and the next", "vanishing in a swirl of its cloak", "vanishing mid-step",
+    "waiting half-hidden",
+}
 #: Everything but where one body lies against another.
 _WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
     "looming over",
@@ -5425,6 +5452,12 @@ CONSTRAINTS = CONSTRAINTS + (
         type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_AWAY_ACTS,
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_NOT_IN_FLIGHT,
         reason="a subject running or hiding is not also closing with another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted(set(SITUATION_TIERS) - _FLIGHT_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from", "hiding from"),
+        reason="a subject busy with something else is not also running or hiding",
     ),
     ConstraintRule(
         type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,

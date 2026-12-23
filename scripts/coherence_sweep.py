@@ -327,6 +327,12 @@ RUNNING_AWAY = re.compile(
 RESTING = re.compile(
     r"(sitting|resting|dozing|sleeping|snoring|yawning|basking|idling|parking|slumped"
     r"|squatting|kneeling|\w+ asleep)\b", re.I)
+#: Settled work, a meal, a greeting or an attack: nobody does these while running away.
+BUSY = re.compile(
+    r"(sketching|studying|plotting|tracing|carving|counting|polishing|sharpening|tidying|mixing|brushing"
+    r"|juggling|chanting|scrying|humming|saluting|adjusting|grazing|sniffing|gnawing|roasting|stirring"
+    r"|attacking|lunging|hurling|slashing|biting|pouncing|stalking|swallowing|tearing|smothering"
+    r"|dragging a (limp|bloodied|torn|screaming|shrieking)|cutting|severing|bagging|weaving a|laughing|roaring|coiling to strike)\b", re.I)
 #: Relations that take the first subject's will, and the ones that take it at speed.
 WILLED = frozenset({
     "attacking", "pursuing", "hunting", "stalking", "fleeing from", "hiding from", "watching",
@@ -365,7 +371,7 @@ def pair_classes(document: dict) -> "list[str]":
             or (value in AT_SPEED and RESTING.match(first))
             or (value in NOT_WHILE_FLEEING and RUNNING_AWAY.match(first))
             or (value in {"fleeing from", "hiding from"}
-                and (ASLEEP.match(second) or RUNNING_AWAY.match(second)))
+                and (BUSY.match(first) or ASLEEP.match(second) or RUNNING_AWAY.match(second)))
         ):
             out.add("relation-against-act")
     return sorted(out)
