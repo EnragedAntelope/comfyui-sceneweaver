@@ -5262,7 +5262,7 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
 }
 
 #: Night over an open-air place.
-_ASP_NIGHT = ("at night", "on a rainy night", "under a full moon")
+_ASP_NIGHT = ("at night", "at night in the rain", "under a full moon")
 #: Place state: weather, season, night, and what has happened to the place. Never any
 #: other hour and never the light -- those belong to Stylebook.
 _ASP_RAIN = ("in driving rain", "in a thin cold drizzle")
@@ -7704,7 +7704,7 @@ _add_traits("staging", {value: ("cover-staging",) for value in _STG_COVER})
 _add_traits("kind", {kind: ("big-kind",) for kind in ("dragon", "giant-kin", "structure", "vessel")})
 # Added one trait at a time: in one literal the later "weather-aspect" entry replaced
 # "rain-aspect" and "snow-aspect", and rain fell on the dunes and the lava.
-_add_traits("aspect", {v: ("rain-aspect",) for v in (*_ASP_RAIN, "on a rainy night")})
+_add_traits("aspect", {v: ("rain-aspect",) for v in (*_ASP_RAIN, "at night in the rain")})
 _add_traits("aspect", {v: ("snow-aspect",) for v in (
     *_ASP_SNOW, *_ASP_COLD, "in swirling snow", "in the bare grip of winter",
 )})

@@ -146,8 +146,8 @@ Two scene dropdowns sit right after **Context**:
   camera. Set it to `None` if your own prompt already frames the shot.
 * **Place state**: the weather, the season, or what has happened to the place,
   such as "under a fresh fall of snow", "freshly ransacked" or "scorched by a
-  recent wildfire". In fantasy and horror it can also be night ("at night", "on a
-  rainy night", "under a full moon"), over open-air places only. If your style
+  recent wildfire". In fantasy and horror it can also be night ("at night", "at night in
+  the rain", "under a full moon"), over open-air places only. If your style
   prompt already sets the time of day or the weather, set it to `None`.
 
 The last dropdown, **Guest genre**, brings in one subject from another genre: a

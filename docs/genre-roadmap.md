@@ -295,8 +295,9 @@ failing open.
 
 An earlier assessment planned a `time_of_day` control: a new widget, places that
 grant `moonlight` or `dark`, and acts tagged per hour. It was not built. What was
-built is three values of the existing **Place state**: "at night", "on a rainy night"
-and "under a full moon", in fantasy and horror.
+built is three values of the existing **Place state**: "at night", "at night in the
+rain" and "under a full moon", in fantasy and horror. ("On a rainy night" was drawn as a
+grey day.)
 
 **Why it is worth having.** The same prompts were rendered with and without "at
 night". Outdoors it reliably makes a dark, coherent scene, and a horror graveyard or

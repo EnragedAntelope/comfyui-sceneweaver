@@ -981,7 +981,7 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "music box": ("carved jewellery case with a tiny dancer", "lacquered chest with a hinged lid") + ("round tin drum with a crank", "domed trinket case with clawed feet",),
     "spirit board": ("lettered panel with a heart-shaped planchette",
                      "carved plaque with a brass planchette") + ("round slab carved with a sun and moon", "folding panel with a glass planchette",),
-    "puzzle box": ("ornate lacquered cube", "black cube with brass corners") + ("eight-sided block with sliding panels", "tower of tiny interlocking drawers",),
+    "puzzle box": ("ornate lacquered cube", "black cube with brass corners") + ("eight-sided block with sliding panels", "squat pyramid with brass corners",),
     "ventriloquist dummy": ("slumped figure with a hinged jaw", "seated figure in a tiny suit") + ("standing figure on a wooden stand", "limp figure with a painted grin",),
     "cracked mirror": ("tall glass in a gilded frame", "oval glass on a stand") + ("three-panelled dressing glass", "round glass in a carved frame",),
     "haunted family picture": ("life-sized likeness in a heavy frame",
@@ -3559,7 +3559,7 @@ STAGING_POOLS: dict[str, tuple[str, ...]] = {
 }
 
 #: Night over an open-air place. A model draws a graveyard in plain daylight unless told.
-_ASP_NIGHT = ("at night", "on a rainy night", "under a full moon")
+_ASP_NIGHT = ("at night", "at night in the rain", "under a full moon")
 #: Place state: weather, season, night and what has happened to the place. Never any
 #: other hour and never the light -- those belong to Stylebook.
 _ASP_SKY = (
@@ -4647,8 +4647,8 @@ _SPOKEN_SUBKIND: dict[str, str] = {
     "ghost": "ghost apparition",
     "poltergeist": "poltergeist spirit",
     "werewolf": "snarling werewolf",
-    # "puzzle" drew a jigsaw (#899); a hound read as a pet dog (#907).
-    "puzzle box": "box of sliding brass panels",
+    # "puzzle" drew a jigsaw (#899), and a bare "box" a cabinet; a hound read as a pet dog (#907).
+    "puzzle box": "trinket box of sliding brass panels",
     "hellish black hound": "black hellhound",
     # A "murder" is a killing and a "set" a stage; a double needs its menace.
     "murder of crows": "great flock of crows",
@@ -5188,7 +5188,7 @@ _add_traits("kind", {"haunted place": ("big-kind",)})
 _add_traits("subkind", {"bone-and-sinew colossus": ("big-kind",)})
 _add_traits("aspect", {v: ("weather-aspect",) for v in _ASP_SKY})
 _add_traits("aspect", {v: ("wet-aspect",) for v in (
-    "on a rainy night", "in driving rain", "in a cold drizzle", "under a fresh fall of snow", "rimed with fresh frost",
+    "at night in the rain", "in driving rain", "in a cold drizzle", "under a fresh fall of snow", "rimed with fresh frost",
 )})
 _add_traits("aspect", {v: ("season-aspect",) for v in _ASP_SEASON + ("overgrown with brambles",)})
 _add_traits("aspect", {"scorched by a recent wildfire": ("scorch-blackened",)})

@@ -3648,7 +3648,7 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 | fantasy act | hissing as it steps into a stream | boiling a puddle away in a cloud of steam | few places have a stream |
 | horror appendage | dusty moth wing | long spindly finger | every moth-winged silhouette already has its wings |
 | horror form | octagonal casket with sliding panels | eight-sided block with sliding panels | music and puzzle boxes were drawn as coffins |
-| horror form | tall casket with interlocking drawers | tower of tiny interlocking drawers | the same |
+| horror form | tall casket with interlocking drawers | squat pyramid with brass corners | the same; a tower of drawers was a cabinet |
 | horror form | carved casket with a tiny dancer | carved jewellery case with a tiny dancer | the same |
 | horror form | small coffin-shaped casket | domed trinket case with clawed feet | the same |
 | fantasy form | ornate gabled casket | ornate gabled chest | the same word |

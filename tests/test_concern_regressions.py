@@ -1988,7 +1988,7 @@ class ActPlaceTests(unittest.TestCase):
     def test_no_rain_or_snow_in_a_desert_or_a_place_of_fire(self) -> None:
         """"Set in a red sandstone canyon, in a thin cold drizzle": a later entry of the same
         table replaced the rain trait."""
-        wet = {"in driving rain", "in a thin cold drizzle", "on a rainy night", "in swirling snow"}
+        wet = {"in driving rain", "in a thin cold drizzle", "at night in the rain", "in swirling snow"}
         traits = FANTASY_PACK.value_traits["environment"]
         places = [v for v, t in traits.items() if {"arid-place", "hot-place"} & set(t)]
         self.assertGreater(len(places), 4)
