@@ -3547,6 +3547,30 @@ whose whole pool is that part (the many-eyed abomination and its eyes) keeps it,
 field is never emptied. A part that every silhouette of its subject names can no longer be
 drawn, so do not author one.
 
+### An act needs the place it names
+
+Reading random two-subject prompts found acts that named something the place did not
+have: thatch torn from a roof in an observatory, a fallen log in a library, a dragon
+asleep in mid-air, a priest recoiling at the bottom of the sea, a searchlight in a
+laboratory. Each was drawn as written. A pairing of the act table with the place table
+overcounts, because many pairs are never drawn; sampling real scenes and listing the
+act, place and type together is what found the real ones.
+
+* The needs are added in one block at the end of each pack, onto what the act already
+  needed. Two fantasy affordances are derived there: `footing` (something to lie, stand
+  or land on: every place but open sky) and `dry` (a witness who breathes air can be
+  there: every place but the deep). "Slumbering" and "petrified" need `footing` too.
+* Most of the affected subjects then fell below the validator's variety floor in the sky
+  or the deep. Each got new acts for that place; no floor was lowered.
+* A relic on the seabed was "set amid a circle of trampled earth"; two settings of its
+  own (`submerged`) replace that. Three winged lion bodies had no `flies` stance, so
+  they never flew.
+* A world's condition is scoped by its type: a gas giant was "cratered", and a
+  "cloud-banded comet" was drawn as a planet.
+* A cart, a small boat or a shrine never dwarfs another subject, and a building, a
+  station or a world is never dwarfed or "just out of reach". Only a war chariot charges
+  into battle; a painted wagon did.
+
 ### The node face
 
 * A relationship row shows only when both of its subjects are in the scene. All six
@@ -3580,6 +3604,10 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 | sci-fi act | drawing loose debris off the deck toward itself | drawing loose debris through the air toward itself | a relic on a glacier has no deck |
 | sci-fi emitter | tidal stream arc | coronal discharge arc | "a tidal stream and six tidal stream arcs" |
 | horror context | handless grandfather clock | grandfather clock with a blank dial | drew a severed hand on the clock |
+| sci-fi act | sinking into a still pool of light | reaching a thin strand of light toward a drifting survey probe | a lake was drawn in open space |
+| fantasy act | freezing a waterfall in mid-fall | freezing a charging knight solid in mid-stride | few places have a waterfall |
+| fantasy act | coating a fence in thick rime | coating a toppled statue in thick rime | few places have a fence |
+| fantasy act | hissing as it steps into a stream | boiling a puddle away in a cloud of steam | few places have a stream |
 | horror appendage | dusty moth wing | long spindly finger | every moth-winged silhouette already has its wings |
 
 A "ruined keep" is never "newly built", "pristine" or "gleaming" (`ruined-type`).

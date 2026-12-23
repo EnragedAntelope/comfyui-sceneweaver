@@ -1827,5 +1827,101 @@ class PairTests(unittest.TestCase):
             self.assertGreater(named, 40, subkind)
 
 
+class ActPlaceTests(unittest.TestCase):
+    """An act that names a thing needs a place that has it."""
+
+    #: pack, act or condition as spoken, what the place must afford. Written out here on
+    #: purpose: reading the pack's own needs table would only agree with it.
+    ROWS: "tuple[tuple[GenrePack, str, str, set[str]], ...]" = (
+        (FANTASY_PACK, "situation", "tearing the thatch from a roof", {"sky", "structure"}),
+        (FANTASY_PACK, "situation", "vaulting over a fallen log", {"sky", "ground"}),
+        (FANTASY_PACK, "situation", "throwing a wide rope net over a charging boar", {"sky", "floor"}),
+        (FANTASY_PACK, "situation", "lifting a cloak from a washing line", {"sky", "structure"}),
+        (FANTASY_PACK, "situation", "wrestling a huge snapping crocodile", {"shoreline"}),
+        (FANTASY_PACK, "situation", "rising from a fountain basin", {"floor"}),
+        (FANTASY_PACK, "situation", "splitting with a crack of white light as a robed priest recoils", {"dry"}),
+        (FANTASY_PACK, "situation", "sleeping on a mound of spilled coins", {"footing"}),
+        (FANTASY_PACK, "situation", "limping from an old wound", {"footing"}),
+        (FANTASY_PACK, "condition", "slumbering", {"footing"}),
+        (FANTASY_PACK, "extras", "circle of trampled earth", {"air"}),
+        (HORROR_PACK, "situation", "watching a lone hiker from far off", {"sky"}),
+        (HORROR_PACK, "situation", "rushing at a cowering priest", {"air"}),
+        (SCIFI_PACK, "situation", "cowering in the beam of a searchlight tower", {"sky"}),
+        (SCIFI_PACK, "situation", "shattering under a stray meteoroid strike", {"vast"}),
+    )
+
+    def test_an_act_is_drawn_only_where_its_thing_is(self) -> None:
+        for pack, name, value, needs in self.ROWS:
+            with self.subTest(value=value):
+                self.assertTrue(
+                    any(value in values for values in pack.pools[name].values()),
+                    "the value is gone: move this row to the value that replaced it",
+                )
+                drawn = 0
+                for seed in range(60):
+                    _text, document = generate_scene(
+                        seed, pack, widgets={f"entity1_{name}": value}, wired_entities={}, entity_count=1
+                    )
+                    if document["entities"][0].get(name) != value:
+                        continue
+                    drawn += 1
+                    self.assertLessEqual(needs, affordances_of(pack, document["environment"]), document["environment"])
+                self.assertGreater(drawn, 30)
+
+    def test_open_sky_offers_no_footing_and_the_deep_no_dry_witness(self) -> None:
+        sky = affordances_of(FANTASY_PACK, "sea of clouds")
+        deep = affordances_of(FANTASY_PACK, "coral reef grotto")
+        self.assertNotIn("footing", sky)
+        self.assertIn("dry", sky)
+        self.assertIn("footing", deep)
+        self.assertNotIn("dry", deep)
+
+    def test_only_a_chariot_charges_into_battle(self) -> None:
+        act = "charging headlong across a battlefield behind armoured horses"
+        for seed in range(60):
+            _text, document = generate_scene(
+                seed, FANTASY_PACK, widgets={"entity1_situation": act}, wired_entities={}, entity_count=1
+            )
+            self.assertEqual(document["entities"][0]["subkind"], "war chariot")
+
+    def test_a_world_wears_what_its_type_can(self) -> None:
+        """A "cloud-banded comet" was drawn as a planet; a gas giant has no crust to crater."""
+        wrong = {
+            "gas giant": {"cratered", "tectonic-scarred", "eroded", "dust-caked"},
+            "comet": {"cloud-banded", "tectonic-scarred"},
+            "asteroid": {"cloud-banded", "tectonic-scarred"},
+        }
+        for subkind, banned in wrong.items():
+            drawn = set()
+            for seed in range(200):
+                _text, document = generate_scene(
+                    seed, SCIFI_PACK, wired_entities={}, entity_count=1,
+                    widgets={"entity1_kind": "celestial body", "entity1_subkind": subkind},
+                )
+                self.assertEqual(document["entities"][0]["subkind"], subkind)
+                drawn.add(document["entities"][0].get("condition"))
+            with self.subTest(subkind=subkind):
+                self.assertGreater(len(drawn), 5)
+                self.assertEqual(drawn & banned, set())
+
+    def test_a_cart_never_dwarfs_and_a_building_is_never_dwarfed(self) -> None:
+        """A windmill "dwarfed by" a painted travelling wagon."""
+        for pack, first_kind, second in (
+            (FANTASY_PACK, "structure", None), (FANTASY_PACK, "beast", "painted travelling wagon"),
+            (HORROR_PACK, "haunted place", None), (SCIFI_PACK, "space station", None),
+        ):
+            widgets = {relation_key(1, 2): RANDOM, "entity1_kind": first_kind}
+            if second:
+                widgets["entity2_subkind"] = second
+            seen = 0
+            for seed in range(150):
+                _text, document = generate_scene(seed, pack, widgets=widgets, wired_entities={}, entity_count=2)
+                for relation in document["relations"]:
+                    seen += 1
+                    self.assertNotEqual(relation["value"], "dwarfed by", (pack.slug, seed))
+            with self.subTest(pack=pack.slug, first=first_kind):
+                self.assertGreater(seen, 60)
+
+
 if __name__ == "__main__":
     unittest.main()

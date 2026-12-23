@@ -2113,10 +2113,14 @@ _S_OBJECT_DORMANT_DEEP = ("lying in the silt at the end of a trail of small foot
 _S_OBJECT_DEEP_EV = (
     "turning slowly in the murk toward a thrashing swimmer", "caught in a diver's lamp as the diver recoils from it",
     "pulling a cloud of silt up around itself", "rising slowly out of the silt toward a diver's lamp",
+    "releasing a stream of black bubbles as a terrified diver reaches for it",
 )
 _S_OBJECT_DEEP_ACT = (
     "trailing a cloud of black ink toward a diver's lamp", "circled by a slow school of pale dead fish",
     "drawing a pale drowned figure slowly toward itself", "wrapped in black weed that coils toward a passing diver",
+    "clutched in the bony arms of a drowned skeleton",
+    "resting beneath a ring of drowned bodies that hang upright in the water",
+    "tangled in the long floating hair of a drowned woman",
 )
 _S_KEEPSAKE_DORMANT = ("lying in a drawer a trembling woman has just pulled open",)
 _S_FACE_ACT = ("weeping dark tears",)
@@ -5435,6 +5439,46 @@ CONSTRAINTS = CONSTRAINTS + (
         )),
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
         reason="a subject at rest is not also rushing at another",
+    ),
+)
+
+
+# An act that names a thing needs a place that has it, and a witness on dry land needs
+# dry land: a priest cowered and a survivor sobbed at the bottom of a lake.
+for _needs, _acts in (
+    ({"sky"}, ("watching a lone hiker from far off",)),
+    ({"air"}, (
+        "leaving a trail of wet footprints", "moaning softly as flies swarm around it",
+        "cracking straight down the middle as a terrified woman screams at it",
+        "crawling across the floor toward a cowering woman", "toppling toward a screaming woman",
+        "shuddering violently as a terrified man backs away from it", "rushing at a cowering priest",
+        "sniffing out a hiding survivor", "turning slowly toward a sobbing survivor",
+    )),
+):
+    for _act in _acts:
+        VALUE_NEEDS[SITUATION_FIELD][_act] = VALUE_NEEDS[SITUATION_FIELD].get(_act, frozenset()) | frozenset(_needs)
+
+CONSTRAINTS = CONSTRAINTS + (
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.subkind", values=("antique hearse",),
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by",),
+        reason="a hearse does not dwarf another subject",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.kind", values=("haunted place",),
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by", "just out of reach of"),
+        reason="a building is neither dwarfed nor stepping out of reach",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.kind", values=("swarm",),
+        excludes_field=RELATION_ANY, excludes_values=("just out of reach of",),
+        reason="a swarm has no reach to stay out of",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}",
+        values=tuple(sorted(v for v, tier in SITUATION_TIERS.items() if tier == "event")),
+        excludes_field=RELATION_ANY, excludes_values=("dragging", "carrying off", "feeding on"),
+        reason="a victim being dragged, carried or eaten is not in the middle of its own attack",
     ),
 )
 

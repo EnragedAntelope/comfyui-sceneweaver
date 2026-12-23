@@ -69,6 +69,7 @@ _Last verified: 2026-12-23_
   for both nodes; no `fingerprint_inputs` override.
 - **In progress:** `temp/next-round`, unreleased and without a version bump on purpose:
   it waits for the next release. It makes a relation fit what both subjects are doing,
+  keeps an act to the places that have what it names,
   sweeps scenes of two or more subjects, shows the run readout in Nodes 2.0 and adds
   the nodes' help pages ("After 0.12.0" in `docs/architecture.md`). Every merge to
   `main` beyond docs carries a version bump, which publishes. 0.8.0 went through three render batches
@@ -369,6 +370,9 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   node face.
 - **A relation fits what both subjects are doing.** A new act of someone fleeing, hiding
   or asleep joins `_AWAY_ACTS` or `_ASLEEP_ACTS`, or a sleeper goes hunting.
+- **An act that names a thing declares the place that has it**, and its witness counts:
+  a priest needs `dry`, a sleeper `footing`. Look for misses by sampling real scenes, not
+  by crossing the act table with the place table ("After 0.12.0").
 - **One readout, both views.** Nodes 2.0 never calls `onDrawForeground`; anything the
   user must see is a DOM widget, appended last and never serialized.
 - **Verify the node face in a browser, in both views.** The jsdom suite drives the real

@@ -181,7 +181,7 @@ ENTITY_FIELDS: "OrderedDict[str, FieldSpec]" = OrderedDict([
         label="Condition",
         tooltip="What shape it is in -- pristine, battle-scarred, derelict.",
         brief=True,
-        scope=(KIND_FIELD,),
+        scope=("subkind", KIND_FIELD),
         #: Condition stays most of the time; it is only occasionally the
         #: absence of information.
         omission_weight=0.6,
@@ -2658,6 +2658,17 @@ CONDITION_POOLS: dict[str, tuple[str, ...]] = {
         "vacuum-pitted", "radiation-stained", "cratered", "tectonic-scarred",
         "cloud-banded", "eroded",
     ),
+    # A gas giant has no crust to crater and a comet no sky to band with cloud: a
+    # "cloud-banded comet" was drawn as a planet.
+    "gas world": (
+        "pristine", "cloud-banded", "vapour-shrouded", "storm-lashed", "storm-scarred",
+        "lightning-laced", "radiation-stained", "sun-bleached",
+    ),
+    "small body": (
+        "pristine", "weathered", "scorched", "ice-encrusted", "dust-caked", "sun-bleached",
+        "vacuum-pitted", "radiation-stained", "cratered", "eroded", "impact-scarred",
+        "boulder-strewn",
+    ),
     "alien artifact": (
         "pristine", "immaculate", "weathered", "corroded", "overgrown",
         "dust-caked", "ice-encrusted", "scorched", "battle-scarred",
@@ -3745,6 +3756,7 @@ _SITUATION_SPACEFARER = (
     "cowering in the beam of a searchlight tower",
     "being dragged sideways by a surging current",
     "kicking back from a sudden eruption of silt",
+    "prying a clinging tentacle off their helmet",
     "losing their grip on a guideline in the current",
     "shining a helmet light into the murk",
     "hauling themselves along a guideline",
@@ -4065,7 +4077,7 @@ _CREATURE_DRIFTING = (
     "paling to a soft sheen",
     "gathering itself out of a drifting veil",
     "sweeping a wide arc of light across a hull",
-    "sinking into a still pool of light",
+    "reaching a thin strand of light toward a drifting survey probe",
     "wrapping around a derelict's hull",
     "flickering across a whole hull",
 )
@@ -8428,7 +8440,7 @@ SITUATION_TIERS.update({
     "paling to a soft sheen": "idle",
     "gathering itself out of a drifting veil": "event",
     "sweeping a wide arc of light across a hull": "event",
-    "sinking into a still pool of light": "activity",
+    "reaching a thin strand of light toward a drifting survey probe": "activity",
     "wrapping around a derelict's hull": "event",
     "flickering across a whole hull": "idle",
     "unfurling a ring of luminous fronds": "activity",
@@ -8466,7 +8478,7 @@ VALUE_NEEDS["situation"].update({
     "paling to a soft sheen": frozenset(),
     "gathering itself out of a drifting veil": frozenset(),
     "sweeping a wide arc of light across a hull": frozenset(),
-    "sinking into a still pool of light": frozenset(),
+    "reaching a thin strand of light toward a drifting survey probe": frozenset(),
     "wrapping around a derelict's hull": frozenset(),
     "flickering across a whole hull": frozenset(),
     "unfurling a ring of luminous fronds": frozenset(),
@@ -10474,6 +10486,7 @@ SITUATION_TIERS.update({
     "cowering in the beam of a searchlight tower": "event",
     "being dragged sideways by a surging current": "event",
     "kicking back from a sudden eruption of silt": "event",
+    "prying a clinging tentacle off their helmet": "event",
     "losing their grip on a guideline in the current": "event",
     "shining a helmet light into the murk": "activity",
     "hauling themselves along a guideline": "activity",
@@ -10493,6 +10506,7 @@ VALUE_NEEDS[SITUATION_FIELD].update({
     "cowering in the beam of a searchlight tower": frozenset({"floor"}),
     "being dragged sideways by a surging current": frozenset({"submerged"}),
     "kicking back from a sudden eruption of silt": frozenset({"submerged"}),
+    "prying a clinging tentacle off their helmet": frozenset({"submerged"}),
     "losing their grip on a guideline in the current": frozenset({"submerged"}),
     "shining a helmet light into the murk": frozenset({"submerged"}),
     "hauling themselves along a guideline": frozenset({"submerged"}),
@@ -12999,6 +13013,45 @@ CONSTRAINTS = CONSTRAINTS + (
         )),
         excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
         reason="a subject at rest is not also rushing at another",
+    ),
+)
+
+
+# An act that names a thing needs a place that has it: a searchlight tower stood in a
+# genetics lab and a meteoroid struck a vault indoors.
+_add_needs(SITUATION_FIELD, {
+    "cowering in the beam of a searchlight tower": frozenset({"sky"}),
+    "shattering under a stray meteoroid strike": frozenset({"vast"}),
+    "turning its crown toward a rising star": frozenset({"vast"}),
+    "transmitting a repeating pulse into the heavens": frozenset({"vast"}),
+    "drawing a thread of light out of a passing comet": frozenset({"vast"}),
+    "lying in two pieces across a shallow valley": frozenset({"vast"}),
+    "singing in a rising wind": frozenset({"sky"}),
+    "standing over the smoking wreckage of a downed skiff": frozenset({"air"}),
+    "plunging through a sheet of thin ice": frozenset({"floor"}),
+    "building a resin tower grain by grain": frozenset({"floor"}),
+    "carrying larvae to a deeper chamber": frozenset({"floor"}),
+    "lowering its jaws to drink": frozenset({"floor", "air"}),
+    "weaving through a stand of stalks": frozenset({"life"}),
+})
+
+# "A ring station is dwarfed by a cargo pod": the kind is massive, this type is not.
+CONSTRAINTS = CONSTRAINTS + (
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.subkind",
+        values=("shattered interceptor", "buried lander", "torn-open habitat module", "sunken submersible"),
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by",),
+        reason="a small wreck does not dwarf another subject",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.kind", values=("celestial body", "space station"),
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by", "just out of reach of"),
+        reason="a world or a station is neither dwarfed nor stepping out of reach",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.kind", values=("wreck",),
+        excludes_field=RELATION_ANY, excludes_values=("just out of reach of",),
+        reason="a wreck does not step out of reach",
     ),
 )
 
