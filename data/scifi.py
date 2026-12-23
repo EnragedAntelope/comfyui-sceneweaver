@@ -13035,6 +13035,27 @@ _add_needs(SITUATION_FIELD, {
     "weaving through a stand of stalks": frozenset({"life"}),
 })
 
+# Dust, sparks and flame need a place that is not the seabed; vacuum holds them all.
+for _band, _places in ENVIRONMENT_BANDS.items():
+    for _place in _places:
+        _affords = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band])
+        PLACE_AFFORDANCES[_place] = _affords if "submerged" in _affords else _affords | {"dry"}
+_add_needs(SITUATION_FIELD, {v: frozenset({"dry"}) for v in (
+    "brushing dust from a carved alien glyph", "shedding an old crust of dust in a sudden shiver",
+    "warping the dust around it into spirals", "snapping at a passing spark",
+    "patching a sparking power coupling",
+)})
+for _field, _need, _values in (
+    ("armament", "dry", ("flame projector",)),
+    ("material", "dry", ("dust-dulled chitin",)),
+    ("markings", "dry", ("dust-caked striping", "dust-scoured livery", "dust-splashed mottling", "wind-scour mottling")),
+    ("extras", "dry", ("dust shroud",)),
+    ("surface_detail", "dry", ("dust film", "dust-ingrained creasing")),
+    ("surface_detail", "ground", ("mud-caked underbody",)),
+):
+    for _v in _values:
+        VALUE_NEEDS.setdefault(_field, {}).update({_v: VALUE_NEEDS.get(_field, {}).get(_v, frozenset()) | {_need}})
+
 # "A ring station is dwarfed by a cargo pod": the kind is massive, this type is not.
 CONSTRAINTS = CONSTRAINTS + (
     ConstraintRule(

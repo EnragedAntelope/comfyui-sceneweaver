@@ -2731,7 +2731,7 @@ _S_CHIMERA_ACT = ("lashing its tail", "pacing back and forth")
 _S_CHIMERA_EV_WAR = ("crouching to spring",)
 _S_CHIMERA_EV_SKY = (
     "swooping through a flock of scattering geese",
-    "chasing a frightened hippogriff through the clouds",
+    "clawing at the back of a shrieking hippogriff",
 )
 _S_CHIMERA_ACT_SKY = ("wheeling through a break in the clouds",)
 _S_GREAT_ACT_GROUND = ("tearing at a fallen log", "digging into the ground with its claws")
@@ -3246,7 +3246,7 @@ _S_ARTIFACT_EV_DEEP = (
     "cracking the seabed open beneath it in a rush of bubbles",
 )
 _S_ARTIFACT_EV_DEEP_WAR = (
-    "turning a thieving merman to stone as he reaches for it",
+    "turning a terrified merman to stone as he grasps it",
     "hurling a circling shark back in a blast of bubbles",
 )
 _S_ARTIFACT_ACT_DEEP = (
@@ -3652,12 +3652,12 @@ _S_GUARDIAN_EV_WAR = (
 )
 _S_GUARDIAN_EV_SKY = (
     "descending toward a crowd of upturned faces",
-    "catching a falling rider out of the sky in both arms",
+    "holding a rescued knight tightly in both arms",
     "parting a black storm cloud with both hands",
 )
 _S_GUARDIAN_ACT_SKY = (
     "carrying a frightened child down through the clouds",
-    "leading a lost flying ship through the clouds",
+    "holding up a battered wooden ship with both hands",
 )
 _S_GUARDIAN_ACT = (
     "weighing a small stone heart on golden scales",
@@ -4158,7 +4158,7 @@ _OWN_STORM_ELEMENTAL_2 = (
 )
 
 _OWN_ICE_ELEMENTAL_0 = (
-    "freezing a charging knight solid in mid-stride",
+    "freezing a terrified knight solid with one touch",
 )
 
 _OWN_ICE_ELEMENTAL_1 = (
@@ -8074,6 +8074,15 @@ for _needs, _acts in (
 #: What puts a body to sleep or turns it to stone puts it down.
 for _state in ("slumbering", "petrified"):
     VALUE_NEEDS["condition"][_state] = VALUE_NEEDS["condition"].get(_state, frozenset()) | {"footing"}
+# A look or a kind that needs a dry place: a cobwebbed statue and a candle-flame wisp stood on the seabed.
+for _field, _need, _values in (
+    ("subkind", "dry", ("air elemental", "storm elemental", "will-o'-wisp")),
+    ("surface_detail", "dry", ("cobwebbed joints", "dust in the carvings")),
+    ("surface_detail", "ground", ("mud-caked flanks", "mud-caked legs")),
+    ("form", "dry", ("vast domed-shell turtle body with a grassy wooded island on its back",)),
+):
+    for _v in _values:
+        VALUE_NEEDS.setdefault(_field, {}).update({_v: VALUE_NEEDS.get(_field, {}).get(_v, frozenset()) | {_need}})
 # A painted wagon and a royal carriage do not charge into battle; a chariot does.
 _add_traits("subkind", {v: ("civil-wagon",) for v in (
     "merchant caravan wagon", "royal carriage", "painted travelling wagon",

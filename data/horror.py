@@ -1309,7 +1309,7 @@ SURFACE_DETAIL_POOLS: dict[str, tuple[str, ...]] = {
                        "blood-spattered sleeves"),
     "afflicted": ("fever-flushed skin", "sweat-soaked collar", "weeping boils on the neck", "pox-scarred skin",
                   "open lesions along the arms"),
-    "cursed object": ("crazed varnish", "thick dust", "hairline cracks", "faded gilt edges"),
+    "cursed object": ("crazed varnish", "thick dust", "hairline cracks", "faded gilt edges", "clinging river silt"),
     "haunted place": ("peeling paint", "sagging gutters", "shattered windows", "creeping black mould"),
 }
 
@@ -2119,7 +2119,7 @@ _S_OBJECT_DEEP_ACT = (
     "trailing a cloud of black ink toward a diver's lamp", "circled by a slow school of pale dead fish",
     "drawing a pale drowned figure slowly toward itself", "wrapped in black weed that coils toward a passing diver",
     "clutched in the bony arms of a drowned skeleton",
-    "resting beneath a ring of drowned bodies that hang upright in the water",
+    "resting beneath the dangling bare feet of a drowned man",
     "tangled in the long floating hair of a drowned woman",
 )
 _S_KEEPSAKE_DORMANT = ("lying in a drawer a trembling woman has just pulled open",)
@@ -5457,6 +5457,16 @@ for _needs, _acts in (
 ):
     for _act in _acts:
         VALUE_NEEDS[SITUATION_FIELD][_act] = VALUE_NEEDS[SITUATION_FIELD].get(_act, frozenset()) | frozenset(_needs)
+
+# Dust, cobwebs and an open flame do not last at the bottom of a lake.
+for _field, _values in (
+    ("condition", ("cobwebbed",)),
+    ("surface_detail", ("cobwebbed joints", "thick dust")),
+    ("material", ("dust-furred flaking wood", "sweat-stained nightshirt")),
+    ("emitters", ("flame behind its ribs",)),
+):
+    for _v in _values:
+        VALUE_NEEDS.setdefault(_field, {}).update({_v: VALUE_NEEDS.get(_field, {}).get(_v, frozenset()) | {"air"}})
 
 CONSTRAINTS = CONSTRAINTS + (
     ConstraintRule(

@@ -3561,7 +3561,11 @@ act, place and type together is what found the real ones.
   or land on: every place but open sky) and `dry` (a witness who breathes air can be
   there: every place but the deep). "Slumbering" and "petrified" need `footing` too.
 * Most of the affected subjects then fell below the validator's variety floor in the sky
-  or the deep. Each got new acts for that place; no floor was lowered.
+  or the deep. Each got new acts for that place; no floor was lowered. An act whose second
+  figure went missing in its render was reworded until the two touch: this model draws a
+  victim that is held or gripped, and often leaves out one that is chased.
+* Looks and types had the same hole: "thick dust" and cobwebs under water, a candle-flame
+  wisp on the seabed, mud-caked flanks in open sky. Each declares its need now.
 * A relic on the seabed was "set amid a circle of trampled earth"; two settings of its
   own (`submerged`) replace that. Three winged lion bodies had no `flies` stance, so
   they never flew.
@@ -3605,7 +3609,7 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 | sci-fi emitter | tidal stream arc | coronal discharge arc | "a tidal stream and six tidal stream arcs" |
 | horror context | handless grandfather clock | grandfather clock with a blank dial | drew a severed hand on the clock |
 | sci-fi act | sinking into a still pool of light | reaching a thin strand of light toward a drifting survey probe | a lake was drawn in open space |
-| fantasy act | freezing a waterfall in mid-fall | freezing a charging knight solid in mid-stride | few places have a waterfall |
+| fantasy act | freezing a waterfall in mid-fall | freezing a terrified knight solid with one touch | few places have a waterfall |
 | fantasy act | coating a fence in thick rime | coating a toppled statue in thick rime | few places have a fence |
 | fantasy act | hissing as it steps into a stream | boiling a puddle away in a cloud of steam | few places have a stream |
 | horror appendage | dusty moth wing | long spindly finger | every moth-winged silhouette already has its wings |
