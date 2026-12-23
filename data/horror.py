@@ -978,10 +978,10 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "possessed villager": ("rigid contorted build", "stooped twitching build") + ("slack-armed swaying build", "rigid build bent at the spine",),
     # cursed object
     "porcelain doll": ("seated figure with a cracked face", "standing figure in a lace dress") + ("slumped figure in a christening gown", "jointed figure with a tilted head",),
-    "music box": ("carved casket with a tiny dancer", "lacquered chest with a hinged lid") + ("round tin drum with a crank", "small coffin-shaped casket",),
+    "music box": ("carved jewellery case with a tiny dancer", "lacquered chest with a hinged lid") + ("round tin drum with a crank", "domed trinket case with clawed feet",),
     "spirit board": ("lettered panel with a heart-shaped planchette",
                      "carved plaque with a brass planchette") + ("round slab carved with a sun and moon", "folding panel with a glass planchette",),
-    "puzzle box": ("ornate lacquered cube", "black cube with brass corners") + ("octagonal casket with sliding panels", "tall casket with interlocking drawers",),
+    "puzzle box": ("ornate lacquered cube", "black cube with brass corners") + ("eight-sided block with sliding panels", "tower of tiny interlocking drawers",),
     "ventriloquist dummy": ("slumped figure with a hinged jaw", "seated figure in a tiny suit") + ("standing figure on a wooden stand", "limp figure with a painted grin",),
     "cracked mirror": ("tall glass in a gilded frame", "oval glass on a stand") + ("three-panelled dressing glass", "round glass in a carved frame",),
     "haunted family picture": ("life-sized likeness in a heavy frame",
@@ -1652,6 +1652,9 @@ SCALE_POOLS: dict[str, tuple[str, ...]] = {
     "eldritch horror": ("hulking", "towering", "gargantuan"),
     "mortal": ("small", "large", "hulking"),
     "cursed object": ("small", "large"),
+    # A large box with a lid is a coffin or a wardrobe.
+    "music box": ("small",),
+    "puzzle box": ("small",),
     "haunted place": ("small", "large", "towering"),
     "swarm": (),
     "living marionette": (),

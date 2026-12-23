@@ -1631,6 +1631,15 @@ CONCERNS = CONCERNS + (
             (HORROR_PACK, "rotting fishing pier"),
         )
     ),
+    # A "large" puzzle box shaped like an "octagonal casket" was a coffin in a greenhouse.
+    *(
+        Concern(f"a {subkind} is drawn as a coffin",
+                lambda r, d, t: "casket" in t or "coffin" in (r.get("form") or "") or r.get("scale") == "large",
+                widgets={"entity1_subkind": subkind}, pack=HORROR_PACK)
+        for subkind in ("puzzle box", "music box")
+    ),
+    Concern("a reliquary is a casket", lambda r, d, t: "casket" in t,
+            widgets={"entity1_subkind": "reliquary"}, pack=FANTASY_PACK),
 )
 
 
@@ -1865,10 +1874,11 @@ class ActPlaceTests(unittest.TestCase):
     #: pack, act or condition as spoken, what the place must afford. Written out here on
     #: purpose: reading the pack's own needs table would only agree with it.
     ROWS: "tuple[tuple[GenrePack, str, str, set[str]], ...]" = (
-        (FANTASY_PACK, "situation", "tearing the thatch from a roof", {"sky", "structure"}),
+        (FANTASY_PACK, "situation", "tearing the thatch from a roof", {"sky", "farmland"}),
+        (FANTASY_PACK, "situation", "hurling a bolt of lightning at a tower", {"sky", "ground"}),
         (FANTASY_PACK, "situation", "vaulting over a fallen log", {"sky", "ground"}),
         (FANTASY_PACK, "situation", "throwing a wide rope net over a charging boar", {"sky", "floor"}),
-        (FANTASY_PACK, "situation", "lifting a cloak from a washing line", {"sky", "structure"}),
+        (FANTASY_PACK, "situation", "lifting a cloak from a washing line", {"sky", "farmland"}),
         (FANTASY_PACK, "situation", "wrestling a huge snapping crocodile", {"shoreline"}),
         (FANTASY_PACK, "situation", "rising from a fountain basin", {"floor"}),
         (FANTASY_PACK, "situation", "splitting with a crack of white light as a robed priest recoils", {"dry"}),

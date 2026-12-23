@@ -259,6 +259,8 @@ SUBSTANCE_COLOUR_HOMES: dict[str, tuple[str, ...]] = {
 TRAP_PHRASES = re.compile(
     r"\b(fork of|heart in its|iris of|iris valve|rolling body|winding key|bone charms?|bottle|"
     r"handheld torch|with a torch|"
+    # American English for a coffin: a puzzle box in a greenhouse was drawn as one.
+    r"caskets?|"
     # An object aimed by someone off-frame, with no direction: "snapping at a hurled spear"
     # drew the spear leaving the subject's mouth. Say it comes "at it" / "toward them".
     r"(?:hurled|thrown|flung|raised|levelled) (?:spears?|daggers?|knives|knife|axes?|stones?|rocks?|"

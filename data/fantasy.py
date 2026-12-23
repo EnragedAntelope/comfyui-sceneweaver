@@ -1456,7 +1456,7 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "cursed idol": ("squat many-armed figure", "tall grimacing many-armed effigy") + ("pot-bellied squatting figure", "tall serpent-headed figure",),
     "portal arch": ("freestanding carved stone gateway", "ring of carved stone") + ("pair of carved stone pillars", "tall pointed stone archway",),
     "enchanted tome": ("thick iron-bound book", "heavy open book") + ("slim clasped book", "vast lectern-bound book",),
-    "reliquary": ("ornate gabled casket", "tall spired casket") + ("arm-shaped casket", "small domed casket",),
+    "reliquary": ("ornate gabled chest", "spired model of a cathedral") + ("upright sculpted forearm with blessing fingers", "small domed chest",),
     "magic mirror": ("tall oval glass in a carved frame", "round hand glass") + ("hexagonal glass on a stand", "long glass in a black frame",),
     "jewelled crown": ("high-spired circlet", "simple circlet") + ("tall peaked diadem", "broad crenellated band",),
     "staff of power": ("tall gnarled rod", "long rod crowned with a claw") + ("straight rod bound with wire", "rod ending in a spiral crook",),
@@ -4141,7 +4141,7 @@ _OWN_AIR_ELEMENTAL_0 = (
 )
 
 _OWN_AIR_ELEMENTAL_1 = (
-    "spinning a weathervane wildly",
+    "spinning the weathervane on top of a barn",
     "lifting a cloak from a washing line",
 )
 
@@ -8055,11 +8055,13 @@ for _needs, _acts in (
         "throwing a wide rope net over a charging boar", "keeping pace beside a mounted knight",
         "roasting a whole fish over a campfire",
     )),
-    ({"sky", "structure"}, (
-        "tearing the thatch from a roof", "spinning a weathervane wildly", "lifting a cloak from a washing line",
-        "hurling a bolt of lightning at a tower",
+    ({"sky", "ground"}, ("hurling a bolt of lightning at a tower",)),
+    # A cottage stands in the country too; asking for a town (``structure``) all but
+    # retired these, because an elemental is hardly ever put in one.
+    ({"sky", "farmland"}, (
+        "drenching a field in a sudden downpour", "setting a dry hedge ablaze",
+        "tearing the thatch from a roof", "spinning the weathervane on top of a barn", "lifting a cloak from a washing line",
     )),
-    ({"sky", "farmland"}, ("drenching a field in a sudden downpour", "setting a dry hedge ablaze")),
     ({"sky"}, (
         "scanning the horizon with a spyglass", "tracing the stars with an outstretched finger",
     )),

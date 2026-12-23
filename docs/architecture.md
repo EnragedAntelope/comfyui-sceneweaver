@@ -3569,6 +3569,11 @@ act, place and type together is what found the real ones.
   needed. Two fantasy affordances are derived there: `footing` (something to lie, stand
   or land on: every place but open sky) and `dry` (a witness who breathes air can be
   there: every place but the deep). "Slumbering" and "petrified" need `footing` too.
+* A need can also retire an act without tripping a floor. Asking for a town made an
+  elemental's thatch, weathervane and tower acts dozens of times rarer, because an
+  elemental is seldom put in one; only the 60000-seed reach audit saw it. They ask for
+  farmland or open ground now. After adding a need, compare how often each act is drawn
+  with `main`.
 * Most of the affected subjects then fell below the validator's variety floor in the sky
   or the deep. Each got new acts for that place; no floor was lowered. An act whose second
   figure went missing in its render was reworded until the two touch: this model draws a
@@ -3622,7 +3627,17 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 | fantasy act | coating a fence in thick rime | coating a toppled statue in thick rime | few places have a fence |
 | fantasy act | hissing as it steps into a stream | boiling a puddle away in a cloud of steam | few places have a stream |
 | horror appendage | dusty moth wing | long spindly finger | every moth-winged silhouette already has its wings |
+| horror form | octagonal casket with sliding panels | eight-sided block with sliding panels | music and puzzle boxes were drawn as coffins |
+| horror form | tall casket with interlocking drawers | tower of tiny interlocking drawers | the same |
+| horror form | carved casket with a tiny dancer | carved jewellery case with a tiny dancer | the same |
+| horror form | small coffin-shaped casket | domed trinket case with clawed feet | the same |
+| fantasy form | ornate gabled casket | ornate gabled chest | the same word |
+| fantasy form | tall spired casket | spired model of a cathedral | the same word |
+| fantasy form | arm-shaped casket | upright sculpted forearm with blessing fingers | the same word |
+| fantasy form | small domed casket | small domed chest | the same word |
+| fantasy act | spinning a weathervane wildly | spinning the weathervane on top of a barn | it was held in the hand like a spear |
 
+A music box and a puzzle box are never "large".
 A "ruined keep" is never "newly built", "pristine" or "gleaming" (`ruined-type`).
 Fantasy vessels gain a dormant act, "half-covered by a rotting canvas sheet": two
 derelicts in a courtyard had one act between them.
