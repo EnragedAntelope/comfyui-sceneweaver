@@ -2105,7 +2105,8 @@ class ActPlaceTests(unittest.TestCase):
         glass, smoke = r"\b(panes?|shutters)\b", r"\bchimneys?\b"
         for pack, kind, subkind, banned in (
             (HORROR_PACK, "haunted place", "rusted carnival ride", rf"{glass}|{smoke}|\broof\b"),
-            (HORROR_PACK, "haunted place", "family mausoleum", rf"{glass}|{smoke}|\b(bell|altar|choir)\b"),
+            (HORROR_PACK, "haunted place", "family mausoleum",
+             rf"{glass}|{smoke}|\b(bell|altar|choir|frame|lawn|drive|rust|corner)\b"),
             (HORROR_PACK, "haunted place", "lonely lighthouse", smoke),
             (FANTASY_PACK, "structure", "standing stone circle", rf"{smoke}|\broof\b"),
             (FANTASY_PACK, "structure", "lighthouse", smoke),
@@ -2127,7 +2128,8 @@ class ActPlaceTests(unittest.TestCase):
         """A carnival ride bore "shattered windows"; a stone circle had an oak door."""
         for pack, kind, subkind, banned in (
             (HORROR_PACK, "haunted place", "rusted carnival ride", r"\b(windows?|pane|gutters)\b"),
-            (HORROR_PACK, "haunted place", "family mausoleum", r"\b(windows?|pane|timber|spire)\b"),
+            (HORROR_PACK, "haunted place", "family mausoleum",
+             r"\b(windows?|pane|timber|spire|paint|gutters|cellar|front door|picket|garden)\b"),
             (FANTASY_PACK, "structure", "standing stone circle", r"\b(windows?|doors?|gate|walls|battlements|whitewash)\b"),
             (FANTASY_PACK, "structure", "wayside shrine", r"\b(windows?|doors?|gate|walls|battlements|whitewash)\b"),
             (FANTASY_PACK, "structure", "dwarven stronghold gate", r"\b(window|oak)\b"),
@@ -2138,7 +2140,7 @@ class ActPlaceTests(unittest.TestCase):
                     widgets={"entity1_kind": kind, "entity1_subkind": subkind},
                 )
                 entity = document["entities"][0]
-                for name in ("aperture", "emitters", "surface_detail", "markings", "material", "appendages"):
+                for name in ("aperture", "emitters", "surface_detail", "markings", "material", "appendages", "extras"):
                     self.assertNotRegex(entity.get(name) or "", banned, (subkind, name, seed))
 
     def test_a_cart_never_dwarfs_and_a_building_is_never_dwarfed(self) -> None:

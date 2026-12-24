@@ -1216,6 +1216,8 @@ PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
     # "faded rose" carved roses into a music box (#1284), the dusty-rose trap again.
     "cursed object": ("yellowed ivory", "black", "faded crimson", "tarnished gold", "faded pink"),
     "haunted place": _COLOR_BUILT,
+    # Stone, never "peeling white" paint.
+    "family mausoleum": ("weathered grey", "pitch black", "ash grey", "slate grey", "faded red"),
     "phantom vehicle": ("black", "weathered grey", "rust brown"),
     "ghost train": ("pale grey", "stark white", "cold blue"),
     "gargoyle": ("ash grey", "slate grey", "weathered grey"),
@@ -1314,6 +1316,7 @@ SURFACE_DETAIL_POOLS: dict[str, tuple[str, ...]] = {
                   "open lesions along the arms"),
     "cursed object": ("crazed varnish", "thick dust", "hairline cracks", "faded gilt edges", "clinging river silt"),
     "haunted place": ("peeling paint", "sagging gutters", "shattered windows", "creeping black mould"),
+    "family mausoleum": ("deep claw marks", "muddy handprints", "creeping black mould", "dead creeping ivy"),
 }
 
 
@@ -1371,7 +1374,9 @@ APPENDAGE_POOLS: dict[str, tuple[str, ...]] = {
     # haunted place
     "dwelling": ("sagging porch", "crooked chimney", "broken shutter", "weathervane"),
     "sacred ruin": ("leaning stone cross", "crumbling spire", "iron-barred gate"),
-    "family mausoleum": ("leaning stone cross", "cracked marble urn", "iron-barred gate"),
+    "family mausoleum": (
+        "leaning stone cross", "iron-barred gate", "carved stone skull", "hooded stone statue", "crouching stone gargoyle",
+    ),
     "rusted carnival ride": ("rusted arm of gondolas", "peeling painted clown face"),
     "derelict funhouse": ("peeling painted clown face", "cracked plaster clown statue"),
     # "broken sail" is a windmill part; the bare "landmark" kind key used to
@@ -1539,6 +1544,7 @@ APERTURE_POOLS: dict[str, tuple[str, ...]] = {
     "cracked mirror": (),
     "antique rocking chair": ("worn wicker seat",),
     "haunted place": ("front door hanging open", "cellar door", "gaping broken window"),
+    "family mausoleum": ("rusted iron door", "heavy stone door"),
     "attraction": ("boarded-up entrance", "gaping clown-mouth entrance"),
     "phantom vehicle": ("side hatch hanging open", "row of cracked panes"),
     "swarm": (),
@@ -1588,6 +1594,7 @@ EXTRAS_POOLS: dict[str, tuple[str, ...]] = {
                       "dusty ledge", "silt-caked ledge"),
     "furnishing": ("peeling floral wallpaper", "wall of stained plaster", "wall of warped panelling"),
     "haunted place": ("overgrown garden gate", "crooked picket fence", "tangle of dead rose bushes"),
+    "family mausoleum": ("tangle of dead rose bushes", "freshly dug grave", "splintered coffin"),
     "dwelling": ("rusted swing on the porch", "overgrown garden gate", "crooked picket fence"),
     "phantom vehicle": ("scatter of wilted funeral wreaths", "trail of wet footprints"),
 }
@@ -1638,6 +1645,8 @@ CONDITION_POOLS: dict[str, tuple[str, ...]] = {
     "swarm": ("ravenous", "teeming", "restless"),
     "afflicted": ("feverish", "exhausted", "wild-eyed", "delirious"),
     "haunted place": ("abandoned", "boarded-up", "burnt-out", "overgrown", "sagging"),
+    # "burnt-out" drew live embers on bare stone.
+    "family mausoleum": ("abandoned", "desecrated", "crumbling", "overgrown", "sagging"),
 }
 
 SCALE_POOLS: dict[str, tuple[str, ...]] = {
@@ -1714,7 +1723,7 @@ CARDINALITY: dict[str, dict[str, str]] = {
     "appendages": _cardinality(
         ("a lone part", (
             "battered backpack", "knitted scarf",
-            "crumbling spire", "iron-barred gate",
+            "crumbling spire", "iron-barred gate", "carved stone skull",
             "trailing strip of cloth", "dangling jaw", "dragging foot", "high cape collar",
             "rusted helm", "trailing strand of weed", "long trailing veil", "bristling tail",
             "whip-thin tail", "dripping fin crest", "tattered hat", "hooded mantle", "filthy ruffled collar", "matted orange wig", "soiled white glove",
@@ -1735,9 +1744,10 @@ CARDINALITY: dict[str, dict[str, str]] = {
             "ragged ear", "webbed claw hand", "branching antler",
             "feathery antenna", "backwards-bent knee", "straw-stuffed arm", "long leather glove",
             "grasping hand", "pin-studded shoulder", "curling ram horn", "cloven hoof", "stubby horn",
+            "hooded stone statue", "crouching stone gargoyle",
         )),
         ("a small set", (
-            "leaning stone cross", "cracked marble urn", "twisted spike", "broken shutter", "broken sail",
+            "leaning stone cross", "twisted spike", "broken shutter", "broken sail",
             "trailing tatter",
                          "fused extra arm")),
         ("a limb set", ("long spindly finger", "sucker-lined tentacle", "barbed tentacle",
@@ -2531,16 +2541,35 @@ _OWN_RIDE_ACT = (
 _OWN_MAUSOLEUM_EV = (
     "splitting open as a clawed creature forces its way out",
     "pouring grave dirt over a terrified mourner",
-    "shaking dust from its walls as something pounds inside",
-    "swinging its door wide on an empty coffin",
+    "spilling hundreds of human skulls from its open door",
+    "releasing a cloud of bats from its cracked roof",
     "spilling a carpet of rats from its open door",
     "pinning a screaming gravedigger under a stone slab",
+    "releasing a line of shrouded corpses through its open door",
+    "sprouting dozens of pale grasping hands from its walls",
+    "cracking apart as a giant skeletal hand reaches through its roof",
+    "straining with screaming faces pressed through its walls",
+)
+_OWN_MAUSOLEUM_EV_GORE = (
+    "rising out of the earth on a mass of tangled corpses", "hung with rows of limp shrouded bodies",
 )
 _OWN_MAUSOLEUM_ACT = (
     "drawing a sleepwalking woman to its open door",
-    "leaking a cold green light from under its door",
     "showing deep claw marks down the inside of its open door",
     "drawing a line of hooded figures up to its door",
+    "revealing a towering horned figure in its open door",
+    "covered in hundreds of nailed wooden crosses",
+    "wrapped in heavy iron chains",
+    "holding up a veiled woman in black on its roof",
+    "surrounded by open graves clawed out from below",
+    "ringed by kneeling hooded figures with torches",
+    "weeping thick black slime from every crack",
+    "showing an open coffin where a corpse sits upright",
+    "opening dozens of human eyes across its walls",
+    "surrounded by faceless mourners in black",
+    "showing a skeletal hound crouched at its open door",
+    "wrapped in thick spider webs full of bones",
+    "revealing a stone stair down into red firelight",
 )
 
 _OWN_INSTITUTION_0 = (
@@ -3148,6 +3177,7 @@ _BUCKETS = (
     (_OWN_RIDE_EV, "event", "n", frozenset({"air", "floor"}), _A, ""),
     (_OWN_RIDE_ACT, "activity", "n", frozenset({"air", "floor"}), _A, ""),
     (_OWN_MAUSOLEUM_EV, "event", "n", _GRAVE | {"air", "floor"}, _A, ""),
+    (_OWN_MAUSOLEUM_EV_GORE, "event", "c", _GRAVE | _GROUND | {"air", "floor"}, _A, ""),
     (_OWN_MAUSOLEUM_ACT, "activity", "n", _GRAVE | {"air", "floor"}, _A, ""),
     (_OWN_LANDMARK_0, "event", "n", _A, _A, ""),
     (_OWN_LANDMARK_1, "idle", "n", _SKY, _A, "d"),
@@ -3323,8 +3353,10 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     ),
     # The bell, the altar steps and the choir loft are a church's.
     "family mausoleum": (
-        _S_PLACE_CORE + _OWN_SACRED_ANGEL + _OWN_SACRED_RUIN_2 + _OWN_SACRED_RUIN_3 + _OWN_MAUSOLEUM_EV
-        + _OWN_MAUSOLEUM_ACT
+        _OWN_SACRED_RUIN_2 + _OWN_MAUSOLEUM_EV + _OWN_MAUSOLEUM_EV_GORE + _OWN_MAUSOLEUM_ACT
+        # A house's acts (its frame, lawn, drive, gutters) are left out: a tomb has none of them.
+        + ("hung with dozens of crude stick effigies", "drawing a black flock of circling crows overhead",
+           "showing a pale figure standing motionless at its threshold", "drawing a crooked line of crows to its roof")
     ),
     "lonely lighthouse": _S_PLACE_CORE + _S_LIGHTHOUSE_ACT + _OWN_LANDMARK_0 + _OWN_LANDMARK_1 + _OWN_LANDMARK_2,
     "institution": _S_PLACE_CORE + _S_INSTITUTION_EV + _S_INSTITUTION_GROUND + _OWN_INSTITUTION_0 + _OWN_INSTITUTION_1,
@@ -4342,10 +4374,14 @@ AFFORDANCE_ALLOWLIST: frozenset[str] = frozenset({
     "thing beneath the ice", "boarded-up church", "boarded-up village square",
     "hospital corridor after closing", "peeling hotel hallway",
     # The tomb's own walls and door.
-    "shaking dust from its walls as something pounds inside", "drawing a sleepwalking woman to its open door",
-    "leaking a cold green light from under its door", "showing deep claw marks down the inside of its open door",
-    "swinging its door wide on an empty coffin", "spilling a carpet of rats from its open door",
+    "drawing a sleepwalking woman to its open door", "showing deep claw marks down the inside of its open door",
+    "spilling a carpet of rats from its open door", "spilling hundreds of human skulls from its open door",
     "drawing a line of hooded figures up to its door",
+    "releasing a line of shrouded corpses through its open door",
+    "sprouting dozens of pale grasping hands from its walls",
+    "revealing a towering horned figure in its open door",
+    "straining with screaming faces pressed through its walls", "opening dozens of human eyes across its walls",
+    "showing a skeletal hound crouched at its open door",
 })
 
 STANCE_KEYWORDS: dict[str, tuple[str, ...]] = {
@@ -4376,6 +4412,8 @@ BODY_FEATURES: dict[str, frozenset[str]] = {
     "mortal": frozenset({"hands", "jaws"}),
     "cursed object": frozenset(),
     "haunted place": frozenset(),
+    # The hands that come out of it.
+    "family mausoleum": frozenset({"hands"}),
     "swarm": frozenset(),
 }
 BODY_KEYWORDS: dict[str, tuple[str, ...]] = {

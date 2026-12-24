@@ -3633,6 +3633,15 @@ every type named for a substance can draw found the rest; do the same after addi
   Compare every type's effective act count with `main` before a release: the
   pack-wide figure rose while these fell. The rusted water tower is gone: it was only
   frightening when something else was in the frame.
+* **A tomb is not a house.** The mausoleum drew a house's filler ("groaning as its frame sags",
+  "looming over a dead lawn") and a house's parts (gutters, peeling paint, a cellar door, a picket
+  fence), and rendered as a pleasant cemetery photograph. It has its own acts, details, colours and
+  conditions now. Each act was rendered twice and kept only if the threat was visible. What
+  worked: many of one unnatural thing (hands, faces, skulls) on the building itself, a figure in the
+  open door, a victim pinned by it. What did not: a sound, a light under a door, a closed "empty
+  coffin", arms dragging a mourner in (the two merge into one monster), veins (vines), upright
+  coffins (headstones). "Burnt-out" stone is drawn with live embers. The other haunted places
+  still use the shared acts.
 
 * **"Sandstone" was a colour.** It drew "sandstone basalt blocks". It is "pale tan" now.
 * **A desert has no fallen log.** `woodland-act` keeps logs, moss, meadows and undergrowth out
