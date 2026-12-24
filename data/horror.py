@@ -2534,7 +2534,7 @@ _OWN_MAUSOLEUM_EV = (
     "shaking dust from its walls as something pounds inside",
     "swinging its door wide on an empty coffin",
     "spilling a carpet of rats from its open door",
-    "trapping a screaming gravedigger in its doorway",
+    "slamming its door on a screaming gravedigger",
 )
 _OWN_MAUSOLEUM_ACT = (
     "drawing a sleepwalking woman to its open door",
@@ -4345,7 +4345,7 @@ AFFORDANCE_ALLOWLIST: frozenset[str] = frozenset({
     "shaking dust from its walls as something pounds inside", "drawing a sleepwalking woman to its open door",
     "leaking a cold green light from under its door", "showing deep claw marks down the inside of its open door",
     "swinging its door wide on an empty coffin", "spilling a carpet of rats from its open door",
-    "trapping a screaming gravedigger in its doorway", "drawing a line of hooded figures up to its door",
+    "slamming its door on a screaming gravedigger", "drawing a line of hooded figures up to its door",
 })
 
 STANCE_KEYWORDS: dict[str, tuple[str, ...]] = {
