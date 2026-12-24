@@ -197,7 +197,8 @@ def rendering_findings(text: str) -> list[str]:
     failure name the word an author has to change, instead of pointing at a
     pool of two hundred values and saying one of them is wrong.
     """
-    low = text.lower()
+    # Night is a state of an open-air place ("set in a swamp, at night"), the one hour allowed.
+    low = re.sub(r"(?:^|, )at night\b", "", text.lower())
     found = [f"{p!r}" for p in RENDERING_PHRASES if p in low]
     found += [f"the word {w!r}" for w in _word_hits(text, RENDERING_WORDS)]
     return found

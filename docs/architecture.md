@@ -2876,7 +2876,8 @@ and horror prompts.
     viewer". Pose and heading stay the act's job.
   - **Place state** (`aspect`) is an environment move: "set in a village green,
     under a fresh fall of snow". It covers weather, season and what has
-    happened to the place, never the time of day or the light. Values need,
+    happened to the place, never the light. Night is the one hour it names, in
+    fantasy and horror (`docs/genre-roadmap.md`, section 9). Values need,
     never grant.
   - Both are widgets after Context, so the JS order still equals the schema.
 - **Foreground framings.** "In the foreground is {a_context}." is eligible only
@@ -3492,3 +3493,223 @@ coherent. In practice:
 
 Considered and dropped: a jack-in-the-box (a toy, not a threat), a drained
 swimming pool, a bridge city (each failed its wording render).
+
+## 0.13.0: scenes of two or more subjects
+
+Every audit before this round drew one subject. This round measured two to four, and
+looked at the node in a browser in both of ComfyUI's views.
+
+### A relation has to fit what both subjects are doing
+
+* **Found.** A relation was checked against what each subject *is*
+  (`relation_roles`) and never against what it is *doing*: a sleeping dragon was
+  "hunting", a kobold fleeing with a trinket was "hunting" too, and two subjects ran
+  from each other. A locked relation had the same hole.
+* **Fixed** with ordinary `exclude` rules at the end of each pack's constraints, with
+  the act or the condition as the trigger. The relation is re-drawn; when the relation
+  is locked, the act moves instead. `_AWAY_ACTS` and `_ASLEEP_ACTS` hold the acts a
+  tier cannot tell apart; a new act of someone fleeing, hiding or asleep joins them.
+* **Fleeing and hiding are an allow list.** A medic sketched a fossil while "fleeing
+  from" an android: almost no act fits running away, so the rule names the ones that do
+  (`_FLIGHT_ACTS`) and excludes the rest. An act that could be a getaway joins it.
+  Kinds with none got a retreat act that shows what they run from (a crucifix, a torch),
+  and so did every type a locked "fleeing from" still left doing something else. Name the
+  witness as a person who does something: "a priest who holds up a crucifix" draws the
+  priest, "a priest's raised crucifix" lost him.
+* **Resting acts are ruled apart.** An act such as "taking cover" is allowed with "hiding
+  from" and not with "fleeing from". While one rule allowed it and another refused it, the
+  two swapped the act back and forth until the pass limit; each relation has its own rule now
+  (`_AT_REST`). A wrecked flyer neither flees nor hides, and a "calm" subject does not either.
+* **Backing away is not attacking.** The retreat acts were allowed with "fleeing from" and
+  never kept from the relations that close in: a troll "staggering back from a dwarf" was
+  "attacking" a potion-brewer. Every retreat is in `_AWAY_ACTS` now, and `RUNNING_AWAY` in the
+  sweep reads their verbs.
+* **Out of control, or at work.** A starship "breaking in half" was "guarding" another and a
+  pilot "running a pre-flight check" was "attacking" a beacon. `_HELPLESS_ACTS` go with no
+  willed relation, and `_BUSY_ACTS` with none that rushes at the other subject. Both are read
+  from the act's opening words, so a new act that opens the same way is covered; one that opens
+  another way needs its words added. The second subject may still be breaking up: that is what
+  a rescue is for.
+* **A locked relation picks its place.** The place is drawn first, so most locked "docked at"
+  scenes landed where nothing can dock, and one locked "riding" in five put the rider on a
+  lich; both only warned. `_environments_ruled_out_by_relations` keeps to places with a kind
+  for each part, and the rules then find the kind. A place or kind the user chose stands.
+* **A rooted growth does not travel.** A fungal colony "escorted" a freighter, and a
+  strangling vine went "hunting". `_ROOTED_TYPES` (sci-fi) and the vine (horror) are kept
+  out of the relations that move or call out.
+* **A relation names a subject in short.** "The hull-crawling robot clamped to the side
+  of a huge starship" was said twice, a second huge starship; `entity_reference` drops
+  the trailing clause.
+* **Size and body.** "Looming over" needs a subject its own scale word does not call
+  small. "Attacking" needs a `target` (not a wreck, a world or a relic); horror's
+  "dragging", "feeding on" and "carrying off" need a `solid` one (not a ghost or a swarm).
+* **Twin acts.** Two subjects given the same act read as one subject copied.
+  `_redraw_twin_acts` moves the later one; a locked act and an only act stay.
+* **New relations** that ask nothing of the subject, because a dormant one had almost
+  none left: "dwarfed by", "side by side with", "just out of reach of". The last two are
+  weighted down so they stay occasional. Rendered in all three packs; the sizes and the
+  spacing are drawn. "Half-hidden behind" and "blocking the path of" were tried in fantasy
+  and horror and dropped: every render put the hidden subject in front and the blocker
+  beside.
+
+### The measurement
+
+`scripts/coherence_sweep.py --entities N` draws N subjects with random relations
+between neighbours, classifies each subject on its own, and adds two pair classes with
+a ceiling of zero: `relation-against-act` and `twin-act`. Their word lists are written
+in the script on purpose: a check that reads the table a rule was built from can only
+agree with it. Unwired, before the fixes, the two classes together were in 1.17% of
+sci-fi, 4.42% of fantasy and 1.75% of horror two-subject scenes.
+
+### A state and an act that hold each other
+
+`_redraw_triggers` moved one trigger of a broken rule at a time. An asleep condition
+only allows sleeping acts, so with a relation locked, a new act was handed straight
+back and the sleeper stayed "hunting". It now moves the condition first and lets the
+act follow, or puts the scene back as it was. The bans are re-read after every such
+move; reading them once let two values swap places until the pass limit ("constraint
+rules did not settle").
+
+### A silhouette's own parts
+
+Both head-noun guards read a form up to its "with", so "a tall body with folded moth
+wings" was a "body" and a second pair of wings followed it. `_named_parts` gives a
+silhouette the parts it names after "with" too, and the later part is re-drawn. A subject
+whose whole pool is that part (the many-eyed abomination and its eyes) keeps it, because a
+field is never emptied. A part that every silhouette of its subject names can no longer be
+drawn, so do not author one.
+
+### An act needs the place it names
+
+Reading random two-subject prompts found acts that named something the place did not
+have: thatch torn from a roof in an observatory, a fallen log in a library, a dragon
+asleep in mid-air, a priest recoiling at the bottom of the sea, a searchlight in a
+laboratory. Each was drawn as written. A pairing of the act table with the place table
+overcounts, because many pairs are never drawn; sampling real scenes and listing the
+act, place and type together is what found the real ones.
+
+* The needs are added in one block at the end of each pack, onto what the act already
+  needed. Two fantasy affordances are derived there: `footing` (something to lie, stand
+  or land on: every place but open sky) and `dry` (a witness who breathes air can be
+  there: every place but the deep). "Slumbering" and "petrified" need `footing` too.
+* A need can also retire an act without tripping a floor. Asking for a town made an
+  elemental's thatch, weathervane and tower acts dozens of times rarer, because an
+  elemental is seldom put in one; only the 60000-seed reach audit saw it. They ask for
+  farmland or open ground now. After adding a need, compare how often each act is drawn
+  with `main`.
+* Most of the affected subjects then fell below the validator's variety floor in the sky
+  or the deep. Each got new acts for that place; no floor was lowered. An act whose second
+  figure went missing in its render was reworded until the two touch: this model draws a
+  victim that is held or gripped, and often leaves out one that is chased.
+* Looks and types had the same hole: "thick dust" and cobwebs under water, a candle-flame
+  wisp on the seabed, mud-caked flanks in open sky. Each declares its need now.
+* A relic on the seabed was "set amid a circle of trampled earth"; two settings of its
+  own (`submerged`) replace that. Three winged lion bodies had no `flies` stance, so
+  they never flew.
+* A world's condition is scoped by its type: a gas giant was "cratered", and a
+  "cloud-banded comet" was drawn as a planet.
+* A cart, a small boat or a shrine never dwarfs another subject, and a building, a
+  station or a world is never dwarfed or "just out of reach". Only a war chariot charges
+  into battle; a painted wagon did.
+
+### A type and what its name says
+
+Reading random scenes found types drawn against their own name. A list of the materials
+every type named for a substance can draw found the rest; do the same after adding one.
+
+* **Materials.** One "golem" pool made most clay golems of stone or cast iron. An ice moon had
+  a crust of basalt, an ocean world one of dust and gravel, and a
+  mausoleum was rotting timber. Each has its own pool now, and a world has a "surface", not a "crust".
+  Colour is part of it: a "sand-beige" sea drew a desert, so the ocean world, the ice moon and
+  the clay golem have their own colours too.
+* **Parts.** The acts every haunted place shares name panes, shutters, a chimney and a roof. A
+  carnival ride and a mausoleum drew them all. `windowless-type`,
+  `chimneyless-type` and `roofless-type` keep those acts to the places that have the part. A
+  new building type needs these traits if it lacks one. Taking acts away left the
+  ride, the mausoleum and fantasy's dwarven gate with too few, so each has acts of its own; the
+  mausoleum no longer has a church's bell, altar and choir, nor the gate a cottage's shingles
+  and washing line. The shared details follow the same rule (`window-part`, `roof-part`,
+  `wall-part`): a carnival ride bore "shattered windows", a stone circle a "great oak door".
+  Compare every type's effective act count with `main` before a release: the
+  pack-wide figure rose while these fell. The rusted water tower is gone: it was only
+  frightening when something else was in the frame.
+* **A tomb is not a house.** The mausoleum drew a house's filler ("groaning as its frame sags",
+  "looming over a dead lawn") and a house's parts (gutters, peeling paint, a cellar door, a picket
+  fence), and rendered as a pleasant cemetery photograph. It has its own acts, details, colours and
+  conditions now. Each act was rendered twice and kept only if the threat was visible. What
+  worked: many of one unnatural thing (hands, faces, skulls) on the building itself, a figure in the
+  open door, a victim pinned by it. What did not: a sound, a light under a door, a closed "empty
+  coffin", arms dragging a mourner in (the two merge into one monster), veins (vines), upright
+  coffins (headstones). "Burnt-out" stone is drawn with live embers. The other haunted places
+  still use the shared acts.
+
+* **"Sandstone" was a colour.** It drew "sandstone basalt blocks". It is "pale tan" now.
+* **A desert has no fallen log.** `woodland-act` keeps logs, moss, meadows and undergrowth out
+  of an `arid-place`; a stone giant heaved a log aside among shifting dunes.
+
+### Night, and rain in the desert
+
+* Fantasy and horror gain three night values of Place state. The decision and the renders
+  behind it are in `docs/genre-roadmap.md`, section 9. A place that is always night (the
+  night market, the realm of endless night) and an act in the sun refuse them.
+* **Rain fell in deserts and on lava.** The rain and snow traits were written in one
+  `_add_traits` literal with the weather trait, and the later entry for the same key
+  replaced them, so the rules that keep rain out of a dry place never fired. More than one
+  in ten fantasy scenes in a dry or hot place had rain or snow. The traits are added one at a time now, and
+  `tests/test_trait_tables.py` fails any `_add_traits` literal that loses one.
+
+### The node face
+
+* A relationship row shows only when both of its subjects are in the scene. All six
+  pairs used to show from two subjects up.
+* Changing the kind or the subject count, or a first run, shrank the node to its
+  minimum width. `fitHeight` changes the height and keeps the width. A new node opens
+  at `NEW_NODE_WIDTH`, wide enough that no two labels are cut to the same text.
+* **Nodes 2.0 never calls `onDrawForeground`**, so the drawn readout, and every warning
+  in it, was invisible there. The readout is now one DOM widget in both views, so there
+  is no second path to keep in step: `receiveReadout` creates it on the first run,
+  appended last and never serialized, so `widgets_values` keeps its positions. A later
+  run writes into the same box. It has no margin, because the classic view insets a DOM
+  widget and the last line fell outside; it passes the wheel on, so zooming over it works.
+* The server sends whole lines. It used to cut each at a fixed length, and a warning lost
+  its reason; the box now clips what does not fit and shows the full text on hover.
+* **Help pages** are in `js/docs/`, one per node class, the same text for each genre.
+  Without one, ComfyUI builds the Info panel from the inputs, and this many inputs left
+  their tooltips a sliver wide. `.comfyignore` anchors `/docs/` so these ship.
+* Both nodes declare `search_aliases`, so "random scene" or "creature generator" in
+  the node search finds them.
+
+### Values
+
+Renamed or replaced; a workflow that locked one reports "value not in list":
+
+| Pack | Was | Now | Why |
+|---|---|---|---|
+| horror type | rusted water tower, with its forms, materials and parts | removed | dull on its own |
+| sci-fi form | two stars touching at their edges | double star touching at its edges | "A white two stars" |
+| horror act | sprinting after a terrified woman with its cut strings trailing | seizing the hair of a terrified woman | the victim was drawn behind the marionette |
+| horror act | chasing a fleeing man on all fours | crawling on all fours over a fallen man | the same |
+| sci-fi act | drawing loose debris off the deck toward itself | drawing loose debris through the air toward itself | a relic on a glacier has no deck |
+| sci-fi emitter | tidal stream arc | coronal discharge arc | "a tidal stream and six tidal stream arcs" |
+| horror context | handless grandfather clock | grandfather clock with a blank dial | drew a severed hand on the clock |
+| sci-fi act | sinking into a still pool of light | reaching a thin strand of light toward a drifting survey probe | a lake was drawn in open space |
+| fantasy act | freezing a waterfall in mid-fall | freezing a terrified knight solid with one touch | few places have a waterfall |
+| fantasy act | coating a fence in thick rime | coating a toppled statue in thick rime | few places have a fence |
+| fantasy act | hissing as it steps into a stream | boiling a puddle away in a cloud of steam | few places have a stream |
+| horror appendage | dusty moth wing | long spindly finger | every moth-winged silhouette already has its wings |
+| horror form | octagonal casket with sliding panels | eight-sided block with sliding panels | music and puzzle boxes were drawn as coffins |
+| horror form | tall casket with interlocking drawers | squat pyramid with brass corners | the same; a tower of drawers was a cabinet |
+| horror form | carved casket with a tiny dancer | carved jewellery case with a tiny dancer | the same |
+| horror form | small coffin-shaped casket | domed trinket case with clawed feet | the same |
+| fantasy form | ornate gabled casket | ornate gabled chest | the same word |
+| fantasy form | tall spired casket | spired model of a cathedral | the same word |
+| fantasy form | arm-shaped casket | upright sculpted forearm with blessing fingers | the same word |
+| fantasy form | small domed casket | small domed chest | the same word |
+| fantasy primary colour | sandstone | pale tan | a stone's name, spoken in front of another stone |
+| horror act | cringing away from a priest's raised crucifix | cringing away from a priest who holds up a crucifix | the priest was left out |
+| fantasy act | spinning a weathervane wildly | spinning the weathervane on top of a barn | it was held in the hand like a spear |
+
+A music box and a puzzle box are never "large".
+A "ruined keep" is never "newly built", "pristine" or "gleaming" (`ruined-type`).
+Fantasy vessels gain a dormant act, "half-covered by a rotting canvas sheet": two
+derelicts in a courtyard had one act between them.

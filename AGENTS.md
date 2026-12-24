@@ -8,9 +8,9 @@ genre is a data module and two registration lines.
 
 ## Current state
 
-_Last verified: 2026-12-22_
+_Last verified: 2026-12-23_
 
-- **Status:** `main` is v0.12.0, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.13.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -45,8 +45,13 @@ _Last verified: 2026-12-22_
   draws for some locked parts), reports a kept lock's conflict only when the
   finished scene has one, fixes English a model reads literally, and ships Round
   XXXIII: new places and subjects in all three packs ("0.12.0" in
-  `docs/architecture.md`). Registry (checked 2026-12-22): 0.11.1 is Active, the
-  first since 0.8.0, and 0.12.0 was Pending at its publish; the versions between carry the recreate code's known false
+  `docs/architecture.md`). 0.13.0 makes a relation fit what both subjects are doing,
+  keeps an act to the places that have what it names and a building to the parts it
+  has, gives every type that can flee an act for it, adds night as a Place state in
+  fantasy and horror, stops rain in deserts, sweeps scenes of two or more subjects,
+  shows the run readout in Nodes 2.0 and adds the nodes' help pages ("0.13.0" in
+  `docs/architecture.md`). Registry (checked 2026-12-23): 0.11.1 is Active, the
+  first since 0.8.0, and 0.12.0 is still Pending; the versions between carry the recreate code's known false
   positive (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
   the `coherence-round-*` branches).
@@ -67,8 +72,8 @@ _Last verified: 2026-12-22_
   `docs/round-xxxiii-render-status.md`). Scene
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
-- **In progress:** nothing unmerged. Every merge to `main` beyond docs carries a
-  version bump, which publishes. 0.8.0 went through three render batches
+- **In progress:** nothing on a branch. Every merge to
+  `main` beyond docs carries a version bump, which publishes. 0.8.0 went through three render batches
   (Round XXX), two of them reviewed by the maintainer, who keeps
   render-testing;
   each reported image becomes a fix plus a regression row. Head cropping on tall
@@ -101,7 +106,8 @@ _Last verified: 2026-12-22_
     its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
     renames one sci-fi act, listed in "Round XXXII content"; 0.10.1 renames two
     horror acts and drops one, listed in its section; 0.12.0 replaces the acts listed
-    in `docs/round-xxxiii-render-status.md`). Release notes live in commit messages, never in
+    in `docs/round-xxxiii-render-status.md`; 0.13.0 renames the values
+    tabled in its section). Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
@@ -116,9 +122,9 @@ _Last verified: 2026-12-22_
   - The render-trap class ("forked tongue" draws a fork) is checked for colours
     (`COLOURWORD`) and for the words already seen (`TRAP_PHRASES` in
     `tests/validate_data.py`); a new trap word is caught by eye until it is added there.
-  - Not built, and not committed to: the fantasy Tone filter (needs named
-    content-tag axes) and `time_of_day` for fantasy and horror. Both are designed
-    in `docs/genre-roadmap.md`; if `time_of_day` is built it defaults to unspoken.
+  - Decided against: the fantasy Tone filter and a `time_of_day` control. Night is
+    three Place state values, for open-air places only. Reasons in
+    `docs/genre-roadmap.md`, sections 8 and 9.
   - The example workflows need Krea2T-Enhancer and `ShowText|pysssss`. A
     core-nodes-only graph is a very-low-priority idea; it must be exported from a
     running ComfyUI, never hand-written.
@@ -159,7 +165,7 @@ Before publishing or investigating Manager visibility, read
 | `data/user_options.py` | Merge hook for a gitignored `user_options.json`. Never run at import. |
 | `engine/` | Pure generation logic. No ComfyUI imports, no genre knowledge. |
 | `nodes/` | Node-class factories. **May not name a genre** (a test greps for it). |
-| `js/` | Frontend widgets, served via `WEB_DIRECTORY`. |
+| `js/` | Frontend widgets, served via `WEB_DIRECTORY`. `js/docs/` holds one help page per node class; ComfyUI shows it in the Info panel. |
 | `scripts/` | Maintainer tools: the audits and sweeps, and `builtin_options.py`, the pool lister the README sends users to (the one script the Registry zip keeps). Not imported by the pack. |
 | `tests/comfy_stub/` | Record-only `comfy_api` stand-in for machines without ComfyUI. |
 | `tests/frontend/` | jsdom harness. Drives the real `js/sceneweaver.js`; only ComfyUI's own frontend modules are stubbed. |
@@ -190,6 +196,9 @@ python scripts/coherence_sweep.py --pack fantasy --gate
 python scripts/coherence_sweep.py --pack fantasy --gate --path unwired
 python scripts/coherence_sweep.py --pack horror --gate
 python scripts/coherence_sweep.py --pack horror --gate --path unwired
+python scripts/coherence_sweep.py --pack scifi --entities 2 --seeds 1500 --gate --path unwired
+python scripts/coherence_sweep.py --pack fantasy --entities 2 --seeds 1500 --gate --path unwired
+python scripts/coherence_sweep.py --pack horror --entities 2 --seeds 1500 --gate --path unwired
 npm ci && npm run test:frontend
 python -m ruff check .
 ```
@@ -360,7 +369,24 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   control that changes what the node *generates* (`entity_count`) must be read
   by the engine, not merely shown - a control the engine ignores is a lie on the
   node face.
-- **Verify the node face in a browser.** The jsdom suite drives the real
+- **A relation fits what both subjects are doing.** A new act of someone fleeing, hiding
+  or asleep joins `_AWAY_ACTS` or `_ASLEEP_ACTS`, or a sleeper goes hunting; one of breaking
+  down or of settled work must open with words `_HELPLESS_ACTS` or `_BUSY_ACTS` list. An act that could
+  be a getaway joins `_FLIGHT_ACTS`; only those go with "fleeing from" and "hiding from".
+- **A type is made of what its name says.** A pool keyed by group or kind gave a clay golem cast
+  iron and an ocean world gravel. A type named for a substance or missing a common part
+  (windows, a chimney, a roof) gets its own pool or a `...less-type` trait; its colours too.
+- **Compare variety per type, not per pack.** Several buildings lost a quarter of their acts
+  while the pack-wide figure rose. Lock each type, count its effective acts on `main` and
+  on the branch, and author replacements for any type that fell.
+- **Read random scenes after the gates are green.** Every class added after 0.12.0 was found by
+  reading a few dozen scenes of one and two subjects aloud, with all gates passing.
+- **An act that names a thing declares the place that has it**, and its witness counts:
+  a priest needs `dry`, a sleeper `footing`. Look for misses by sampling real scenes, not
+  by crossing the act table with the place table ("0.13.0").
+- **One readout, both views.** Nodes 2.0 never calls `onDrawForeground`; anything the
+  user must see is a DOM widget, appended last and never serialized.
+- **Verify the node face in a browser, in both views.** The jsdom suite drives the real
   `js/sceneweaver.js` and still cannot see paint: canvas group headers passed
   every test and rendered as a single clipped letter on a live node.
 - **Coherence is declared, not listed.** A place says what it affords, a value
@@ -443,7 +469,11 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   than wording the state into the act, which repeats it when the state is drawn.
 - **Traits are added, never merged in a dict literal.** A later `**{...}` for the
   same key replaces the earlier entry; three sea monsters lost `inherently-vast`
-  that way. Use the pack's `_add_traits`.
+  that way, and rain fell in deserts because it happened again inside one `_add_traits`
+  call. One call per trait; `tests/test_trait_tables.py` finds a loss.
+- **Two rules may not disagree about one act.** If one rule asks for an act and another
+  refuses it under the same relation, they swap it until the pass limit. Give each relation
+  its own list.
 - **A re-drawn place keeps the scene's subjects.** A rule that re-draws the
   environment avoids the places the scene's subjects cannot stand in; a river
   barge refusing a stormy sea was put in a forge. Any new re-draw of a

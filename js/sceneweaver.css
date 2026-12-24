@@ -67,3 +67,16 @@
 .sceneweaver-search-list li.is-current {
   color: #8ab4f0;
 }
+
+/* The run readout, in both the classic view and Nodes 2.0. */
+.sceneweaver-readout {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 8px;
+  border-top: 1px solid #3a4551;
+  color: #9bb0c0;
+  font: 11px/13px sans-serif;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

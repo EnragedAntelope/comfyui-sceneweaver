@@ -1,4 +1,4 @@
-"""The lines a node draws in its own footer after it runs.
+"""The lines a node shows in its own footer after it runs.
 
 Built here, in Python, rather than in the frontend, for one reason: this is the
 only place the *resolved* scene exists. The frontend can see what the widgets
@@ -7,10 +7,9 @@ about what was drawn, and a slot promoted by a wire is not described by its
 widgets at all. A readout assembled from widget values would be a plausible
 summary of the wrong scene.
 
-Deliberately short. It is drawn **inside** the node, in a reserved footer strip:
-what is in the scene on the first line, how it was generated on the second. It
-used to be painted on the canvas below the node, where it floated over whatever
-happened to be there and read as a stray label rather than as part of the node.
+Deliberately short: what is in the scene on the first line, how it was generated on
+the second. The frontend cuts a line that is wider than the node and shows all of it
+on hover, so nothing is cut here.
 
 It is a summary, not the prompt. The prompt goes to ``prompt_text`` and belongs
 in a Show Text node, which is where a ComfyUI user already looks for generated
@@ -28,17 +27,7 @@ except ImportError:  # pragma: no cover -- standalone/test context
     from data.genre import SITUATION_FIELD
     from engine.budget import count_tokens
 
-__all__ = ["LINE_LIMIT", "entity_readout", "scene_readout"]
-
-#: Characters per line before eliding. Sized for a default-width node at 100%
-#: zoom; the frontend clips rather than wrapping, so a longer line would simply
-#: run off into the canvas.
-LINE_LIMIT = 72
-
-
-def _clip(text: str, limit: int = LINE_LIMIT) -> str:
-    return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
-
+__all__ = ["entity_readout", "scene_readout"]
 
 def _plural(count: int, noun: str, plural: str | None = None) -> str:
     return f"{count} {noun if count == 1 else (plural or noun + 's')}"
@@ -59,7 +48,7 @@ def scene_readout(document: Mapping[str, Any], prompt: str = "") -> list[str]:
     parts.extend(
         entity.get("subkind") or entity.get("kind") or "?" for entity in entities
     )
-    first = _clip(" | ".join(parts))
+    first = " | ".join(parts)
 
     stats = [
         str(meta.get("filter_applied", "")),
@@ -81,13 +70,13 @@ def scene_readout(document: Mapping[str, Any], prompt: str = "") -> list[str]:
         # a locked widget, or a lock beating a rule. Silent is the wrong default
         # for "something you asked for was overruled".
         stats.append(_plural(len(warnings), "warning"))
-    lines = [first, _clip(" | ".join(part for part in stats if part))]
+    lines = [first, " | ".join(part for part in stats if part)]
     redrawn = meta.get("redrawn_fields") or {}
     if warnings:
         # The first warning's own words, on a line of their own: a count says a
         # decision happened, the sentence says which one.
         more = f" (+{len(warnings) - 1} more)" if len(warnings) > 1 else ""
-        lines.append(_clip(f"{warnings[0]}{more}"))
+        lines.append(f"{warnings[0]}{more}")
     elif guest and guest.get("slot"):
         # Where the guest went, so a scene that grew a subject says why.
         slot = guest["slot"]
@@ -96,12 +85,12 @@ def scene_readout(document: Mapping[str, Any], prompt: str = "") -> list[str]:
         what = entity.get("subkind") or entity.get("kind") or "subject"
         where = "added beside your subjects" if guest.get("added") else f"in slot {slot}"
         display = guest.get("display") or guest.get("genre")
-        lines.append(_clip(f"guest: {display} {what}, {where}"))
+        lines.append(f"guest: {display} {what}, {where}")
     elif redrawn:
         # Not a warning: nobody chose the value. But the Entity node showed it, so
         # the user learns why the image differs from that node's preview.
         slot, names = sorted(redrawn.items())[0]
-        lines.append(_clip(f"slot {slot} re-drawn to fit: {', '.join(names)}"))
+        lines.append(f"slot {slot} re-drawn to fit: {', '.join(names)}")
     return lines
 
 
@@ -113,7 +102,7 @@ def entity_readout(payload: Mapping[str, Any]) -> list[str]:
         for value in (fields.get("subkind"), fields.get("kind"), fields.get("form"))
         if value
     ]
-    first = _clip(" | ".join(named)) if named else "omitted"
+    first = " | ".join(named) if named else "omitted"
 
     described = sum(
         1 for name, value in fields.items() if name != SITUATION_FIELD and value

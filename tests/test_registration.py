@@ -93,6 +93,25 @@ class NodeIdentityTests(unittest.TestCase):
             with self.subTest(node=name):
                 self.assertEqual(schema.category, EXPECTED_CATEGORY)
 
+    def test_both_are_found_by_what_they_make(self) -> None:
+        self.assertIn("random scene", self.schemas["SceneWeaverSciFi"].search_aliases)
+        self.assertIn("random subject", self.schemas["SceneEntitySciFi"].search_aliases)
+
+    def test_every_node_has_the_same_help_page_as_its_siblings(self) -> None:
+        """ComfyUI finds a page by node id, so each genre needs its own copy; the
+        copies are one text, and the Registry zip must not strip them."""
+        docs = REPO_ROOT / "js" / "docs"
+        pages: dict[str, set[str]] = {}
+        for node in _node_list(load_entrypoint()):
+            node_id = node.define_schema().node_id
+            page = docs / f"{node_id}.md"
+            self.assertTrue(page.is_file(), f"no help page for {node_id}")
+            stem = "SceneWeaver" if node_id.startswith("SceneWeaver") else "SceneEntity"
+            pages.setdefault(stem, set()).add(page.read_text(encoding="utf-8"))
+        self.assertEqual({stem: len(texts) for stem, texts in pages.items()},
+                         {"SceneWeaver": 1, "SceneEntity": 1})
+        self.assertNotIn("docs/", (REPO_ROOT / ".comfyignore").read_text(encoding="utf-8").splitlines())
+
     def test_output_sockets(self) -> None:
         weaver = [o.display_name for o in self.schemas["SceneWeaverSciFi"].outputs]
         entity_outputs = self.schemas["SceneEntitySciFi"].outputs

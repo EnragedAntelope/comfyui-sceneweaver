@@ -21,12 +21,12 @@ import { api } from "../../scripts/api.js";
  *       first warning's own words when there is one; the strip grows to fit.
  *
  * THE RULE: change widget LABELS and VALUES, never widget ORDER, and never add
- * or remove a widget. `widgets_values` is a positional array that ComfyUI
+ * or remove a widget that has a value. `widgets_values` is a positional array that ComfyUI
  * restores 1:1 against `node.widgets` -- including widgets a frontend inserted,
  * and regardless of `serialize: false`, which is honoured when writing and not
  * when reading. Identity Forge learned that the expensive way: 60 of 85 widgets
  * restored one or more slots out, and every affected node had to be recreated.
- * Nothing here appends a widget; the readout is drawn on the canvas instead.
+ * The readout is the one widget appended: last, unserialized, and only by a run.
  *
  * Everything degrades. Every entry point is wrapped, and if the data route is
  * unreachable the node keeps working with generic labels and unnarrowed lists.
@@ -356,6 +356,11 @@ export function activeEntitySlots(node, spec) {
   return active;
 }
 
+/** Give the node the computed height; its width is the user's and only ever grows. */
+function fitHeight(node, wanted) {
+  if (wanted) node.setSize?.([Math.max(wanted[0], node.size?.[0] ?? 0), wanted[1]]);
+}
+
 /**
  * Hide entity slots 2-4 and the relation/position widgets until they are used.
  *
@@ -384,7 +389,8 @@ export function applyCompactFace(node, spec) {
         hidden = false;
       }
     } else if (field.endpoints != null) {
-      hidden = active.size < 2;
+      // A pair is drawn only when both of its subjects are in the scene.
+      hidden = !field.endpoints.every((slot) => active.has(slot));
     } else {
       continue;
     }
@@ -394,7 +400,7 @@ export function applyCompactFace(node, spec) {
     }
   }
   if (changed) {
-    node.setSize?.(node.computeSize?.());
+    fitHeight(node, node.computeSize?.());
     node.setDirtyCanvas?.(true, true);
   }
   return changed;
@@ -580,98 +586,53 @@ function installSearch(node, spec, widget) {
 // ---------------------------------------------------------------------------
 
 const READOUT_LINE_HEIGHT = 13;
-// The most lines the face will draw. The strip is sized from the lines a run
-// actually reported, so the common two-line case gains no dead space and a
-// warning earns a third line.
+// The most lines the face shows: two for the scene, one for a warning.
 const READOUT_LINES = 3;
 const READOUT_PAD = 5;
 
 /**
- * The height the footer needs, or 0 before a run has reported anything.
+ * Show the lines a run reported in a strip at the bottom of the node.
  *
- * Read by the `computeSize` wrapper as well as by the painter, so the strip the
- * node reserves and the strip it draws into are the same number.
+ * A DOM widget, not canvas paint: Nodes 2.0 lays nodes out in HTML and never
+ * calls `onDrawForeground`, so a painted strip, and every warning in it, was
+ * invisible there. One element serves both views, so switching between them
+ * neither loses it nor shows it twice.
+ *
+ * The widget is created by the first run, appended after every declared widget
+ * and never serialized, so the positional `widgets_values` is undisturbed.
  */
-export function readoutHeight(node) {
-  const lines = node?.__sceneweaverReadout;
-  if (!lines || !lines.length) return 0;
-  return READOUT_PAD * 2 + READOUT_LINE_HEIGHT * lines.length;
-}
-
-/** Store the lines a run reported, grow the node to fit them, and repaint. */
 export function receiveReadout(node, message) {
-  const lines = message?.text;
-  if (!Array.isArray(lines) || !lines.length) return;
-  const before = readoutHeight(node);
-  node.__sceneweaverReadout = lines.slice(0, READOUT_LINES).map(String);
-  if (readoutHeight(node) > before) {
-    // Only when the strip needs more lines than last run, and only ever grows:
-    // re-fitting on every run would undo a height the user chose by dragging.
-    const wanted = node.computeSize?.();
-    if (wanted && node.size && node.size[1] < wanted[1]) node.setSize?.(wanted);
+  if (!Array.isArray(message?.text) || !message.text.length) return;
+  const lines = message.text.slice(0, READOUT_LINES).map(String);
+  node.__sceneweaverReadout = lines;
+  if (!node.__sceneweaverReadoutElement) {
+    const element = document.createElement("div");
+    element.className = "sceneweaver-readout";
+    // Nodes 2.0 passes the wheel to the canvas itself; the classic view does not.
+    element.addEventListener("wheel", (event) => {
+      if (!globalThis.LiteGraph?.vueNodesMode) app.canvas?.processMouseWheel?.(event);
+    });
+    // Sized from the lines of the last run, so the common two gain no dead space.
+    const height = () => READOUT_PAD * 2 + READOUT_LINE_HEIGHT * node.__sceneweaverReadout.length;
+    const widget = node.addDOMWidget("sceneweaver_readout", "sceneweaver_readout", element, {
+      serialize: false,
+      hideOnZoom: false,
+      // The classic view insets a DOM widget by 10px a side, which hid the warning line.
+      margin: 0,
+      getMinHeight: height,
+      getMaxHeight: height,
+    });
+    widget.serialize = false;
+    node.__sceneweaverReadoutElement = element;
   }
+  const element = node.__sceneweaverReadoutElement;
+  element.textContent = lines.join("\n");
+  // A warning is routinely wider than the node; hovering shows all of it.
+  element.title = element.textContent;
+  // Only ever grows: re-fitting on every run would undo a height the user dragged.
+  const wanted = node.computeSize?.();
+  if (wanted && node.size && node.size[1] < wanted[1]) fitHeight(node, wanted);
   node.setDirtyCanvas?.(true, true);
-}
-
-/**
- * Draw the readout in a reserved strip at the bottom of the node body.
- *
- * It used to be painted *below* the node, on the canvas. That kept it clear of
- * the widgets, and it also meant a line of text floating over whatever happened
- * to be behind the node, moving with it, belonging to nothing -- which is
- * exactly how it read. Reserving the strip in `computeSize` costs a few pixels
- * and makes it part of the node.
- *
- * Nothing is added to `node.widgets`, so this still cannot disturb the
- * positional `widgets_values` array.
- */
-export function drawReadout(node, ctx) {
-  const lines = node.__sceneweaverReadout;
-  if (!lines || !lines.length || node.flags?.collapsed) return;
-  const top = node.size[1] - readoutHeight(node);
-  ctx.save();
-  ctx.strokeStyle = "#3a4551";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(8, top + 0.5);
-  ctx.lineTo(Math.max(8, node.size[0] - 8), top + 0.5);
-  ctx.stroke();
-  ctx.font = "11px sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#9bb0c0";
-  const width = Math.max(0, node.size[0] - 16);
-  lines.forEach((line, index) => {
-    ctx.fillText(
-      fitReadoutLine(ctx, line, width),
-      8,
-      top + READOUT_PAD + READOUT_LINE_HEIGHT * (index + 1) - 3,
-    );
-  });
-  ctx.restore();
-}
-
-/**
- * Shorten `text` with a trailing "..." until it fits `maxWidth` on `ctx`.
- *
- * A warning line is routinely wider than the node, and canvas text is not
- * clipped by the node body: it ran straight over the node's right edge. The
- * line is cut to the width the user gave the node rather than wrapped, because
- * the footer height is reserved in `computeSize`, where no context exists to
- * measure with; widening the node shows the rest.
- */
-export function fitReadoutLine(ctx, text, maxWidth) {
-  if (typeof ctx.measureText !== "function") return text;
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  const ellipsis = "...";
-  let low = 0;
-  let high = text.length;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    const candidate = text.slice(0, mid).trimEnd() + ellipsis;
-    if (ctx.measureText(candidate).width <= maxWidth) low = mid;
-    else high = mid - 1;
-  }
-  return low > 0 ? text.slice(0, low).trimEnd() + ellipsis : ellipsis;
 }
 
 // ---------------------------------------------------------------------------
@@ -835,6 +796,10 @@ export function setupNode(node, spec) {
   return true;
 }
 
+// The frontend's own width cut the labels until two rows read the same
+// ("Appendage ..." for the part and for its count).
+const NEW_NODE_WIDTH = 340;
+
 app.registerExtension({
   name: "sceneweaver.ui",
   async beforeRegisterNodeDef(nodeType, nodeData) {
@@ -846,6 +811,11 @@ app.registerExtension({
     nodeType.prototype.onNodeCreated = function () {
       const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
       try {
+        // Before the setup, which may re-fit the height. A loaded workflow sets its
+        // own saved size after this.
+        if (this.size && this.size[0] < NEW_NODE_WIDTH) {
+          this.setSize?.([NEW_NODE_WIDTH, this.size[1]]);
+        }
         setupNode(this, spec);
       } catch (err) {
         console.error(`${LOG_PREFIX} frontend setup failed:`, err);
@@ -860,31 +830,6 @@ app.registerExtension({
         receiveReadout(this, message);
       } catch (err) {
         console.error(`${LOG_PREFIX} readout failed:`, err);
-      }
-      return result;
-    };
-
-    // Reserve the footer strip the readout is drawn into. Wrapping rather than
-    // replacing, so whatever the frontend (or another extension) computes stays
-    // the base and this only ever adds to it.
-    const computeSize = nodeType.prototype.computeSize;
-    nodeType.prototype.computeSize = function () {
-      const size = computeSize ? computeSize.apply(this, arguments) : [200, 100];
-      try {
-        size[1] += readoutHeight(this);
-      } catch (err) {
-        console.error(`${LOG_PREFIX} readout sizing failed:`, err);
-      }
-      return size;
-    };
-
-    const onDrawForeground = nodeType.prototype.onDrawForeground;
-    nodeType.prototype.onDrawForeground = function (ctx) {
-      const result = onDrawForeground ? onDrawForeground.apply(this, arguments) : undefined;
-      try {
-        drawReadout(this, ctx);
-      } catch (err) {
-        console.error(`${LOG_PREFIX} readout draw failed:`, err);
       }
       return result;
     };

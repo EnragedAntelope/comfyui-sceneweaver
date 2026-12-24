@@ -59,7 +59,7 @@ for _entry in (str(_ROOT), str(_ROOT / "scripts")):
         sys.path.insert(0, _entry)
 
 from data.genre import (  # noqa: E402
-    CONTEXT_FIELD, ENVIRONMENT_FIELD, SITUATION_FIELD, affordances_of,
+    CONTEXT_FIELD, ENVIRONMENT_FIELD, RANDOM, SITUATION_FIELD, affordances_of, relation_key,
 )
 from data.scifi import SCIFI_PACK as PACK  # noqa: E402
 from engine.scene import generate_entity, generate_scene  # noqa: E402
@@ -280,7 +280,9 @@ def classes(text: str, document: dict) -> "list[str]":
 
     # A weapon that draws as a present-day firearm, and a role that should
     # not be holding one at all.
-    if EARTH_GUN.search(low):
+    # Read from this subject's own spoken values, or a pair counts one gun twice.
+    if any(EARTH_GUN.search(v.lower()) for v in entity.values()
+           if isinstance(v, str) and v.lower() in low):
         out.append("earth-gun-word")
     if kind == "spacefarer" and subkind not in COMBAT_ROLES and entity.get("armament"):
         out.append("noncombat-role-armed")
@@ -308,6 +310,84 @@ def classes(text: str, document: dict) -> "list[str]":
         out.append("crew-beside-creature")
 
     return out
+
+
+#: The two-subject classes. Word lists, not the packs' own act tables: a check that
+#: reads the table a rule was built from can only agree with it.
+#: Matched from the start of the act, where its own verb is: "stealing a ring from a
+#: sleeping traveller" has a sleeper in it who is not the subject.
+ASLEEP = re.compile(
+    r"(sleeping|dozing|snoring|half-buried|rotting|crusted|wreathed|wrapped in)\b"
+    r"|\w+ (asleep|lifeless|dormant|powered down|in its sleep|motionless under|locked mid-roar"
+    r"|in an open (coffin|sarcophagus)|toppled|with its engines cold|end over end)\b", re.I)
+RUNNING_AWAY = re.compile(
+    r"(fleeing (with|in|through)|running for their life|cowering in|scrambling away"
+    r"|backing away|stumbling backwards|bolting in|ducking low|hiding (in|under|behind|very)"
+    r"|(recoiling|shrinking back|staggering back|reeling back|pulling back) from"
+    r"|(cringing|flailing|flapping|wheeling|veering|banking hard|scattering|kicking hard) away)\b",
+    re.I)
+RESTING = re.compile(
+    r"(sitting|resting|dozing|sleeping|snoring|yawning|basking|idling|parking|slumped"
+    r"|squatting|kneeling|\w+ asleep)\b", re.I)
+#: Settled work, a meal, a greeting or an attack: nobody does these while running away.
+BUSY = re.compile(
+    r"(sketching|studying|plotting|tracing|carving|counting|polishing|sharpening|tidying|mixing|brushing"
+    r"|juggling|chanting|scrying|humming|saluting|adjusting|grazing|sniffing|gnawing|roasting|stirring"
+    r"|attacking|lunging|hurling|slashing|biting|pouncing|stalking|swallowing|tearing|smothering"
+    r"|dragging a (limp|bloodied|torn|screaming|shrieking)|cutting|severing|bagging|weaving a|laughing|roaring|coiling to strike)\b", re.I)
+#: Coming to pieces or out of control: it is not guarding or hunting anything.
+HELPLESS = re.compile(
+    r"(being|breaking (apart|in half|up (?!a cart))|cracking (apart|open along)|spinning out|tumbling|locking up"
+    r"|losing|slewing|stalling nose-up|shearing in half|going down under|listing|overturning|careening"
+    r"|taking on water|stuck|bursting apart into|unravelling)\b", re.I)
+#: Settled work, which nobody does while rushing at another subject.
+SETTLED = re.compile(
+    r"(sketching|studying|plotting|polishing|juggling|haggling|welding|stacking|stirring a (bubbling|huge)"
+    r"|counting|mending|playing|weaving (a|leaves)|milking|feeding a (crowd|strip)|sealing|planting|tallying"
+    r"|running a (pre-flight|diagnostic)|praying|reading|scrying|arranging|chanting)\b", re.I)
+#: Relations that take the first subject's will, and the ones that take it at speed.
+WILLED = frozenset({
+    "attacking", "pursuing", "hunting", "stalking", "fleeing from", "hiding from", "watching",
+    "observing", "facing", "ignoring", "escorting", "guarding", "protecting", "creeping toward",
+    "shadowing", "following", "trailing", "flanking", "closing on", "hailing", "signalling",
+    "towing", "repairing", "rescuing", "riding", "duelling", "confronting", "challenging",
+    "charging at", "approaching", "leading", "taming", "healing", "bowing before",
+    "parleying with", "reaching for", "cornering", "dragging", "feeding on", "luring",
+    "worshipping", "carrying off", "mimicking", "summoning", "warding off",
+})
+AT_SPEED = frozenset({
+    "attacking", "pursuing", "hunting", "stalking", "fleeing from", "closing on", "charging at",
+    "duelling", "cornering", "dragging", "carrying off", "creeping toward", "rescuing",
+    "approaching", "following", "leading",
+})
+#: What someone running away is not also doing to the other subject.
+NOT_WHILE_FLEEING = WILLED - {"fleeing from", "hiding from", "watching", "observing", "facing",
+                              "hailing", "signalling", "warding off", "creeping toward"}
+
+
+PAIR_CLASSES = ("relation-against-act", "twin-act")
+
+
+def pair_classes(document: dict) -> "list[str]":
+    """Classes only a scene of two or more subjects can fall into."""
+    out: set[str] = set()
+    acts = {e["index"]: (e.get(SITUATION_FIELD) or "").lower() for e in document["entities"]}
+    spoken = [act for act in acts.values() if act]
+    if len(spoken) != len(set(spoken)):
+        out.add("twin-act")
+    for relation in document.get("relations") or ():
+        first, second = (acts.get(index, "") for index in relation["endpoints"])
+        value = relation["value"]
+        if (
+            (value in WILLED and (ASLEEP.match(first) or HELPLESS.match(first)))
+            or (value in AT_SPEED and SETTLED.match(first))
+            or (value in AT_SPEED and RESTING.match(first))
+            or (value in NOT_WHILE_FLEEING and RUNNING_AWAY.match(first))
+            or (value in {"fleeing from", "hiding from"}
+                and (BUSY.match(first) or ASLEEP.match(second) or RUNNING_AWAY.match(second)))
+        ):
+            out.add("relation-against-act")
+    return sorted(out)
 
 
 def shape_classes(pack, text: str, document: dict) -> "list[str]":
@@ -381,13 +461,19 @@ def _classifier(slug: str):
     return pack, classify, PACK_CEILINGS[slug]
 
 
-def sweep(seeds: int, path: str, examples: int, slug: str = "scifi"):
-    """``(counts, scenes with any class, examples)`` over ``seeds`` scenes."""
+def sweep(seeds: int, path: str, examples: int, slug: str = "scifi", entities: int = 1):
+    """``(counts, scenes with any class, examples)`` over ``seeds`` scenes.
+
+    With more than one subject every subject is classified on its own, so a rate
+    stays a rate per subject, and neighbouring subjects are given a random relation
+    (it defaults to None on the node, which would leave the pair unread).
+    """
     pack, classify, _ceilings = _classifier(slug)
     rng = random.Random(777)
     tally: Counter = Counter()
     shown: dict[str, list[str]] = defaultdict(list)
     flagged = 0
+    relations = {relation_key(n, n + 1): RANDOM for n in range(1, entities)}
     for _ in range(seeds):
         entity_seed, scene_seed = rng.randrange(2**48), rng.randrange(2**48)
         wired = {}
@@ -395,9 +481,12 @@ def sweep(seeds: int, path: str, examples: int, slug: str = "scifi"):
             _text, payload = generate_entity(entity_seed, pack)
             wired = {1: payload}
         text, document = generate_scene(
-            scene_seed, pack, wired_entities=wired, entity_count=1
+            scene_seed, pack, widgets=relations, wired_entities=wired, entity_count=entities
         )
-        found = classify(text, document)
+        found = [
+            name for entity in document["entities"] or [None]
+            for name in classify(text, {**document, "entities": [entity] if entity else []})
+        ] + pair_classes(document)
         tally.update(found)
         flagged += bool(found)
         for name in found:
@@ -413,19 +502,21 @@ def main(argv: "list[str] | None" = None) -> int:
     parser.add_argument("--examples", type=int, default=0)
     parser.add_argument("--gate", action="store_true")
     parser.add_argument("--pack", choices=PACK_SLUGS, default="scifi")
+    parser.add_argument("--entities", type=int, choices=(1, 2, 3, 4), default=1)
     args = parser.parse_args(argv)
     logging.getLogger("sceneweaver").setLevel(logging.ERROR)
 
     ceilings = _classifier(args.pack)[2]
-    tally, flagged, shown = sweep(args.seeds, args.path, args.examples, args.pack)
+    tally, flagged, shown = sweep(args.seeds, args.path, args.examples, args.pack, args.entities)
     share = 100.0 * flagged / args.seeds
-    print(f"coherence_sweep -- {args.pack}, {args.path} path, {args.seeds} scenes, "
+    print(f"coherence_sweep -- {args.pack}, {args.path} path, {args.seeds} scenes "
+          f"of {args.entities}, "
           f"{share:.1f}% carry at least one class")
     over: list[str] = []
     # A class with no ceiling is a test file's zero-gated class: any hit is over.
     for name in sorted(set(ceilings) | set(tally)):
         count = tally.get(name, 0)
-        pct = 100.0 * count / args.seeds
+        pct = 100.0 * count / (args.seeds * (1 if name in PAIR_CLASSES else args.entities))
         ceiling = ceilings.get(name, 0.0)
         mark = ""
         if pct > ceiling:

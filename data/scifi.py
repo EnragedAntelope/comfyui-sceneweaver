@@ -181,7 +181,7 @@ ENTITY_FIELDS: "OrderedDict[str, FieldSpec]" = OrderedDict([
         label="Condition",
         tooltip="What shape it is in -- pristine, battle-scarred, derelict.",
         brief=True,
-        scope=(KIND_FIELD,),
+        scope=("subkind", KIND_FIELD),
         #: Condition stays most of the time; it is only occasionally the
         #: absence of information.
         omission_weight=0.6,
@@ -355,6 +355,8 @@ SCENE_FIELDS: "OrderedDict[str, FieldSpec]" = OrderedDict([
     (RELATION_FIELD, FieldSpec(
         group=_RELATIONS,
         label="Relation",
+        # The quiet pairings; an inert subject has little else, so they stay occasional.
+        weights={"side by side with": 0.3, "just out of reach of": 0.6, "lying in the path of": 0.6},
         tooltip="How two slots relate. Rendered only when both of its entities "
                 "exist. Defaults to None: six random relations between four "
                 "random entities reads as noise, so this is opt-in.",
@@ -1407,7 +1409,7 @@ FORM_POOLS: dict[str, tuple[str, ...]] = {
     "star body":     ("roiling plasma sphere", "flare-wreathed sphere") + ("sunspot-mottled sphere", "swollen pulsing sphere",),
     "singularity":   ("accretion disc around a dark core", "warped ring of infalling gas") + ("dark core with twin polar plumes", "flattened spiral of infalling gas",),
     "diffuse cloud": ("spiral coil of gas", "expanding gas shell", "towering pillar of dust and gas") + ("ragged sprawl of dust and gas",),
-    "binary system": ("close-orbiting star core", "plasma-bridged double star") + ("two stars touching at their edges", "giant star shedding gas onto a small companion",),
+    "binary system": ("close-orbiting star core", "plasma-bridged double star") + ("double star touching at its edges", "giant star shedding gas onto a small companion",),
     "disc system":   ("broad sheet of banded rings", "tilted ring disc parted by a dark gap",
                       "narrow clumped ring set", "disc of dust and rock", "banded disc"),
 
@@ -1648,6 +1650,12 @@ MATERIAL_POOLS: dict[str, tuple[str, ...]] = {
     "disc system": ("water ice and dust", "dark carbon rubble",
                     "ice-coated boulders"),
     "star body":  ("molten rock",),
+    # An "ice moon" of basalt, and an "ocean world" of dust and gravel.
+    "ice moon": ("water ice", "methane ice", "ammonia ice", "ice-and-dust mantle", "nitrogen ice"),
+    "ocean world": (
+        "open sea broken by scattered islands", "wind-streaked open sea",
+        "open sea edged with pack ice", "shallow sea over pale reefs",
+    ),
     "solid world": (
         "basalt crust", "iron-nickel rock", "water ice", "methane ice",
         "silicate regolith",
@@ -1742,6 +1750,14 @@ PRIMARY_COLOR_POOLS: dict[str, tuple[str, ...]] = {
     "star body": ("blue-white", "white", "golden yellow", "deep orange", "dull red"),
     "binary system": ("blue-white", "white", "golden yellow", "deep orange", "dull red"),
     "singularity": (),
+    # A "sand-beige shallow sea" drew a desert.
+    "ocean world": (
+        "deep teal", "pale teal", "deep navy", "cobalt blue", "slate blue", "viridian green", "deep indigo",
+    ),
+    "ice moon": (
+        "pale teal", "titanium white", "zinc white", "off-white", "cool grey", "ash grey", "slate blue",
+        "dusty pink", "matte black",
+    ),
     "diffuse cloud": ("red-violet", "teal", "amber", "crimson", "electric blue"),
     "diffuse being": ("emissive violet", "radiant gold", "electric blue", "pale green", "hot white"),
 }
@@ -2180,7 +2196,7 @@ EMITTER_POOLS: dict[str, tuple[str, ...]] = {
     "star body":     ("plasma jet", "radiant polar jet", "auroral band",
                       "coronal discharge arc"),
     "singularity":   ("accretion streamer", "plasma jet", "radiant polar jet"),
-    "binary system": ("tidal stream arc", "accretion streamer", "plasma jet"),
+    "binary system": ("coronal discharge arc", "accretion streamer", "plasma jet"),
     "diffuse cloud": ("ionisation front", "embedded star cluster",
                       "radiant gas filament"),
     "diffuse being": ("radiant core", "crackling discharge arc", "emissive wisp"),
@@ -2656,6 +2672,17 @@ CONDITION_POOLS: dict[str, tuple[str, ...]] = {
         "vacuum-pitted", "radiation-stained", "cratered", "tectonic-scarred",
         "cloud-banded", "eroded",
     ),
+    # A gas giant has no crust to crater and a comet no sky to band with cloud: a
+    # "cloud-banded comet" was drawn as a planet.
+    "gas world": (
+        "pristine", "cloud-banded", "vapour-shrouded", "storm-lashed", "storm-scarred",
+        "lightning-laced", "radiation-stained", "sun-bleached",
+    ),
+    "small body": (
+        "pristine", "weathered", "scorched", "ice-encrusted", "dust-caked", "sun-bleached",
+        "vacuum-pitted", "radiation-stained", "cratered", "eroded", "impact-scarred",
+        "boulder-strewn",
+    ),
     "alien artifact": (
         "pristine", "immaculate", "weathered", "corroded", "overgrown",
         "dust-caked", "ice-encrusted", "scorched", "battle-scarred",
@@ -3112,7 +3139,7 @@ _CARDINALITY_EMITTERS = _cardinality(
         "reactor vent",
         "signal mast beacon", "docking guide light", "antenna tip beacon",
         "hangar mouth light bar",
-        "storm discharge arc", "sublimating ice fissure", "tidal stream arc",
+        "storm discharge arc", "sublimating ice fissure",
         "volcanic vent", "dust plume", "outgassing plume", "sunward tail streamer",
     )),
     ("a body row", (
@@ -3691,6 +3718,7 @@ _CREATURE_SOARING = (
 )
 
 _SITUATION_SPACEFARER = (
+    "kicking hard away through a cloud of stirred-up silt",
     "making first contact with open hands",
     "sealing a hull breach with a foam sprayer",
     "beckoning urgently toward an open airlock",
@@ -3743,6 +3771,7 @@ _SITUATION_SPACEFARER = (
     "cowering in the beam of a searchlight tower",
     "being dragged sideways by a surging current",
     "kicking back from a sudden eruption of silt",
+    "prying a clinging tentacle off their helmet",
     "losing their grip on a guideline in the current",
     "shining a helmet light into the murk",
     "hauling themselves along a guideline",
@@ -3830,7 +3859,7 @@ _SITUATION_ARTIFACT = (
     "snuffing out the work lights set up around it one by one",
     "bursting in a wave of light",
     "collapsing into a singularity",
-    "drawing loose debris off the deck toward itself",
+    "drawing loose debris through the air toward itself",
     "pulling a survey drone toward itself in a crackle of force",
     "cracking the ground beneath it",
     "pulling a descending lander out of the sky",
@@ -4063,7 +4092,7 @@ _CREATURE_DRIFTING = (
     "paling to a soft sheen",
     "gathering itself out of a drifting veil",
     "sweeping a wide arc of light across a hull",
-    "sinking into a still pool of light",
+    "reaching a thin strand of light toward a drifting survey probe",
     "wrapping around a derelict's hull",
     "flickering across a whole hull",
 )
@@ -4129,6 +4158,7 @@ _SITUATION_VEHICLE_FLOOR2 = (
 
 
 _SITUATION_VEHICLE_FLYING = (
+    "banking hard away from a toppling rock spire",
     "losing a lift-pod panel in a violent gust",
     "breaking up in a violent gust",
     "crash-landing on its belly in a spray of dust",
@@ -4209,7 +4239,8 @@ _DRONE_ACTS = _MACHINE_EVENTS + (
     "swerving around a startled courier",
     "chirping an alarm at a sleeping mechanic",
 )
-_ROBOT_ACTS = (
+_ROBOT_RETREAT = ("recoiling from a snapping arc of electricity",)
+_ROBOT_ACTS = _ROBOT_RETREAT + (
     "shoving through a heap of fallen rubble",
     "turning to follow a sudden movement",
 )
@@ -4614,6 +4645,7 @@ _OWN_FILTER_SWARM = (
 )
 
 _OWN_SYMBIOTIC_BODY = (
+    "recoiling from a sudden burst of light",
     "passing a nutrient bulb from rider to host",
     "separating briefly into two bodies",
     "turning its two heads in opposite directions",
@@ -5066,14 +5098,14 @@ SITUATION_POOLS: dict[str, tuple[str, ...]] = {
     "heavy chassis": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_HEAVY_CHASSIS,
     "beast machine": _SITUATION_BEAST_MACHINE + _MACHINE_EVENTS + _ROBOT_ACTS + _OWN_BEAST_MACHINE,
     "void frame": _SITUATION_DRONE_SPACE + _MACHINE_EVENTS + _OWN_VOID_FRAME,
-    "hull-crawler robot": _OWN_HULL_CRAWLER + _HULL_CRAWLER_SHARED,
+    "hull-crawler robot": _ROBOT_RETREAT + _OWN_HULL_CRAWLER + _HULL_CRAWLER_SHARED,
     "megastructure": _SITUATION_STATION + _STATION_ACTS + _OWN_MEGASTRUCTURE,
     "hollowed moon fortress": _OWN_MOON_FORTRESS,
     "void combat mech": _OWN_WAR_MECH,
     "shattered planet": (_SITUATION_CELESTIAL_CORE + _SITUATION_WORLD_SHARED
                          + _OWN_SHATTERED_PLANET_EV + _OWN_SHATTERED_PLANET_ACT),
     "racing pod": _OWN_RACING_POD_EV + _OWN_RACING_POD_ACT,
-    "bartender robot": _OWN_BARTENDER_EV + _OWN_BARTENDER_ACT,
+    "bartender robot": _ROBOT_RETREAT + _OWN_BARTENDER_EV + _OWN_BARTENDER_ACT,
     "rail craft": ("idling with its lights on", "slipping through a closing gap at full speed") + _OWN_RAIL_CRAFT,
     "static unit": _SITUATION_ROBOT + _SITUATION_ROBOT_TRENCH + _ROBOT_ACTS + _OWN_STATIC_UNIT,
     "wheeled/tracked": _SITUATION_VEHICLE + _SITUATION_VEHICLE_SKY + _SITUATION_VEHICLE_FLOOR + _SITUATION_VEHICLE_SKY2 + _SITUATION_VEHICLE_FLOOR2 + _SITUATION_VEHICLE_SUBMERGED + _SITUATION_VEHICLE_FLOOR3 + _OWN_WHEELED_TRACKED,
@@ -5403,7 +5435,7 @@ SITUATION_TIERS: dict[str, str] = {
     'snuffing out the work lights set up around it one by one': 'event',
     'bursting in a wave of light': 'event',
     'collapsing into a singularity': 'event',
-    'drawing loose debris off the deck toward itself': 'event',
+    'drawing loose debris through the air toward itself': 'event',
     "pulling a survey drone toward itself in a crackle of force": 'event',
     'cracking the ground beneath it': 'event',
     'pulling a descending lander out of the sky': 'event',
@@ -5517,6 +5549,7 @@ RELATION_POOL: tuple[str, ...] = (
     "dwarfing",
     "half-hidden behind",
     "lying in the path of",
+    "dwarfed by", "side by side with", "just out of reach of",
     "flanking",
     "trailing",
     "shadowing",
@@ -6085,14 +6118,14 @@ _SCALE_RULES: tuple[ConstraintRule, ...] = tuple(
 #: role or an ability, not a trait: it is what makes an endpoint fit for a
 #: relation, and the engine only ever tests set membership.
 KIND_CAPABILITIES: dict[str, frozenset[str]] = {
-    "starship": frozenset({"agent", "mobile", "vessel", "made", "rescuer"}),
-    "surface vehicle": frozenset({"agent", "mobile", "made", "rescuer", "mount"}),
-    "robot or mech": frozenset({"agent", "mobile", "made", "rescuer", "mender"}),
-    "alien creature": frozenset({"agent", "mobile"}),
-    "spacefarer": frozenset({"agent", "mobile", "person", "rescuer", "mender", "rider"}),
-    "space station": frozenset({"agent", "dockable", "massive", "made"}),
+    "starship": frozenset({"agent", "mobile", "vessel", "made", "rescuer", "target"}),
+    "surface vehicle": frozenset({"agent", "mobile", "made", "rescuer", "mount", "target"}),
+    "robot or mech": frozenset({"agent", "mobile", "made", "rescuer", "mender", "target"}),
+    "alien creature": frozenset({"agent", "mobile", "target"}),
+    "spacefarer": frozenset({"agent", "mobile", "person", "rescuer", "mender", "rider", "target"}),
+    "space station": frozenset({"agent", "dockable", "massive", "made", "target"}),
     "celestial body": frozenset({"massive"}),
-    "alien artifact": frozenset(),
+    "alien artifact": frozenset({"target"}),
     "wreck": frozenset({"massive"}),
 }
 
@@ -6102,7 +6135,7 @@ KIND_CAPABILITIES: dict[str, frozenset[str]] = {
 #: the second. The two position exclusions below are not role rules -- they are
 #: about a bearing that reads as absolute, not about what an endpoint can do.
 RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
-    "attacking": (frozenset({"agent"}), frozenset()),
+    "attacking": (frozenset({"agent"}), frozenset({"target"})),
     "observing": (frozenset({"agent"}), frozenset()),
     "facing": (frozenset({"agent"}), frozenset()),
     "pursuing": (frozenset({"mobile"}), frozenset({"mobile"})),
@@ -6118,6 +6151,9 @@ RELATION_ROLES: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "dwarfing": (frozenset({"massive"}), frozenset()),
     "half-hidden behind": (frozenset(), frozenset({"massive"})),
     "lying in the path of": (frozenset(), frozenset({"mobile"})),
+    "dwarfed by": (frozenset(), frozenset({"massive"})),
+    "side by side with": (frozenset(), frozenset()),
+    "just out of reach of": (frozenset(), frozenset({"agent"})),
     "flanking": (frozenset({"mobile"}), frozenset({"mobile"})),
     "trailing": (frozenset({"mobile"}), frozenset({"mobile"})),
     "shadowing": (frozenset({"mobile"}), frozenset({"mobile"})),
@@ -6901,7 +6937,7 @@ VALUE_NEEDS["situation"].update({
     "pinning a salvage drone beneath a buckled plate": frozenset({}),  # wreck
     "dragging a survivor into the dark": frozenset({}),  # alien creature
     "pulling a spiral of loose rubble toward its base": frozenset({}),  # alien artifact
-    "drawing loose debris off the deck toward itself": frozenset({"floor", "gravity"}),  # alien artifact
+    "drawing loose debris through the air toward itself": frozenset({"floor", "gravity"}),  # alien artifact
     "drifting with its bays sealed": frozenset({}),  # space station
     "drifting with its engines cold": frozenset({}),  # courier,starship
     "drilling a core sample from the bedrock": frozenset({"ground"}),  # surface vehicle
@@ -7479,6 +7515,8 @@ VALUE_TRAITS: dict[str, dict[str, tuple[str, ...]]] = {
         "water ice": ("frost-bound",),
         "methane ice": ("frost-bound",),
         "ammonia ice": ("frost-bound",),
+        "nitrogen ice": ("frost-bound",),
+        "ice-and-dust mantle": ("frost-bound",),
         "scorched ceramic tile": ("heat-scarred",),
         "molten rock": ("heat-scarred",),
         "fungus-grown plating": ("biological-overgrowth",),
@@ -7626,7 +7664,6 @@ VALUE_TRAITS: dict[str, dict[str, tuple[str, ...]]] = {
             "taking hits from a ridge line",
             "charging across open ground with its ramp raised",
             "advancing across open ground",
-            "ducking low and backing away",
             "standing over the smoking wreckage of a downed skiff",
         )),
         ("labour-act", (
@@ -8355,7 +8392,7 @@ _SITUATION_CONFLICT = (
     "snuffing out the work lights set up around it one by one",
     "bursting in a wave of light",
     "collapsing into a singularity",
-    "drawing loose debris off the deck toward itself",
+    "drawing loose debris through the air toward itself",
     "pulling a survey drone toward itself in a crackle of force",
     "cracking the ground beneath it",
     "pulling a descending lander out of the sky",
@@ -8422,7 +8459,7 @@ SITUATION_TIERS.update({
     "paling to a soft sheen": "idle",
     "gathering itself out of a drifting veil": "event",
     "sweeping a wide arc of light across a hull": "event",
-    "sinking into a still pool of light": "activity",
+    "reaching a thin strand of light toward a drifting survey probe": "activity",
     "wrapping around a derelict's hull": "event",
     "flickering across a whole hull": "idle",
     "unfurling a ring of luminous fronds": "activity",
@@ -8460,7 +8497,7 @@ VALUE_NEEDS["situation"].update({
     "paling to a soft sheen": frozenset(),
     "gathering itself out of a drifting veil": frozenset(),
     "sweeping a wide arc of light across a hull": frozenset(),
-    "sinking into a still pool of light": frozenset(),
+    "reaching a thin strand of light toward a drifting survey probe": frozenset(),
     "wrapping around a derelict's hull": frozenset(),
     "flickering across a whole hull": frozenset(),
     "unfurling a ring of luminous fronds": frozenset(),
@@ -8965,7 +9002,7 @@ ARCHETYPES: dict[str, Archetype] = {
         sentences=(
             Sentence(text="{subject} {copula} {situation}."),
             Sentence(text="{subject}."),
-            Sentence(text="{pronoun} {pronoun_copula} {form} seen from space[, its crust {material}]."),
+            Sentence(text="{pronoun} {pronoun_copula} {form} seen from space[, its surface {material}]."),
             Sentence(text="{pronoun} {pronoun_copula} a world of {material}."),
             Sentence(text="{pronoun} {pronoun_copula} {primary_color}."),
             Sentence(text="{pronoun} bears {appendages, emitters, aperture, sensors, extras}."),
@@ -10468,6 +10505,7 @@ SITUATION_TIERS.update({
     "cowering in the beam of a searchlight tower": "event",
     "being dragged sideways by a surging current": "event",
     "kicking back from a sudden eruption of silt": "event",
+    "prying a clinging tentacle off their helmet": "event",
     "losing their grip on a guideline in the current": "event",
     "shining a helmet light into the murk": "activity",
     "hauling themselves along a guideline": "activity",
@@ -10487,6 +10525,7 @@ VALUE_NEEDS[SITUATION_FIELD].update({
     "cowering in the beam of a searchlight tower": frozenset({"floor"}),
     "being dragged sideways by a surging current": frozenset({"submerged"}),
     "kicking back from a sudden eruption of silt": frozenset({"submerged"}),
+    "prying a clinging tentacle off their helmet": frozenset({"submerged"}),
     "losing their grip on a guideline in the current": frozenset({"submerged"}),
     "shining a helmet light into the murk": frozenset({"submerged"}),
     "hauling themselves along a guideline": frozenset({"submerged"}),
@@ -12853,6 +12892,20 @@ _add_needs(SITUATION_FIELD, {
     **{v: frozenset({"bar"}) for v in _OWN_BARTENDER_EV + _OWN_BARTENDER_ACT},
 })
 VALUE_STANCES[SITUATION_FIELD].update({v: frozenset() for v in _XXXIII_ACTS})
+
+# Something each of these visibly runs from, for a locked "fleeing from".
+_RETREATS = {
+    "recoiling from a snapping arc of electricity": frozenset({"dry"}),
+    "kicking hard away through a cloud of stirred-up silt": frozenset({"submerged"}),
+    "banking hard away from a toppling rock spire": frozenset({"ground", "sky", "gravity"}),
+}
+SITUATION_TIERS.update(dict.fromkeys(_RETREATS, "event"))
+TAGS[SITUATION_FIELD].update(dict.fromkeys(_RETREATS, "neutral"))
+_add_needs(SITUATION_FIELD, _RETREATS)
+VALUE_STANCES[SITUATION_FIELD].update({
+    **dict.fromkeys(_RETREATS, frozenset()),
+    "banking hard away from a toppling rock spire": frozenset({"flies"}),
+})
 _add_traits("subkind", {"racing pod": ("inherently-small",), "bartender robot": ("inherently-small", "civil-role")})
 
 
@@ -12880,6 +12933,267 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
 _TRAIT_REASONS["tail-limb|tail-weapon"] = "one body has one tail"
 _TRAIT_REASONS["cloth-wear|armoured-build"] = "a coat or coverall does not make an armoured outline"
 _TRAIT_REASONS["sand-worded|sand-colour"] = "the material already says sand"
+
+
+# What a subject is doing has to allow what it is doing to another subject: a
+# sleeping dragon was "hunting" and a fleeing kobold was "hunting" too. The act is the
+# trigger, so the relation is re-drawn; a locked relation re-draws the act instead.
+_AWAY_ACTS: tuple[str, ...] = (
+    "clinging to the outside of a tumbling escape pod", "cowering in the beam of a searchlight tower",
+    "crouching behind a cargo pod", "ducking low and backing away", "fleeing in a hard turn",
+    "fleeing through an asteroid field", "hiding in the lee of a tumbling asteroid",
+    "limping out of a battle trailing torn debris", "recoiling from a sudden burst of light",
+    "pulling back from a sudden debris storm", "veering away as a starship's engines flare",
+    "veering away from a rockslide pouring down the slope", "wheeling away as a smaller hunter snaps at its wing",
+    *_RETREATS,
+)
+#: Acts that can also be running or hiding. Only these and the ones above go with
+#: "fleeing from": a medic sketched a fossil while fleeing from an android.
+_FLIGHT_ACTS = frozenset(_AWAY_ACTS) | {
+    "banking low over a ridge line", "boosting through tumbling wreckage with its thrusters flaring",
+    "climbing a dune ridge at full throttle", "darting into a crevice in the rocks",
+    "diving flat as something streaks low overhead", "diving through a break in the cloud tops",
+    "dodging a tumbling hull fragment", "flaring its drive coils for a jump",
+    "folding both wings and plunging through a bank of cloud", "jettisoning its cargo to gain speed",
+    "jinking between two pursuing patrol cutters", "kicking up a wake of dust on a low pass",
+    "launching a screen of decoy flares", "leaping off a ridge at full throttle",
+    "leaping over a wide crack in the ground", "manoeuvring through a debris field on suit thrusters",
+    "pouring through a narrow gap like a liquid", "pulling back from a sudden debris storm",
+    "punching through a debris curtain at speed", "racing a storm front toward shelter",
+    "racing along an elevated guideway", "running a course through a debris field",
+    "running dark past a derelict", "running through a collapsing gantry",
+    "seeping through a bulkhead in slow tendrils", "sheltering in the lee of a cloud bank",
+    "sidestepping a rockslide pouring down a slope", "skimming low over a cloud bank at full speed",
+    "skimming low over broken ground at speed", "slipping quietly out of a crowded dock",
+    "slipping through a closing gap at full speed", "squeezing its body through a narrow gap in the rocks",
+    "streaking through wreckage with its back thrusters blazing", "streaming away in a long luminous ribbon",
+    "stumbling as the ground gives way underfoot", "swerving hard around a rock pillar",
+    "swerving hard around a sudden obstacle", "taking cover behind a buckled bulkhead",
+    "thrusting hard with every engine at full", "twisting aside as a missile streaks past its shoulder",
+    "veering away as a starship's engines flare", "veering away from a rockslide pouring down the slope",
+    "weaving through towering cloud columns at speed", "wheeling away as a smaller hunter snaps at its wing",
+}
+_ASLEEP_ACTS = frozenset({
+    "drifting asleep on outspread wings", "standing powered down beside a gate", "twitching in its sleep",
+    # Out of control is as helpless as asleep.
+    *(v for v in SITUATION_TIERS if "tumbling end over end" in v),
+})
+#: At rest: neither rushing at another subject nor running from one.
+_AT_REST: tuple[str, ...] = tuple(sorted(
+    v for v, tier in SITUATION_TIERS.items()
+    if tier == "idle" or v.startswith(("sitting ", "kneeling ", "resting ", "squatting "))
+))
+#: Out of control or coming to pieces: a ship "breaking in half" was "guarding" another.
+_HELPLESS_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "being ", "breaking apart ", "breaking in half ", "breaking into ", "breaking up ",
+    "coasting to a halt ", "cracking apart ", "cracking its hull ", "cracking open ", "crash-landing ",
+    "going down under ", "jolting as ", "locking up ", "losing ", "lurching as ",
+    "rolling down a slope out ", "shearing ", "shuddering as ", "shuddering under ",
+    "skidding sideways ", "slewing ", "sliding sideways ", "snapping an axle ", "spinning down ",
+    "spinning out ", "splitting ", "stalling ", "suffering ", "taking a volley ", "taking hits ",
+    "tearing loose ", "tearing open ", "throwing a track ", "tilting hard ",
+    "trailing a long plume of escaping ", "trailing a slow stream of broken ",
+    "trailing a stream of bubbles from a breach ", "trailing black smoke ", "trailing smoke ",
+    "tumbling ", "venting a faint plume ", "venting a plume of molten ", "venting vapour ",
+    "venting white vapour ", "wrenching loose ",
+)) and v not in _FLIGHT_ACTS))
+#: Settled work: a pilot "running a pre-flight check" was "attacking" a beacon.
+_BUSY_ACTS: tuple[str, ...] = tuple(sorted(v for v in SITUATION_TIERS if v.startswith((
+    "anointing ", "bagging ", "balancing ", "blessing ", "bolting ", "brushing ", "building ",
+    "carrying a tray ", "chalking ", "chanting ", "checking ", "clipping a sample ", "coaxing ",
+    "collecting ", "counting ", "cutting a panel ", "cutting a scrapped ", "daubing ", "dressing ",
+    "drilling a core ", "driving a survey ", "dropping smoking ", "feeding ", "giving orders ",
+    "grazing ", "haggling ", "hammering ", "handing ", "hoisting a beam ", "juggling ", "keying ",
+    "leaning over a counter ", "licking ", "lining up ", "making first contact ", "nibbling ",
+    "panning ", "passing a nutrient ", "passing thick ", "patching ", "pegging ", "performing ",
+    "planting ", "plotting ", "plugging ", "polishing ", "pouring a luminous ", "pouring from two ",
+    "pouring molten ", "presenting ", "pulling a tool ", "pushing a cart ", "running a diagnostic ",
+    "running a festival ", "running a pre-flight ", "running a test ", "saluting ", "saving ",
+    "scraping frost ", "sealing ", "setting a drink ", "shaking a drink ", "signing ", "sketching ",
+    "sliding a full ", "sliding a shrouded ", "stacking ", "stirring ", "strapping ", "studying ",
+    "swapping ", "swinging a smoking ", "taking on fuel ", "tallying ", "tightening ", "trading carved ",
+    "tying ", "unbolting ", "unrolling ", "waking ", "welding ", "wiping ",
+))))
+#: Everything but where one body lies against another.
+_WILLED_RELATIONS: tuple[str, ...] = tuple(v for v in RELATION_POOL if v not in {
+    "orbiting", "looming over", "towering over", "drifting beside", "dwarfing",
+    "half-hidden behind", "lying in the path of",
+    "dwarfed by", "side by side with", "just out of reach of",
+})
+_RELATIONS_TO_THE_AWAKE: tuple[str, ...] = (
+    "pursuing", "fleeing from", "ignoring", "escorting", "flanking", "trailing", "shadowing",
+    "hailing", "signalling", "riding", "just out of reach of",
+)
+_RELATIONS_AT_SPEED: tuple[str, ...] = (
+    "attacking", "pursuing", "closing on", "creeping toward", "rescuing",
+)
+#: The states that leave a subject nothing but a dormant act; without these a locked
+#: relation re-draws the act and the state hands the same act back.
+_STILL_STATES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["condition"].items() if {"inactive", "asleep"} & set(traits)
+))
+_RELATIONS_NOT_IN_FLIGHT: tuple[str, ...] = tuple(v for v in _WILLED_RELATIONS if v not in {
+    "fleeing from", "facing", "observing", "hailing", "signalling",
+})
+#: A size the scale word says outright has to agree with the size the relation claims.
+_SMALL_SCALES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["scale"].items() if "small-scale" in traits
+))
+_LARGE_SCALES: tuple[str, ...] = tuple(sorted(
+    v for v, traits in VALUE_TRAITS["scale"].items() if "large-scale" in traits
+))
+CONSTRAINTS = CONSTRAINTS + (
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.scale", values=_SMALL_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("looming over", "towering over", "dwarfing"),
+        reason="a small subject does not loom over another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.scale", values=_SMALL_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("half-hidden behind", "dwarfed by"),
+        reason="a small subject neither hides nor dwarfs another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.scale", values=_LARGE_SCALES,
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by",),
+        reason="a vast subject is not dwarfed",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=RELATION_ANY, value="side by side with",
+        excludes_field=RELATION_ANY_POSITION,
+        excludes_values=tuple(v for v in RELATION_POSITION_POOL if v not in {
+            "in the background", "in the foreground", "in the middle distance",
+        }),
+        reason="side by side already says where the two stand",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=RELATION_ANY, value="lying in the path of",
+        excludes_field=RELATION_ANY_POSITION,
+        excludes_values=("from behind", "from above", "from below"),
+        reason="a thing in the way is ahead, not behind, above or below",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.condition", values=_STILL_STATES,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a subject that is asleep, ruined or shut down does nothing to another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.condition", values=_STILL_STATES,
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_TO_THE_AWAKE,
+        reason="this relation needs the other subject awake and able to act",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=tuple(sorted(DORMANT_ACTS | _ASLEEP_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="something lifeless, asleep or out of control does nothing to another subject",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=tuple(sorted(DORMANT_ACTS | _ASLEEP_ACTS)),
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_TO_THE_AWAKE,
+        reason="this relation needs the other subject awake and able to act",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_AWAY_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_NOT_IN_FLIGHT,
+        reason="a subject running or hiding is not also closing with another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted(set(SITUATION_TIERS) - (_FLIGHT_ACTS - set(_AT_REST)))),
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from",),
+        reason="a subject at rest or busy with something else is not also running",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"second.{SITUATION_FIELD}", values=_AWAY_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=("fleeing from",),
+        reason="two subjects do not run from each other",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}", values=_HELPLESS_ACTS,
+        excludes_field=RELATION_ANY, excludes_values=_WILLED_RELATIONS,
+        reason="a subject out of control does nothing to another",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field=f"first.{SITUATION_FIELD}",
+        values=tuple(sorted({*_AT_REST, *_BUSY_ACTS})),
+        excludes_field=RELATION_ANY, excludes_values=_RELATIONS_AT_SPEED,
+        reason="a subject at rest or at work is not also rushing at another",
+    ),
+)
+
+
+# An act that names a thing needs a place that has it: a searchlight tower stood in a
+# genetics lab and a meteoroid struck a vault indoors.
+_add_needs(SITUATION_FIELD, {
+    "cowering in the beam of a searchlight tower": frozenset({"sky"}),
+    "shattering under a stray meteoroid strike": frozenset({"vast"}),
+    "turning its crown toward a rising star": frozenset({"vast"}),
+    "transmitting a repeating pulse into the heavens": frozenset({"vast"}),
+    "drawing a thread of light out of a passing comet": frozenset({"vast"}),
+    "lying in two pieces across a shallow valley": frozenset({"vast"}),
+    "singing in a rising wind": frozenset({"sky"}),
+    "standing over the smoking wreckage of a downed skiff": frozenset({"air"}),
+    "plunging through a sheet of thin ice": frozenset({"floor"}),
+    "building a resin tower grain by grain": frozenset({"floor"}),
+    "carrying larvae to a deeper chamber": frozenset({"floor"}),
+    "lowering its jaws to drink": frozenset({"floor", "air"}),
+    "weaving through a stand of stalks": frozenset({"life"}),
+})
+
+# Dust, sparks and flame need a place that is not the seabed; vacuum holds them all.
+for _band, _places in ENVIRONMENT_BANDS.items():
+    for _place in _places:
+        _affords = PLACE_AFFORDANCES.get(_place, PLACE_AFFORDANCES[_band])
+        PLACE_AFFORDANCES[_place] = _affords if "submerged" in _affords else _affords | {"dry"}
+_add_needs(SITUATION_FIELD, {v: frozenset({"dry"}) for v in (
+    "brushing dust from a carved alien glyph", "shedding an old crust of dust in a sudden shiver",
+    "warping the dust around it into spirals", "snapping at a passing spark",
+    "patching a sparking power coupling",
+)})
+for _field, _need, _values in (
+    ("armament", "dry", ("flame projector",)),
+    ("material", "dry", ("dust-dulled chitin",)),
+    ("markings", "dry", ("dust-caked striping", "dust-scoured livery", "dust-splashed mottling", "wind-scour mottling")),
+    ("extras", "dry", ("dust shroud",)),
+    ("surface_detail", "dry", ("dust film", "dust-ingrained creasing")),
+    ("surface_detail", "ground", ("mud-caked underbody",)),
+):
+    for _v in _values:
+        VALUE_NEEDS.setdefault(_field, {}).update({_v: VALUE_NEEDS.get(_field, {}).get(_v, frozenset()) | {_need}})
+
+#: Rooted growths share the creature's roles, so one was "escorting" a freighter.
+_ROOTED_TYPES = SUBKIND_GROUPS["sessile growth"] + SUBKIND_GROUPS["brooding colony"]
+_ON_THE_MOVE = ("pursuing", "escorting", "flanking", "trailing", "shadowing", "hailing", "signalling")
+# "A ring station is dwarfed by a cargo pod": the kind is massive, this type is not.
+CONSTRAINTS = CONSTRAINTS + (
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.subkind", values=_ROOTED_TYPES,
+        excludes_field=RELATION_ANY,
+        excludes_values=(*_ON_THE_MOVE, "fleeing from", "closing on", "holding station near", "orbiting"),
+        reason="a rooted growth neither travels nor calls out",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.subkind", values=_ROOTED_TYPES,
+        excludes_field=RELATION_ANY, excludes_values=(*_ON_THE_MOVE, "lying in the path of"),
+        reason="a rooted growth goes nowhere to be followed",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="second.subkind",
+        values=("shattered interceptor", "buried lander", "torn-open habitat module", "sunken submersible"),
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by",),
+        reason="a small wreck does not dwarf another subject",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.kind", values=("celestial body", "space station"),
+        excludes_field=RELATION_ANY, excludes_values=("dwarfed by", "just out of reach of"),
+        reason="a world or a station is neither dwarfed nor stepping out of reach",
+    ),
+    ConstraintRule(
+        type=RULE_EXCLUDE, field="first.kind", values=("wreck",),
+        excludes_field=RELATION_ANY, excludes_values=("just out of reach of",),
+        reason="a wreck does not step out of reach",
+    ),
+)
 
 
 SCIFI_PACK = GenrePack(

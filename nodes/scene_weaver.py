@@ -106,6 +106,10 @@ def build_scene_node(pack: GenrePack, guests: "Sequence[GenrePack]" = ()) -> typ
                     "field can be locked to a value or set to None. Wire prompt_text "
                     "into a Show Text node to read the prompt."
                 ),
+                search_aliases=[
+                    f"{pack.display} scene", "scene generator", "scene builder",
+                    "random scene", "random prompt", "prompt generator", "wildcard",
+                ],
                 inputs=[*build_inputs(pack, SCENE_SLOTS, guests), *_entity_sockets()],
                 outputs=[
                     io.String.Output(

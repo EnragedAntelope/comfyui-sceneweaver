@@ -822,6 +822,42 @@ def _control_values_ruled_out_by_locks(
     return frozenset(legal - allowed)
 
 
+def _environments_ruled_out_by_relations(
+    pack: GenrePack,
+    definitions: Mapping[str, FieldDef],
+    widgets: Mapping[str, Any],
+    slots: int,
+    occupies: "Iterable[int]",
+    promoted: Mapping[int, Any],
+    scene_filter: str,
+) -> "set[str]":
+    """Places with no kind that can do its part in a relation the user locked.
+
+    The place is drawn first, so a locked "docked at" landed where nothing can dock.
+    A slot whose subject is already chosen asks nothing.
+    """
+    wanted: list[frozenset[str]] = []
+    for pair in relation_pairs(slots):
+        value = _widget_value(definitions[relation_key(*pair)], widgets)
+        if not _is_locked(value) or not set(pair) <= set(occupies):
+            continue
+        for slot, needs in zip(pair, pack.relation_roles.get(value, ())):
+            kind = definitions.get(key_for(slot, KIND_FIELD))
+            if needs and slot not in promoted and not (kind and _is_locked(_widget_value(kind, widgets))):
+                wanted.append(needs)
+    if not wanted:
+        return set()
+    able = pack.kind_capabilities
+    return {
+        place for place in pool_options(pack, ENVIRONMENT_FIELD)
+        if not all(
+            any(needs <= able.get(kind, frozenset())
+                for kind in filtered_pool(pack, KIND_FIELD, {ENVIRONMENT_FIELD: place}, scene_filter))
+            for needs in wanted
+        )
+    }
+
+
 #: ``(primary_only, strict, any_stance, by_type_only)``, tightest first. The
 #: last two keep a guest's needs when no host place supports its stances,
 #: rather than letting it go anywhere; past them the places most like one of
@@ -1055,6 +1091,16 @@ def _normalized_head(value: str) -> str:
     return head_noun(value).lower().rstrip("s")
 
 
+def _named_parts(name: str, value: str) -> "set[str]":
+    """The nouns a clause puts in the picture: its head, and for a silhouette the parts
+    after "with" -- "a tall body with folded moth wings" already has its wings."""
+    parts = {_normalized_head(value)}
+    if name == STANCE_FIELD and " with " in value:
+        tail = value.split(" with ", 1)[1]
+        parts |= {_normalized_head(part) for part in tail.replace(", ", " and ").split(" and ")}
+    return parts
+
+
 def _share_vocabulary(pack: GenrePack, a: str, b: str) -> bool:
     """Whether two fields draw from one declared vocabulary (the colour trio)."""
     return any(a in group and b in group for group in pack.shared_vocabulary)
@@ -1129,10 +1175,9 @@ def _silence_repeats(
         value = values.get(name)
         if value is None:
             continue
-        head = _normalized_head(value)
-        held_by = head_owner.get(head)
+        held_by = head_owner.get(_normalized_head(value))
         if held_by is None:
-            head_owner[head] = name
+            head_owner.update(dict.fromkeys(_named_parts(name, value), name))
             continue
         if _share_vocabulary(pack, name, held_by):
             continue
@@ -1161,7 +1206,7 @@ def _silence_repeats(
         if replacement is None:
             continue
         values[name] = replacement
-        head_owner[_normalized_head(replacement)] = name
+        head_owner.update(dict.fromkeys(_named_parts(name, replacement), name))
         # A count scopes on its noun, so re-drawing the noun invalidates the
         # count drawn under the old one. Re-draw it under the new noun.
         partner = pack.entity_fields[name].count_partner
@@ -1547,20 +1592,26 @@ def _redraw_triggers(
     The trigger is drawn away from every value that fires the rule. A trigger
     with nothing else to draw keeps its value, so a lock never empties another
     field; the caller then reports the conflict. True when anything moved.
+
+    Two triggers can hold each other in place (a petrified beast allows only stone
+    acts, a stone act only a petrified beast). When nothing moves, the first is
+    drawn as if the second were free and the second then follows it; if the pair
+    still fires a rule, the scene is put back as it was.
     """
     current = state.get(target)
-    moved = False
-    for rule, trigger, bound_target, triggers in _bound_rules(pack, slots):
-        if bound_target != target or trigger in locked_paths:
-            continue
-        if state.get(trigger) not in triggers:
-            continue
-        if not _rule_breaks(rule, current):
-            continue
-        definition = address_of.get(trigger)
-        if definition is None:
-            continue
-        forbidden = set(triggers) | banned.get(trigger, set())
+
+    def firing() -> "list[tuple[str, Any]]":
+        return [
+            (trigger, triggers)
+            for rule, trigger, bound_target, triggers in _bound_rules(pack, slots)
+            if bound_target == target and trigger not in locked_paths
+            and state.get(trigger) in triggers and _rule_breaks(rule, current)
+            and trigger in address_of
+        ]
+
+    def redraw(trigger: str, triggers: Any, bans: "set[str]") -> bool:
+        definition = address_of[trigger]
+        forbidden = set(triggers) | bans
         is_control = definition.base in _control_fields(pack) and definition.slot is not None
         if is_control:
             forbidden |= _control_values_ruled_out_by_locks(
@@ -1575,15 +1626,38 @@ def _redraw_triggers(
         if replacement is None and sticky:
             replacement = _draw(rng, pack, definition, scope, scene_filter, forbidden)
         if replacement is None:
-            continue
+            return False
         state[trigger] = replacement
-        moved = True
         if is_control:
             _rescope_slot(
                 rng, pack, state, address_of, locked_paths,
                 scene_filter, definition.slot, {definition.base}, nulled,
             )
-    return moved
+        return True
+
+    def settle(bans: "Mapping[str, set[str]]") -> bool:
+        moved = False
+        for trigger, triggers in firing():
+            if state.get(trigger) in triggers and redraw(trigger, triggers, bans.get(trigger, set())):
+                moved = True
+                bans = _banned_by_state(pack, state, address_of, scene_filter, slots)
+        return moved
+
+    if settle(banned):
+        return True
+    held = firing()
+    if len({trigger for trigger, _ in held}) < 2:
+        return False
+    before, nulled_before = dict(state), set(nulled)
+    if redraw(*held[0], set()):
+        settle(_banned_by_state(pack, state, address_of, scene_filter, slots))
+        if not firing():
+            return True
+    state.clear()
+    state.update(before)
+    nulled.clear()
+    nulled.update(nulled_before)
+    return False
 
 
 def _apply_constraints(
@@ -1660,6 +1734,10 @@ def _apply_constraints(
                         slots, target, banned, sticky_bans, nulled,
                     ):
                         changed = True
+                        # The rest of this pass judges the scene as it now is: against
+                        # the old one, a state and an act that depend on each other
+                        # both moved and swapped places until the passes ran out.
+                        banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
                         continue
                     # Nothing else could move; ``_warn_broken_locks`` reports it
                     # if the settled scene still breaks the rule.
@@ -1773,9 +1851,38 @@ def _apply_constraints(
     _silence_head_noun_repeats(
         pack, state, address_of, locked_paths, rng, scene_filter, slots
     )
+    _redraw_twin_acts(pack, state, address_of, locked_paths, rng, scene_filter, slots)
     _redraw_stale_counts(pack, state, address_of, locked_paths, rng, scene_filter, slots)
     _silence_word_echoes(pack, state, locked_paths, slots)
     _warn_broken_locks(pack, state, locked_paths, slots, warnings)
+
+
+def _redraw_twin_acts(
+    pack: GenrePack,
+    state: dict[str, str | None],
+    address_of: Mapping[str, FieldDef],
+    locked_paths: "set[str]",
+    rng: random.Random,
+    scene_filter: str,
+    slots: int,
+) -> None:
+    """Give a subject its own act when another subject already does the same one.
+
+    Two subjects described with one act read as a single subject copied. The later
+    slot moves first; a locked act stays, and so does the only act a slot has.
+    """
+    paths = [slot_path(slot, SITUATION_FIELD) for slot in range(slots, 0, -1)]
+    for path in paths:
+        taken = {state.get(other) for other in paths if other != path} - {None}
+        if state.get(path) not in taken or path in locked_paths:
+            continue
+        banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
+        replacement = _draw(
+            rng, pack, address_of[path], _scope_for(pack, state, path), scene_filter,
+            taken | banned.get(path, set()) | _values_that_would_break(pack, state, path, slots),
+        )
+        if replacement is not None:
+            state[path] = replacement
 
 
 def _redraw_stale_counts(
@@ -1900,10 +2007,9 @@ def _silence_head_noun_repeats(
             value = state.get(path)
             if value is None:
                 continue
-            head = _normalized_head(value)
-            held_by = head_owner.get(head)
+            held_by = head_owner.get(_normalized_head(value))
             if held_by is None:
-                head_owner[head] = name
+                head_owner.update(dict.fromkeys(_named_parts(name, value), name))
                 continue
             if _share_vocabulary(pack, name, held_by):
                 continue
@@ -1930,7 +2036,7 @@ def _silence_head_noun_repeats(
             if replacement is None:
                 continue
             state[path] = replacement
-            head_owner[_normalized_head(replacement)] = name
+            head_owner.update(dict.fromkeys(_named_parts(name, replacement), name))
             # A count scopes on its noun; re-draw it under the new noun.
             partner = pack.entity_fields[name].count_partner
             if partner is not None:
@@ -2137,11 +2243,14 @@ def generate_scene(
     )
     # A locked placement or place state narrows the place the same way: snow
     # on the ground is not a promise a sealed vault can keep.
-    scene_lock_bans = _environments_ruled_out_by_scene_locks(pack, definitions, widgets)
-    if scene_lock_bans and len(subject_bans | scene_lock_bans) < len(
-        pool_options(pack, ENVIRONMENT_FIELD)
+    for lock_bans in (
+        _environments_ruled_out_by_scene_locks(pack, definitions, widgets),
+        _environments_ruled_out_by_relations(
+            pack, definitions, widgets, slots, occupies, promoted, scene_filter
+        ),
     ):
-        subject_bans = subject_bans | scene_lock_bans
+        if len(subject_bans | lock_bans) < len(pool_options(pack, ENVIRONMENT_FIELD)):
+            subject_bans = subject_bans | lock_bans
     state[ENVIRONMENT_FIELD] = _resolve_one(
         rng, pack, environment_def, environment_widget, {}, scene_filter, locked_paths,
         banned=subject_bans,
