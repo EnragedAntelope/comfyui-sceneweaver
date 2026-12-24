@@ -51,7 +51,7 @@ _Last verified: 2026-12-23_
   fantasy and horror, stops rain in deserts, sweeps scenes of two or more subjects,
   shows the run readout in Nodes 2.0 and adds the nodes' help pages ("0.13.0" in
   `docs/architecture.md`). Registry (checked 2026-12-23): 0.11.1 is Active, the
-  first since 0.8.0, and 0.12.0 is still Pending; the versions between carry the recreate code's known false
+  first since 0.8.0, and 0.12.0 and 0.13.0 are Pending; the versions between carry the recreate code's known false
   positive (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
   the `coherence-round-*` branches).
@@ -84,6 +84,9 @@ _Last verified: 2026-12-23_
   broken ringworld was pulled. Not built: an exorcist and a mortician (they
   would only reskin the village priest).
 - **Known gaps:**
+  - Haunted places other than the mausoleum still draw the shared house acts ("groaning as its
+    frame sags"), which are mood more than threat. The mausoleum section in
+    `docs/architecture.md` ("A tomb is not a house") records what rendered as horror.
   - A situation can disagree with the pose a model draws (a fire drake breathing
     fire instead of snapping at a spear) with no text contradiction behind it.
     It is a model-fidelity limit. The one wording fix is direction: an object
