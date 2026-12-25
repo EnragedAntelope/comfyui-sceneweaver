@@ -28,6 +28,7 @@ Three things worth knowing before editing:
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 __all__ = [
     "AMBIGUOUS_SINGULARS",
@@ -113,6 +114,7 @@ def _participle_before_preposition(words: list, index: int) -> bool:
     return bool(_TAIL_RE.match(" " + words[index + 1].group()))
 
 
+@lru_cache(maxsize=4096)
 def _first_boundary(phrase: str) -> int:
     """Index of the first post-modifier that ends the head noun, or -1.
 

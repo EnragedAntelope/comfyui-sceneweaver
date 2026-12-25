@@ -499,3 +499,12 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   "on" and a gate "at" through `ProseSpec.environment_sentences`.
 - **A drawn wired value obeys the scene filter.** The Entity node has no filter; a
   scene that promises "No gore" must mask what the wire drew.
+- **A foreign guest slot belongs to its own pack.** `mask_for_filter` and `mask_for_place`
+  handle filtering and place compatibility for foreign guests; host filter masking, host
+  constraint re-draws, host count re-draws, and host repeat/echo guards must skip foreign
+  guest entity fields so shared value strings cannot corrupt a guest with host vocabulary.
+- **Key process-wide pack caches by pack identity, not slug.** Store `(pack, value)` keyed
+  on `(id(pack), ...)` (matching `_POOL_OPTIONS` and `_BOUND_RULES`), and bound cache size;
+  `user_options` merges and tests construct modified packs sharing the same `slug`.
+- **The scene document records its genre under `_meta["genre"]`.** It is never a top-level
+  key on `prompt_json`, so scripts inspecting a document must read `_meta`.

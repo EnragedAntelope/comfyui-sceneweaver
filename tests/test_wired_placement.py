@@ -1,6 +1,7 @@
 """The place adapts to a wired subject before the subject adapts to the place."""
 from __future__ import annotations
 
+import dataclasses
 import random
 import unittest
 
@@ -8,7 +9,14 @@ from data.fantasy import FANTASY_PACK
 from data.genre import affordances_of, pool_options
 from data.horror import HORROR_PACK
 from data.scifi import SCIFI_PACK
-from engine.scene import JSON_SCHEMA_VERSION, generate_entity, generate_scene
+from data.user_options import merge_user_options
+from engine.foreign import homes, mask_for_filter
+from engine.scene import (
+    JSON_SCHEMA_VERSION,
+    entity_payload,
+    generate_entity,
+    generate_scene,
+)
 from nodes.readout import scene_readout
 
 
@@ -159,3 +167,109 @@ class CrossGenreVocabularyTests(unittest.TestCase):
                             value = entity.get(name)
                             if isinstance(value, str) and value != payload["fields"].get(name):
                                 self.assertIn(value, pool_options(guest, name), name)
+
+    def test_host_filter_does_not_overwrite_foreign_guest_fields(self) -> None:
+        fantasy_payload = entity_payload(
+            "fantasy",
+            {
+                "kind": "undead",
+                "subkind": "skeleton",
+                "surface_detail": "exposed ribs",
+            },
+            locked=(),
+        )
+        _text, document = generate_scene(
+            1, HORROR_PACK, wired_entities={1: fantasy_payload},
+            scene_filter="No gore", entity_count=1,
+        )
+        self.assertEqual(document["entities"][0]["surface_detail"], "exposed ribs")
+
+        horror_payload = entity_payload(
+            "horror",
+            {
+                "kind": "cryptid",
+                "subkind": "mothman",
+                "armament": "barbed stinger",
+                "armament_count": "a pair of",
+            },
+            locked=(),
+        )
+        _text, document = generate_scene(
+            1, SCIFI_PACK, wired_entities={1: horror_payload},
+            scene_filter="Peaceful", entity_count=1,
+        )
+        self.assertEqual(document["entities"][0]["armament"], "barbed stinger")
+        self.assertEqual(document["entities"][0]["armament_count"], "a pair of")
+
+    def test_host_rules_do_not_mutate_overlapping_foreign_guest_values(self) -> None:
+        for host, guest in ((FANTASY_PACK, HORROR_PACK), (HORROR_PACK, FANTASY_PACK)):
+            kind = next(
+                k for k in guest.kinds
+                if "drowned revenant" in guest.pools["subkind"].get(k, ())
+            )
+            payload = entity_payload(
+                guest.slug,
+                {
+                    "kind": kind,
+                    "subkind": "drowned revenant",
+                    "condition": "wild-eyed",
+                    "variant": None,
+                },
+                locked=(),
+            )
+            for place in pool_options(host, "environment")[:15]:
+                with self.subTest(host=host.slug, guest=guest.slug, place=place):
+                    _text, document = generate_scene(
+                        1, host, widgets={"environment": place},
+                        wired_entities={1: payload}, entity_count=1,
+                    )
+                    entity = document["entities"][0]
+                    self.assertEqual(entity["subkind"], "drowned revenant")
+                    self.assertEqual(entity["condition"], "wild-eyed")
+                    self.assertIsNone(entity["variant"])
+
+    def test_mask_for_filter_clears_all_companions_of_masked_field(self) -> None:
+        fields = {
+            "kind": "starship",
+            "emitters": "plasma vent",
+            "emitter_count": "a pair of",
+            "emitter_color": "amber",
+        }
+        pack = dataclasses.replace(
+            SCIFI_PACK,
+            entity_fields={
+                **SCIFI_PACK.entity_fields,
+                "emitters": dataclasses.replace(
+                    SCIFI_PACK.entity_fields["emitters"], tag_scoped=True
+                ),
+            },
+            tags={
+                **SCIFI_PACK.tags,
+                "emitters": {"plasma vent": "conflict_only"},
+            },
+        )
+        mask_for_filter(pack, fields, frozenset(), "Peaceful")
+        self.assertIsNone(fields["emitters"])
+        self.assertIsNone(fields["emitter_count"])
+        self.assertIsNone(fields["emitter_color"])
+
+    def test_homes_cache_distinguishes_modified_pack_with_same_slug(self) -> None:
+        identity = {
+            "kind": "starship",
+            "subkind": "scout ship",
+            "form": "needle hull",
+            "scale": "large",
+        }
+        _ = homes(SCIFI_PACK, identity)
+        merged = merge_user_options(
+            SCIFI_PACK, {"pools": {"environment": {"orbit": ["zzz-custom-orbit"]}}}
+        )
+        modified = dataclasses.replace(
+            merged,
+            place_affordances={
+                **merged.place_affordances,
+                "zzz-custom-orbit": frozenset({"open-space", "vast", "custom-aff"}),
+            },
+        )
+        updated = homes(modified, identity)
+        self.assertTrue(any("custom-aff" in shape for shape in updated))

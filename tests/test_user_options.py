@@ -133,6 +133,17 @@ class BadFileTests(unittest.TestCase):
         merged = self.merge({"pools": {"primary_color": {"_default": "puce"}}})
         self.assertNotIn("puce", pool_for(merged, "primary_color"))
 
+    def test_non_object_top_level_sections_warn_without_crashing(self) -> None:
+        merged = self.merge({"pools": "not a dict", "tags": ["not", "a", "dict"]})
+        self.assertEqual(merged.pools, SCIFI_PACK.pools)
+        self.assertEqual(merged.tags, SCIFI_PACK.tags)
+
+        merged = self.merge({
+            "pools": {"primary_color": {"_default": [CUSTOM_COLOUR]}},
+            "tags": ["bad"],
+        })
+        self.assertIn(CUSTOM_COLOUR, pool_for(merged, "primary_color"))
+
     def test_an_unknown_tag_leaves_the_value_neutral(self) -> None:
         merged = self.merge({"tags": {"situation": {"orbiting": "spooky"}}})
         self.assertNotEqual(merged.tags["situation"].get("orbiting"), "spooky")

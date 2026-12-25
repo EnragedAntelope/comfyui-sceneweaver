@@ -200,6 +200,37 @@ test("the search overlay is scoped by the whole chain, not just by kind", async 
   assert.deepEqual(items(), ["Random", "needle hull", "None"]);
 });
 
+test("the search overlay keeps an out-of-scope current value selectable", async () => {
+  const node = await createNode(EXTENSION, SCENE_NODE);
+  const form = widget(node, "entity1_form");
+  form.value = "saucer";
+  widget(node, "entity1_kind").value = "vessel";
+  widget(node, "entity1_kind").callback("vessel");
+  widget(node, "entity1_subkind").value = "courier";
+  widget(node, "entity1_subkind").callback("courier");
+
+  form.onClick({ e: clickAt(node, 100), node, canvas: null });
+  assert.ok(items().includes("saucer"));
+  assert.ok(items().includes("needle hull"));
+});
+
+test("installSearch falls through to the original onClick when the field has no spec", async () => {
+  const node = makeFakeNode(SCENE_NODE);
+  const form = node.widgets.find((w) => w.name === "entity1_form");
+  let native = 0;
+  form.onClick = () => {
+    native += 1;
+  };
+  const emptySpec = structuredClone(specFor(SCENE_NODE));
+  emptySpec.fields = { entity1_form: emptySpec.fields.entity1_form };
+  sw.setupNode(node, emptySpec);
+  // Remove field descriptor after wrapper installation to exercise the fallback path.
+  delete emptySpec.fields.entity1_form;
+  form.onClick({ e: clickAt(node, 100), node, canvas: null });
+  assert.equal(overlay(), null);
+  assert.equal(native, 1);
+});
+
 test("narrowing keeps the current value even when the new chain excludes it", async () => {
   const node = await createNode(EXTENSION, SCENE_NODE);
   const form = widget(node, "entity1_form");

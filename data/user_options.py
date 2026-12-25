@@ -348,6 +348,18 @@ def _merge_tags(pack: GenrePack, requested: Mapping[str, Any]) -> dict[str, dict
     return tags
 
 
+def _mapping_section(document: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+    raw = document.get(key)
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        _LOG.warning(
+            "sceneweaver: user options %r must be a JSON object; skipping it", key
+        )
+        return {}
+    return raw
+
+
 def merge_user_options(
     pack: GenrePack, document: Mapping[str, Any], sections: "tuple[str, ...]" = ()
 ) -> GenrePack:
@@ -356,8 +368,8 @@ def merge_user_options(
     Split from :func:`apply_user_options` so a test can merge a document without
     a file on disk, and so the file-reading and the merging fail independently.
     """
-    pools, groups, bands = _merge_pools(pack, document.get("pools") or {})
-    tags = _merge_tags(pack, document.get("tags") or {})
+    pools, groups, bands = _merge_pools(pack, _mapping_section(document, "pools"))
+    tags = _merge_tags(pack, _mapping_section(document, "tags"))
     # A key starting with "_" is a comment: JSON has none, and the shipped
     # example file uses "_README" for its instructions.
     unknown = {k for k in document if not k.startswith("_")} - {"pools", "tags"} - set(sections)

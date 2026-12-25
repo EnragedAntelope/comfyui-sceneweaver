@@ -29,6 +29,7 @@ try:
         bind_address,
         blocked_stances,
         pool_for,
+        pool_options,
         resolved_needs,
         slot_path,
         stances_fit,
@@ -49,6 +50,7 @@ except ImportError:  # pragma: no cover -- standalone/test context
         bind_address,
         blocked_stances,
         pool_for,
+        pool_options,
         resolved_needs,
         slot_path,
         stances_fit,
@@ -115,7 +117,15 @@ def guest_pack(host: GenrePack, payload: "Mapping[str, Any] | None") -> "GenrePa
     genre = payload.get("genre")
     if not genre or genre == host.slug:
         return None
-    return registered_pack(genre)
+    guest = registered_pack(genre)
+    if guest is None:
+        return None
+    fields = payload.get("fields")
+    if isinstance(fields, Mapping):
+        kind = fields.get(KIND_FIELD)
+        if kind is not None and kind not in pool_options(guest, KIND_FIELD):
+            return None
+    return guest
 
 
 def voice_of(entity_genre: "str | None", host: GenrePack) -> GenrePack:
@@ -127,11 +137,26 @@ def voice_of(entity_genre: "str | None", host: GenrePack) -> GenrePack:
     return host
 
 
+_PACK_CACHE_LIMIT = 64
+_STANCE_WORDS_CACHE: "dict[int, tuple[GenrePack, frozenset[str]]]" = {}
+_AFFORDANCE_WORDS_CACHE: "dict[int, tuple[GenrePack, frozenset[str]]]" = {}
+_ENTITY_RULES_CACHE: "dict[int, tuple[GenrePack, tuple]]" = {}
+_SITUATION_RULES_CACHE: "dict[int, tuple[GenrePack, tuple]]" = {}
+_HOMES_CACHE_LIMIT = 4096
+
+
 def _host_stance_words(host: GenrePack) -> "frozenset[str]":
+    entry = _STANCE_WORDS_CACHE.get(id(host))
+    if entry is not None and entry[0] is host:
+        return entry[1]
     words: set[str] = set()
     for stances in host.place_stances.values():
         words |= set(stances)
-    return frozenset(words)
+    result = frozenset(words)
+    if len(_STANCE_WORDS_CACHE) >= _PACK_CACHE_LIMIT:
+        _STANCE_WORDS_CACHE.clear()
+    _STANCE_WORDS_CACHE[id(host)] = (host, result)
+    return result
 
 
 def translate_stances(stances: "frozenset[str] | set[str]", host: GenrePack) -> "frozenset[str]":
@@ -147,10 +172,17 @@ def translate_stances(stances: "frozenset[str] | set[str]", host: GenrePack) -> 
 
 
 def _host_affordance_words(host: GenrePack) -> "frozenset[str]":
+    entry = _AFFORDANCE_WORDS_CACHE.get(id(host))
+    if entry is not None and entry[0] is host:
+        return entry[1]
     words: set[str] = set()
     for affordances in host.place_affordances.values():
         words |= set(affordances)
-    return frozenset(words)
+    result = frozenset(words)
+    if len(_AFFORDANCE_WORDS_CACHE) >= _PACK_CACHE_LIMIT:
+        _AFFORDANCE_WORDS_CACHE.clear()
+    _AFFORDANCE_WORDS_CACHE[id(host)] = (host, result)
+    return result
 
 
 def _guest_scope(guest: GenrePack, fields: Mapping[str, "str | None"]) -> dict[str, "str | None"]:
@@ -265,7 +297,7 @@ def _places(pack: GenrePack) -> "tuple[str, ...]":
     ))
 
 
-_HOMES_CACHE: dict[tuple, tuple] = {}
+_HOMES_CACHE: "dict[tuple, tuple[GenrePack, tuple]]" = {}
 
 
 def homes(guest: GenrePack, fields: Mapping[str, "str | None"]) -> "tuple[frozenset[str], ...]":
@@ -279,19 +311,24 @@ def homes(guest: GenrePack, fields: Mapping[str, "str | None"]) -> "tuple[frozen
     and cloud, so all three shared only "vast", and it was drawn resting in a
     dwarven great hall (#1256).
     """
-    # Only what placement reads: keyed on every drawn field, the cache never hit
-    # and grew by one entry a scene.
-    key = (guest.slug, tuple(
+    # Keyed by pack identity (not slug) so a modified pack sharing a slug never
+    # reads stale homes; only placement fields are included so the cache hits.
+    key = (id(guest), tuple(
         fields.get(name) for name in (*sorted(_IDENTITY_FIELDS), type_field(guest))
     ))
-    if key not in _HOMES_CACHE:
-        kind = fields.get(KIND_FIELD)
-        _HOMES_CACHE[key] = tuple(dict.fromkeys(
-            affordances_of(guest, place) for place in _places(guest)
-            if (not kind or kind in pool_for(guest, KIND_FIELD, {ENVIRONMENT_FIELD: place}))
-            and guest_fits_place(guest, guest, fields, place)
-        ))
-    return _HOMES_CACHE[key]
+    entry = _HOMES_CACHE.get(key)
+    if entry is not None and entry[0] is guest:
+        return entry[1]
+    kind = fields.get(KIND_FIELD)
+    result = tuple(dict.fromkeys(
+        affordances_of(guest, place) for place in _places(guest)
+        if (not kind or kind in pool_for(guest, KIND_FIELD, {ENVIRONMENT_FIELD: place}))
+        and guest_fits_place(guest, guest, fields, place)
+    ))
+    if len(_HOMES_CACHE) >= _HOMES_CACHE_LIMIT:
+        _HOMES_CACHE.clear()
+    _HOMES_CACHE[key] = (guest, result)
+    return result
 
 
 def habitat_score(
@@ -461,9 +498,9 @@ def mask_for_filter(
         if tag_for(guest, name, value) in permitted:
             continue
         fields[name] = None
-        partner = guest.counts.get(name)
-        if partner and partner not in chosen:
-            fields[partner] = None
+        for other, other_spec in guest.entity_fields.items():
+            if other_spec.renders_with == name and other not in chosen:
+                fields[other] = None
 
 
 def mask_for_place(
@@ -506,6 +543,9 @@ def _entity_state(guest: GenrePack, fields: Mapping[str, "str | None"]) -> dict[
 
 def _entity_rules(guest: GenrePack) -> tuple:
     """The guest's rules that bind to one slot -- relation-pair rules have no pair here."""
+    entry = _ENTITY_RULES_CACHE.get(id(guest))
+    if entry is not None and entry[0] is guest:
+        return entry[1]
     rules = []
     for rule in guest.all_constraints:
         try:
@@ -515,7 +555,42 @@ def _entity_rules(guest: GenrePack) -> tuple:
         except ValueError:
             continue
         rules.append(rule)
-    return tuple(rules)
+    result = tuple(rules)
+    if len(_ENTITY_RULES_CACHE) >= _PACK_CACHE_LIMIT:
+        _ENTITY_RULES_CACHE.clear()
+    _ENTITY_RULES_CACHE[id(guest)] = (guest, result)
+    return result
+
+
+def _situation_rules(guest: GenrePack) -> tuple:
+    """Pre-bound single-slot rules involving situation, cached by pack identity."""
+    entry = _SITUATION_RULES_CACHE.get(id(guest))
+    if entry is not None and entry[0] is guest:
+        return entry[1]
+    situation = slot_path(_GUEST_SLOT, SITUATION_FIELD)
+    bound = []
+    for rule in _entity_rules(guest):
+        trigger = bind_address(rule.field, _GUEST_SLOT, None)
+        acted_on = rule.excludes_field if rule.type == RULE_EXCLUDE else rule.requires_field
+        if not acted_on:
+            continue
+        target = bind_address(acted_on, _GUEST_SLOT, None)
+        if trigger != situation and target != situation:
+            continue
+        allowed = (
+            (frozenset(rule.requires_values) if rule.requires_values
+             else frozenset({rule.requires_value}))
+            if rule.type != RULE_EXCLUDE else frozenset()
+        )
+        bound.append((
+            rule.type, trigger, target, frozenset(rule.triggers),
+            frozenset(rule.excludes_values), allowed,
+        ))
+    result = tuple(bound)
+    if len(_SITUATION_RULES_CACHE) >= _PACK_CACHE_LIMIT:
+        _SITUATION_RULES_CACHE.clear()
+    _SITUATION_RULES_CACHE[id(guest)] = (guest, result)
+    return result
 
 
 def _act_allowed_by_entity(
@@ -529,22 +604,21 @@ def _act_allowed_by_entity(
     here -- the environment is the host's -- and are handled by the place check.
     """
     situation = slot_path(_GUEST_SLOT, SITUATION_FIELD)
-    for rule in _entity_rules(guest):
-        trigger = bind_address(rule.field, _GUEST_SLOT, None)
-        if rule.type == RULE_EXCLUDE:
-            target = bind_address(rule.excludes_field or "", _GUEST_SLOT, None)
-            if target == situation and act in rule.excludes_values:
-                if trigger != situation and state.get(trigger) in rule.triggers:
+    for rule_type, trigger, target, triggers, excludes_values, allowed in _situation_rules(guest):
+        if rule_type == RULE_EXCLUDE:
+            if target == situation and act in excludes_values:
+                if trigger != situation and state.get(trigger) in triggers:
                     return False
-            if trigger == situation and act in rule.triggers:
-                if state.get(target) in rule.excludes_values:
+            if trigger == situation and act in triggers:
+                if state.get(target) in excludes_values:
                     return False
-        elif trigger == situation and act in rule.triggers and rule.requires_field:
-            target = bind_address(rule.requires_field, _GUEST_SLOT, None)
+        elif trigger == situation and act in triggers:
             if target.startswith(ENVIRONMENT_FIELD):
                 return False
-            allowed = set(rule.requires_values) if rule.requires_values else {rule.requires_value}
             if state.get(target) not in allowed:
+                return False
+        elif target == situation and trigger != situation and state.get(trigger) in triggers:
+            if act not in allowed:
                 return False
     return True
 

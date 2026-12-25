@@ -453,6 +453,7 @@ export function openFieldSearch(node, widget, spec, anchor) {
 
   const scopeValues = scopeValuesFor(spec, node, widget.name);
   const values = scopedChoices(spec, widget.name, scopeValues) ?? [];
+  if (widget.value != null && !values.includes(widget.value)) values.push(widget.value);
 
   const overlay = document.createElement("div");
   overlay.className = OVERLAY_CLASS;
@@ -554,8 +555,7 @@ function installSearch(node, spec, widget) {
       x: event?.clientX ?? event?.canvasX ?? 0,
       y: event?.clientY ?? event?.canvasY ?? 0,
     };
-    openFieldSearch(hostNode, widget, spec, anchor);
-    return true;
+    return Boolean(openFieldSearch(hostNode, widget, spec, anchor));
   };
 
   const originalClick = widget.onClick;
@@ -683,6 +683,8 @@ function loadStyles() {
  * the widget array is never touched.
  */
 export function syncFace(node, spec) {
+  const setAll = spec.set_all && widgetMap(node).get(spec.set_all.key);
+  if (setAll && setAll.value !== spec.set_all.off) setAll.value = spec.set_all.off;
   applyEveryKindScope(node, spec);
   applyEveryScopeNarrowing(node, spec);
   applyCompactFace(node, spec);

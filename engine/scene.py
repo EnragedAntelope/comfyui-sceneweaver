@@ -1392,7 +1392,7 @@ def _bound_rules(pack: GenrePack, slots: int) -> tuple:
             rule,
             bind_address(rule.field, slot, pair),
             bind_address(acted_on, slot, pair),
-            rule.triggers,
+            frozenset(rule.triggers),
         ))
     bound = tuple(bound)
     if len(_BOUND_RULES) >= _BOUND_RULES_LIMIT:
@@ -1586,6 +1586,7 @@ def _redraw_triggers(
     banned: "Mapping[str, set[str]]",
     sticky_bans: "Mapping[str, frozenset[str]]",
     nulled: "set[str]",
+    guest_entity_paths: "frozenset[str]" = frozenset(),
 ) -> bool:
     """Re-draw each unlocked field whose value makes a rule forbid locked ``target``.
 
@@ -1605,6 +1606,7 @@ def _redraw_triggers(
             (trigger, triggers)
             for rule, trigger, bound_target, triggers in _bound_rules(pack, slots)
             if bound_target == target and trigger not in locked_paths
+            and trigger not in guest_entity_paths
             and state.get(trigger) in triggers and _rule_breaks(rule, current)
             and trigger in address_of
         ]
@@ -1670,6 +1672,8 @@ def _apply_constraints(
     slots: int,
     warnings: list[str],
     sticky_bans: "Mapping[str, frozenset[str]] | None" = None,
+    guest_slots: "frozenset[int]" = frozenset(),
+    auto_locked: "frozenset[str]" = frozenset(),
 ) -> None:
     """Drive ``state`` to a constraint fixed point, in place.
 
@@ -1682,6 +1686,11 @@ def _apply_constraints(
     them would leave nothing to draw.
     """
     sticky_bans = sticky_bans or {}
+    guest_entity_paths = frozenset(
+        slot_path(slot, name)
+        for slot in guest_slots
+        for name in pack.entity_fields
+    )
     # A locked count or light colour needs the noun it rides: a rule that would
     # silence the noun ("petrified" shows no light) re-draws its trigger instead.
     locked_paths = locked_paths | {
@@ -1712,6 +1721,11 @@ def _apply_constraints(
             # still has an empty target to fill. Banned targets keep their order,
             # so a scene no requirement touches draws exactly as it did.
             for target in [*banned, *sorted(required - set(banned))]:
+                if target in guest_entity_paths:
+                    # A foreign guest belongs to its own pack; host rules never
+                    # overwrite or clear its entity fields (mask_for_place already
+                    # checked place and trait compatibility).
+                    continue
                 forbidden = banned.get(target, set())
                 current = state.get(target)
                 if current is None:
@@ -1732,6 +1746,7 @@ def _apply_constraints(
                     if _redraw_triggers(
                         rng, pack, state, address_of, locked_paths, scene_filter,
                         slots, target, banned, sticky_bans, nulled,
+                        guest_entity_paths=guest_entity_paths,
                     ):
                         changed = True
                         # The rest of this pass judges the scene as it now is: against
@@ -1849,12 +1864,18 @@ def _apply_constraints(
             break
 
     _silence_head_noun_repeats(
-        pack, state, address_of, locked_paths, rng, scene_filter, slots
+        pack, state, address_of, locked_paths, rng, scene_filter, slots,
+        guest_slots=guest_slots,
     )
     _redraw_twin_acts(pack, state, address_of, locked_paths, rng, scene_filter, slots)
-    _redraw_stale_counts(pack, state, address_of, locked_paths, rng, scene_filter, slots)
-    _silence_word_echoes(pack, state, locked_paths, slots)
-    _warn_broken_locks(pack, state, locked_paths, slots, warnings)
+    _redraw_stale_counts(
+        pack, state, address_of, locked_paths, rng, scene_filter, slots,
+        guest_slots=guest_slots,
+    )
+    _silence_word_echoes(pack, state, locked_paths, slots, guest_slots=guest_slots)
+    _warn_broken_locks(
+        pack, state, locked_paths - auto_locked - guest_entity_paths, slots, warnings
+    )
 
 
 def _redraw_twin_acts(
@@ -1893,6 +1914,7 @@ def _redraw_stale_counts(
     rng: random.Random,
     scene_filter: str,
     slots: int,
+    guest_slots: "frozenset[int]" = frozenset(),
 ) -> None:
     """Re-draw a count its noun's pool no longer offers.
 
@@ -1903,6 +1925,8 @@ def _redraw_stale_counts(
     the count is stale, so every other scene is unchanged.
     """
     for slot in range(1, slots + 1):
+        if slot in guest_slots:
+            continue
         # Noun to count only: ``count_partner`` names both ends, and read from the
         # count's side it re-drew a wired guest's noun ("finned tail") from the
         # host's stranger pool, which never holds it.
@@ -1937,7 +1961,11 @@ def _shares_word(a: str, b: str) -> bool:
 
 
 def _silence_word_echoes(
-    pack: GenrePack, state: dict[str, str | None], locked_paths: "set[str]", slots: int
+    pack: GenrePack,
+    state: dict[str, str | None],
+    locked_paths: "set[str]",
+    slots: int,
+    guest_slots: "frozenset[int]" = frozenset(),
 ) -> None:
     """Silence a word the phrase it joins already says, in the state so the JSON agrees.
 
@@ -1947,6 +1975,8 @@ def _silence_word_echoes(
     companion that shares one with its host, go unsaid.
     """
     for slot in range(1, slots + 1):
+        if slot in guest_slots:
+            continue
         fields = {name: state.get(slot_path(slot, name)) for name in pack.entity_fields}
         if fields.get(KIND_FIELD) is None:
             continue
@@ -1984,6 +2014,7 @@ def _silence_head_noun_repeats(
     rng: random.Random,
     scene_filter: str,
     slots: int,
+    guest_slots: "frozenset[int]" = frozenset(),
 ) -> None:
     """Re-run the head-noun guard after the constraint pass, over each occupied slot.
 
@@ -1995,6 +2026,8 @@ def _silence_head_noun_repeats(
     """
     constraint_banned = _banned_by_state(pack, state, address_of, scene_filter, slots)
     for slot in range(1, slots + 1):
+        if slot in guest_slots:
+            continue
         if state.get(slot_path(slot, KIND_FIELD)) is None:
             continue
         head_owner: dict[str, str] = {}
@@ -2223,6 +2256,7 @@ def generate_scene(
     # 4-5. Resolve, with the filter already masking every pool.
     state: dict[str, str | None] = {}
     locked_paths: set[str] = set()
+    auto_locked: set[str] = set()
     sources: dict[int, str] = {}
     genres: dict[int, str] = {}
     per_slot_locked: dict[int, set[str]] = {}
@@ -2312,7 +2346,8 @@ def generate_scene(
                 if name in chosen:
                     locked_paths.add(path)
                     locked_here.add(name)
-            _mask_drawn_wired_values(rng, pack, state, address_of, slot, chosen, scene_filter)
+            if guest is None:
+                _mask_drawn_wired_values(rng, pack, state, address_of, slot, chosen, scene_filter)
             if lost:
                 overridden.extend(lost)
                 message = (
@@ -2350,6 +2385,7 @@ def generate_scene(
         if guest_act is not None:
             state[situation_path] = guest_act
             locked_paths.add(situation_path)
+            auto_locked.add(situation_path)
         else:
             state[situation_path] = (
                 _resolve_one(
@@ -2377,18 +2413,23 @@ def generate_scene(
         )
 
     # A locked value that the filter would have masked survives, and says so.
-    _warn_masked_locks(pack, state, address_of, locked_paths, scene_filter, warnings)
+    _warn_masked_locks(pack, state, address_of, locked_paths - auto_locked, scene_filter, warnings)
 
     # 6. Constraints.
     if guest_slot is not None and state[ENVIRONMENT_FIELD] not in subject_bans:
         # The place was chosen to hold the guest, so a native subject's rule
         # re-draws that subject, not the place: a generation ship's rule put a
         # pale crawler in high polar orbit.
+        if ENVIRONMENT_FIELD not in locked_paths:
+            auto_locked.add(ENVIRONMENT_FIELD)
         locked_paths.add(ENVIRONMENT_FIELD)
+    guest_slots = frozenset(guests)
     _apply_constraints(
         rng, pack, state, address_of, locked_paths,
         scene_filter, slots, warnings,
         sticky_bans={ENVIRONMENT_FIELD: subject_bans},
+        guest_slots=guest_slots,
+        auto_locked=frozenset(auto_locked),
     )
 
     # A wired field the user did NOT choose can be re-drawn by a rule; when the
@@ -2443,7 +2484,10 @@ def generate_scene(
     entities: list[ResolvedEntity] = []
     for position, slot in enumerate(occupied, start=1):
         voice = guests[slot][0] if slot in guests else pack
-        values = {name: state.get(slot_path(slot, name)) for name in voice.entity_fields}
+        values = (
+            dict(guests[slot][1]) if slot in guests
+            else {name: state.get(slot_path(slot, name)) for name in voice.entity_fields}
+        )
         wired = sources[slot] == SOURCE_WIRED
         archetype = _archetype_for(voice, values)
         values = apply_budget(
@@ -2454,10 +2498,13 @@ def generate_scene(
             budget=allowance_for(len(occupied), 1 if wired else position),
             archetype=archetype,
             locked=per_slot_locked[slot],
-            # The fields this slot actually shows a dropdown for. A wired slot
-            # is described by its wire, not by its widgets, so it passes none
-            # and spends the whole allowance on the pack's own priority.
-            visible=frozenset() if wired else _visible_fields(pack, widget_defs, slot),
+            # The fields this slot actually shows a dropdown for. A wired or
+            # guest slot is not described by host widgets, so it passes none
+            # and spends the whole allowance on its own pack's priority.
+            visible=(
+                frozenset() if wired or slot in guests
+                else _visible_fields(pack, widget_defs, slot)
+            ),
             omits=archetype.omits if archetype is not None else frozenset(),
             wired=wired,
             rng=rng,
@@ -2668,7 +2715,7 @@ def _to_json(pack: GenrePack, scene: ResolvedScene) -> dict[str, Any]:
             "genre": entity.genre,
             "archetype": archetype_name_for(
                 voice_of(entity.genre, pack),
-                {name: entity.get(name) for name in pack.entity_fields},
+                entity.fields,
             ),
         }
         for name in pack.entity_fields:

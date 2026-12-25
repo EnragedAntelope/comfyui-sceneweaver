@@ -42,15 +42,20 @@ _PROGRESS = 2000
 #: Read from the document rather than the entity record.
 _SCENE_FIELDS = (G.CONTEXT_FIELD, G.ENVIRONMENT_FIELD)
 
+def _fields_for(pack) -> tuple[str, ...]:
+    """Every field the sweep counts for ``pack``."""
+    return tuple(sorted(
+        {name for name, spec in pack.entity_fields.items()
+         if spec.renders_with is None and name != G.KIND_FIELD}
+        | {G.SITUATION_FIELD}
+        | set(_SCENE_FIELDS)
+    ))
+
+
 #: Every field the sweep counts: a head field of the entity, plus situation and the two
 #: scene fields. ``situation`` is a scene field in this pack but is stored per entity, so
 #: it is read from the record like the rest.
-FIELDS = tuple(sorted(
-    {name for name, spec in P.entity_fields.items()
-     if spec.renders_with is None and name != G.KIND_FIELD}
-    | {G.SITUATION_FIELD}
-    | set(_SCENE_FIELDS)
-))
+FIELDS = _fields_for(P)
 
 
 def _exempt(field, value, reach):
@@ -212,11 +217,13 @@ def main(argv: "list[str] | None" = None) -> int:
     parser.add_argument("--seed", type=int, default=4242, help="sweep seed (--variety)")
     parser.add_argument("--pack", choices=("scifi", "fantasy", "horror"), default="scifi")
     args = parser.parse_args(argv)
+    global P, FIELDS
     if args.pack == "fantasy":
-        global P
         from data.fantasy import FANTASY_PACK as P  # noqa: PLW0603
+        FIELDS = _fields_for(P)
     elif args.pack == "horror":
         from data.horror import HORROR_PACK as P  # noqa: PLW0603
+        FIELDS = _fields_for(P)
     logging.getLogger("sceneweaver").setLevel(logging.ERROR)
     if args.explain:
         return _explain(args.explain)
