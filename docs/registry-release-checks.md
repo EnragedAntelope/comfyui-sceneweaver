@@ -37,8 +37,10 @@ the pack's replacement, and the `connect` call the scanner matched, are gone.
 At its publish (2026-12-16) 0.11.1 was Pending and 0.11.0 had joined the
 Flagged list. 0.11.1 is Active (checked 2026-12-22), so dropping the call cleared
 the scan and the review request has nothing left to ask for SceneWeaver.
-The request stays open for Stylebook, whose newer releases are Flagged.
-0.12.0 and 0.13.0 are Pending (checked 2026-12-23), 0.13.0 minutes after its publish.
+
+Every version up to 0.13.0 is Active (checked 2026-12-26): the review cleared the
+flagged ones as `policy-v0.10: reviewed-safe`, and the request is closed. 0.14.0 was
+Pending minutes after its publish.
 
 Review request: https://github.com/Comfy-Org/registry-backend/issues/296
 
