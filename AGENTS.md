@@ -53,11 +53,9 @@ _Last verified: 2026-12-26_
   `docs/architecture.md`). 0.14.0 is Round XXXIV: new places, subjects and Place states in
   all three packs, only what rendered well, and the removal of every haunted object but the
   dolls, plus the fixes that keep a guest of another genre whole ("0.14.0" in `docs/architecture.md`, verdicts in
-  `docs/round-xxxiv-render-status.md`). Registry (checked 2026-12-23): 0.11.1 is Active, the
-  first since 0.8.0, and 0.12.0 and 0.13.0 are Pending; the versions between carry the recreate code's known false
-  positive (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
-  the full pre-release history stays local (a git bundle outside the repo, and
-  the `coherence-round-*` branches).
+  `docs/round-xxxiv-render-status.md`). Registry (checked 2026-12-26): 0.14.0 is Pending and every
+  earlier version is Active (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
+  the full pre-release history stays local (a git bundle outside the repo).
 - **Works:** both node classes per genre register through the V3
   `comfy_entrypoint`; the output is prose built from genre-authored sentences;
   coherence is declared (affordances, needs, traits, stances, cardinality, tiers)
