@@ -39,6 +39,15 @@ test("onConfigure relabels and narrows a node whose values were restored without
   assert.equal(widget(node, "entity1_emitter_count").label, "Engine count 1");
 });
 
+test("onConfigure resets a mid-action set_all_fields value back to Off", async () => {
+  const FakeType = await driveBeforeRegisterNodeDef(EXTENSION, SCENE_NODE);
+  const node = makeFakeNode(SCENE_NODE);
+  FakeType.prototype.onNodeCreated.call(node);
+  widget(node, "set_all_fields").value = "Clear all";
+  FakeType.prototype.onConfigure.call(node);
+  assert.equal(widget(node, "set_all_fields").value, "Off");
+});
+
 test("a connection change re-derives the face too", async () => {
   const FakeType = await driveBeforeRegisterNodeDef(EXTENSION, SCENE_NODE);
   const node = makeFakeNode(SCENE_NODE);

@@ -354,6 +354,7 @@ WILLED = frozenset({
     "charging at", "approaching", "leading", "taming", "healing", "bowing before",
     "parleying with", "reaching for", "cornering", "dragging", "feeding on", "luring",
     "worshipping", "carrying off", "mimicking", "summoning", "warding off",
+    "salvaging",
 })
 AT_SPEED = frozenset({
     "attacking", "pursuing", "hunting", "stalking", "fleeing from", "closing on", "charging at",

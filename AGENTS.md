@@ -8,9 +8,9 @@ genre is a data module and two registration lines.
 
 ## Current state
 
-_Last verified: 2026-12-23_
+_Last verified: 2026-12-26_
 
-- **Status:** `main` is v0.13.0, released on GitHub and published to the ComfyUI
+- **Status:** `main` is v0.14.0, released on GitHub and published to the ComfyUI
   Registry by `publish.yml`; all three genres on one coherence engine. 0.6.0
   added user_options keys that follow the scope chain, a working recreate, the
   speedup and gates, a content round in all three packs, and two render-test
@@ -50,7 +50,10 @@ _Last verified: 2026-12-23_
   has, gives every type that can flee an act for it, adds night as a Place state in
   fantasy and horror, stops rain in deserts, sweeps scenes of two or more subjects,
   shows the run readout in Nodes 2.0 and adds the nodes' help pages ("0.13.0" in
-  `docs/architecture.md`). Registry (checked 2026-12-23): 0.11.1 is Active, the
+  `docs/architecture.md`). 0.14.0 is Round XXXIV: new places, subjects and Place states in
+  all three packs, only what rendered well, and the removal of every haunted object but the
+  dolls, plus the fixes that keep a guest of another genre whole ("0.14.0" in `docs/architecture.md`, verdicts in
+  `docs/round-xxxiv-render-status.md`). Registry (checked 2026-12-23): 0.11.1 is Active, the
   first since 0.8.0, and 0.12.0 and 0.13.0 are Pending; the versions between carry the recreate code's known false
   positive (see `docs/registry-release-checks.md`). The repo is public at `EnragedAntelope/comfyui-sceneweaver`;
   the full pre-release history stays local (a git bundle outside the repo, and
@@ -94,7 +97,7 @@ _Last verified: 2026-12-23_
   - Small alien creatures still name limbs, a natural weapon, senses and a mouth
     by design, so a render can show odd protrusions. Watch small creatures.
   - `scripts/reach_audit.py --gate` samples, so a low seed count lists rare
-    place-and-kind combinations as never drawn; use 60000 seeds. CI does not run it.
+    place-and-kind combinations as never drawn; use 90000 seeds. CI does not run it.
   - `concern_audit.py` is sci-fi only, by design: it replays the frozen
     `concern_flags*` of reported sci-fi batches, and fantasy and horror have
     none. Every other audit and sweep takes `--pack`; `replay_batch.py`
@@ -109,8 +112,8 @@ _Last verified: 2026-12-23_
     its section; 0.9.0 renames the values tabled in "Round XXXII"; 0.10.0
     renames one sci-fi act, listed in "Round XXXII content"; 0.10.1 renames two
     horror acts and drops one, listed in its section; 0.12.0 replaces the acts listed
-    in `docs/round-xxxiii-render-status.md`; 0.13.0 renames the values
-    tabled in its section). Release notes live in commit messages, never in
+    in `docs/round-xxxiii-render-status.md`; 0.13.0 and 0.14.0 rename or remove the
+    values tabled in their sections). Release notes live in commit messages, never in
     the README (maintainer's rule).
   - Cross-genre trait conflicts fail open: a wired foreign entity carries no
     traits into the host scene (`docs/genre-roadmap.md` proposes carrying them). A
@@ -183,9 +186,9 @@ Before publishing or investigating Manager visibility, read
 python -m unittest discover -s tests -t . -v
 pytest tests
 python tests/validate_data.py
-python scripts/reach_audit.py --pack scifi --gate --seeds 60000
-python scripts/reach_audit.py --pack fantasy --gate --seeds 60000
-python scripts/reach_audit.py --pack horror --gate --seeds 60000
+python scripts/reach_audit.py --pack scifi --gate --seeds 90000
+python scripts/reach_audit.py --pack fantasy --gate --seeds 90000
+python scripts/reach_audit.py --pack horror --gate --seeds 90000
 python scripts/sample_distribution.py --seeds 1000
 python scripts/sample_distribution.py --pack fantasy --seeds 1000
 python scripts/sample_distribution.py --pack horror --seeds 1000
@@ -376,6 +379,11 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   or asleep joins `_AWAY_ACTS` or `_ASLEEP_ACTS`, or a sleeper goes hunting; one of breaking
   down or of settled work must open with words `_HELPLESS_ACTS` or `_BUSY_ACTS` list. An act that could
   be a getaway joins `_FLIGHT_ACTS`; only those go with "fleeing from" and "hiding from".
+- **Render a new type unlocked, and drop what is only passable.** A new subkind with no pool of its
+  own borrows its group's body and every gate still passes. Give it its own body, render it in random
+  scenes, and ship it only if it draws its name ("0.14.0").
+- **No haunted antiques.** A clock, mirror, box or chair renders as a still life. The horror
+  objects are things with a face; do not add others back.
 - **A type is made of what its name says.** A pool keyed by group or kind gave a clay golem cast
   iron and an ocean world gravel. A type named for a substance or missing a common part
   (windows, a chimney, a roof) gets its own pool or a `...less-type` trait; its colours too.
@@ -499,3 +507,12 @@ that reads a gitignored file passes locally and fails on a clean checkout.
   "on" and a gate "at" through `ProseSpec.environment_sentences`.
 - **A drawn wired value obeys the scene filter.** The Entity node has no filter; a
   scene that promises "No gore" must mask what the wire drew.
+- **A foreign guest slot belongs to its own pack.** `mask_for_filter` and `mask_for_place`
+  handle filtering and place compatibility for foreign guests; host filter masking, host
+  constraint re-draws, host count re-draws, and host repeat/echo guards must skip foreign
+  guest entity fields so shared value strings cannot corrupt a guest with host vocabulary.
+- **Key process-wide pack caches by pack identity, not slug.** Store `(pack, value)` keyed
+  on `(id(pack), ...)` (matching `_POOL_OPTIONS` and `_BOUND_RULES`), and bound cache size;
+  `user_options` merges and tests construct modified packs sharing the same `slug`.
+- **The scene document records its genre under `_meta["genre"]`.** It is never a top-level
+  key on `prompt_json`, so scripts inspecting a document must read `_meta`.
