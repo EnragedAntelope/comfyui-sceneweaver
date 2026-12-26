@@ -3709,7 +3709,79 @@ Renamed or replaced; a workflow that locked one reports "value not in list":
 | horror act | cringing away from a priest's raised crucifix | cringing away from a priest who holds up a crucifix | the priest was left out |
 | fantasy act | spinning a weathervane wildly | spinning the weathervane on top of a barn | it was held in the hand like a spear |
 
-A music box and a puzzle box are never "large".
 A "ruined keep" is never "newly built", "pristine" or "gleaming" (`ruined-type`).
 Fantasy vessels gain a dormant act, "half-covered by a rotting canvas sheet": two
 derelicts in a courtyard had one act between them.
+
+## 0.14.0: Round XXXIV content
+
+New places, subjects, looks and Place states in all three packs, from a long list of
+parked ideas. [round-xxxiv-render-status.md](round-xxxiv-render-status.md) has each entry's
+render verdict, and the ideas that were dropped or never built. An entry that was only
+coherent did not ship: it also had to draw what its name says, and be worth looking at.
+
+### What the round taught
+
+* **A new type speaks its group's body.** A subkind with no pool of its own takes its
+  group's or kind's, and every gate passes. A paper-thin apparition was "a hunched body",
+  a glass knight was clad in iron. Give a new type its own form, material, parts and acts,
+  or read a few dozen of its scenes and prove that the shared ones fit.
+* **An antique is not a horror scene.** The haunted objects were rendered in unlocked
+  scenes: a clock, a mirror, a picture, a chair or a box is drawn as a still life, and the
+  act or its victim goes missing. A doll or a dummy has a face, and it reads every time.
+  They ask for the `playroom` token, so they stay out of caves, sewers and lake beds.
+* **A lantern is a street lamp.** On a ship's stern, a pole or a window, a model draws a
+  Victorian street light in any age. Fantasy says "brazier", "hanging paper lantern" or
+  "luminous arched window". A lantern held in a hand is drawn well.
+* **A material on flesh is not drawn.** "Candle-wax" gave a stock demon and "skeletal" an
+  armoured live horse. Porcelain, wicker, coloured glass and brass do draw, as the
+  subject's own substance and with its colour in the material.
+* **Contact between two subjects is not drawn.** Drowning, chaining, boarding, shielding
+  and blessing gave two subjects side by side. "Cornering" and "salvaging" read, because
+  the spacing alone tells them.
+* **One sky wins.** An eclipse lost to a place that has its own sky. Ash on snow is snow,
+  and rain, fallen leaves or a wildfire contradict deep snow, so they are kept apart.
+* **A slender span holds no giant.** The silver bridge does not afford `vast` or
+  `open-ground`, after a woolly mammoth reared up on it.
+
+### A refill obeys the locks
+
+The pass that refills an emptied control did not ask what the locks rule out: with "ice-and-dust
+mantle" locked, an emptied "ice moon" came back as a "rogue planet". The refill in `_apply_constraints` now
+applies `_control_values_ruled_out_by_locks` to the kind and type too (`RefillLockTests`).
+
+### A guest keeps its own details
+
+A guest's fields sit in the host's state under the same keys, so the host's rules, counts, filter
+and repeat guards re-drew any value the two genres share: a guest's "eight" legs came back as the
+host's "four". Those passes now skip guest slots; `mask_for_filter` and `mask_for_place` in
+`engine/foreign.py` are the only checks on a guest, and it is spoken from its own fields. A place or
+act the engine chose for a guest no longer counts as the user's lock, so it raises no "kept the
+locked value" warning. Rule tables and homes are cached per pack object, which made scenes with a
+guest much faster. Scenes with no foreign guest draw exactly as before.
+
+### Shipped values changed
+
+A saved workflow that locked one of these reports "value not in list".
+
+| Where | Was | Now | Why |
+|---|---|---|---|
+| horror type | music box, puzzle box, spirit board, cracked mirror, haunted family picture, antique rocking chair, grandfather clock, dressmaker's mannequin | removed, with their looks and acts | drawn as an antique in an empty room |
+| horror act | ringing a ward bell over and over | replaced | a man with a hand bell |
+| horror act (dolls) | splitting open, seeping ichor, sweating oil, frosting over the room, leaking a pool of fluid, bursting into blue flame, shaking until the floor cracks, weeping dark tears, sitting up, turning its head, shifting slightly, sitting unburnt in a bonfire, grinning from the ventriloquist's lap | acts on a person within its reach: sitting on a sleeper's chest, gripping a wrist, climbing out of a drawer | the act was never drawn; the doll just sat there |
+| horror doll colour | black, tarnished gold | faded blue, faded green | a black-painted dummy was drawn as a minstrel doll |
+| horror doll material | soot-blackened porcelain | heat-blistered porcelain | the same risk |
+| horror material | rags bursting with pale mushrooms | rags with pale mushrooms bursting through | it read "clad in a rags" |
+| sci-fi staging | out over a deep canyon in the clouds | low over a broad bank of cloud | a rock canyon was drawn |
+| sci-fi context | huge many-finned swimmer gliding past the glass | huge many-finned pelagic drifter gliding past the glass | a human swimmer |
+| sci-fi context | swarm of luminous swimmers outside the glass | reworded | the same |
+| sci-fi act | extending a new segment with a grinding shudder | extending a new segment with a heavy shudder | "grinding" draws an angle grinder |
+| fantasy staging | between two towering columns of cloud | between two towering banks of cloud | stone columns |
+| fantasy form | timber tower on stilts | narrow tower on arched stone legs | a hut on poles |
+| fantasy part | hanging lantern | hanging paper lantern | a street lamp |
+| fantasy part | lantern-hung window | luminous arched window | the same |
+| fantasy part | stern lantern | brazier burning on its deck | the same |
+| fantasy part | lantern pole | tall wicker seat back | the same |
+
+Horror's "cursed object" is drawn half as often as before, and only in rooms a doll belongs in; the
+spirit's weight came down a little so it does not take up that share alone.

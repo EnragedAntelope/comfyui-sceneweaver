@@ -103,6 +103,11 @@ def _matches(recorded: str, text: str, document: dict) -> bool:
     return recorded.endswith(text)
 
 
+def _document_genre(document: dict) -> str:
+    """The genre slug recorded on a scene document (under ``_meta.genre``)."""
+    return (document.get("_meta") or {}).get("genre", document.get("genre", "scifi"))
+
+
 def _recorded_prompts(folder: Path) -> dict[str, str]:
     recorded: dict[str, str] = {}
     for csv_path in folder.glob("extracted_*/prompts.csv"):
@@ -140,7 +145,7 @@ def main(argv: "list[str] | None" = None) -> int:
                 results[0],
             )
             # The frozen flag lists are sci-fi vocabulary; another genre is replayed unflagged.
-            found = [] if document.get("genre", "scifi") != "scifi" else [
+            found = [] if _document_genre(document) != "scifi" else [
                 n for n in (*flags(SCIFI_PACK, document, text),
                              *flags_0914(SCIFI_PACK, document, text),
                              *flags_0915(SCIFI_PACK, document, text),

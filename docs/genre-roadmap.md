@@ -186,7 +186,7 @@ screen.
 | cryptid | creature | werewolf, antlered stalker, lake thing, moth-winged watcher, hollow-eyed deer | build, fur or hide, antlers, eyes that catch the light |
 | eldritch | creature | tentacled mass, many-eyed shape, the thing under the ice | overlaps sci-fi aliens: the cross-genre wire is the feature |
 | human threat | figure | cultist, masked stalker, plague doctor, lantern-bearing warden, witch | mask as `aperture`, robes as `material`, lantern as `emitters` |
-| cursed object | artifact | porcelain doll, cracked mirror, music box, spirit board, portrait with moved eyes | `condition`: cracked, scorched, water-stained |
+| cursed object | artifact | porcelain doll, ventriloquist dummy, living marionette (0.14.0 removed the rest) | `condition`: cracked, scorched, water-stained |
 | haunted structure | silhouette | farmhouse, lighthouse, chapel, cabin, carnival ride | no lit windows unless something is inside it (`emissive` vs `abandoned`) |
 
 ### 4.3 Places

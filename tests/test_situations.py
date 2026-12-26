@@ -63,6 +63,7 @@ EXPECTED_RELATIONS = (
     "repairing",
     "rescuing",
     "riding",
+    "salvaging",
 )
 
 

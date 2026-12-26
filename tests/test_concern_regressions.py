@@ -950,12 +950,13 @@ CONCERNS: tuple[Concern, ...] = (
             lambda r, d, t: said(r, "material") == "tarnished brass",
             widgets={"entity1_kind": "cursed object", "entity1_subkind": subkind}, pack=HORROR_PACK,
         )
-        for subkind in ("porcelain doll", "antique rocking chair", "grandfather clock", "spirit board")
+        for subkind in ("porcelain doll", "ventriloquist dummy", "living marionette")
     ),
+    # 0.14.0: a box, a board or a piece of furniture was a still life with its act missing.
     Concern(
-        "a mirror has a glass door",
-        lambda r, d, t: "door" in said(r, "aperture"),
-        widgets={"entity1_kind": "cursed object", "entity1_subkind": "cracked mirror"}, pack=HORROR_PACK,
+        "a cursed object is a prop, not a doll",
+        lambda r, d, t: r.get("subkind") not in ("porcelain doll", "ventriloquist dummy", "living marionette"),
+        widgets={"entity1_kind": "cursed object"}, pack=HORROR_PACK,
     ),
     Concern(
         "a cursed object just trembles, drips or rattles",
@@ -1134,12 +1135,6 @@ CONCERNS: tuple[Concern, ...] = (
         pack=HORROR_PACK,
     ),
     Concern(
-        "a grandfather clock is small",
-        lambda r, d, t: said(r, "scale") == "small",
-        widgets={"entity1_kind": "cursed object", "entity1_subkind": "grandfather clock"},
-        pack=HORROR_PACK,
-    ),
-    Concern(
         "a doll held by a priest also rests on its shelf",
         lambda r, d, t: _has_trait(HORROR_PACK, "extras", r.get("extras"), "resting-surface"),
         widgets={"entity1_kind": "cursed object", "entity1_subkind": "porcelain doll",
@@ -1147,9 +1142,9 @@ CONCERNS: tuple[Concern, ...] = (
         pack=HORROR_PACK,
     ),
     Concern(
-        "a mirror rising into the air is set against a wall",
+        "a doll rising into the air is on a shelf",
         lambda r, d, t: _has_trait(HORROR_PACK, "extras", r.get("extras"), "wall-backdrop"),
-        widgets={"entity1_kind": "cursed object", "entity1_subkind": "cracked mirror",
+        widgets={"entity1_kind": "cursed object", "entity1_subkind": "porcelain doll",
                  "entity1_situation": "rising slowly into the air"},
         pack=HORROR_PACK,
     ),
@@ -1161,16 +1156,6 @@ CONCERNS: tuple[Concern, ...] = (
             "writhing in a seething heap", "gathering in a restless rustling mass",
             "piling over one another in a heaving mound", "swarming over a half-eaten meal"),
         widgets={"entity1_kind": "swarm"}, pack=HORROR_PACK,
-    ),
-    Concern(
-        "a grandfather clock does nothing a horror scene would show",
-        lambda r, d, t: said(r, "situation") in (
-            "swinging its pendulum faster and faster", "cracking straight down the middle",
-            "sitting inside a circle of salt and burned-out candles", "shuddering violently",
-            "ticking wildly backward as its pendulum races", "chiming as its case splits open",
-            "leaking a thin trickle of black fluid"),
-        widgets={"entity1_kind": "cursed object", "entity1_subkind": "grandfather clock"},
-        pack=HORROR_PACK,
     ),
     Concern(
         "a skeleton has two pairs of eyes",
@@ -1376,10 +1361,12 @@ CONCERNS = CONCERNS + (
         pack=FANTASY_PACK,
     ),
     # Round XXIX: the word "clock" drew a clock face on a construct; a brass beast never says it.
+    # The place may: a clock-tower workshop and the clock face behind it are not the beast.
     *(
         Concern(
             f"a {subkind} says clock",
-            lambda r, d, t: "clock" in t.lower(),
+            lambda r, d, t: "clock" in t.replace(d["environment"], "").replace(
+                d.get("context") or "\0", "").lower(),
             widgets={"entity1_kind": "construct", "entity1_subkind": subkind},
             pack=FANTASY_PACK,
         )
@@ -1424,9 +1411,9 @@ CONCERNS = CONCERNS + (
     # 0.8.0 per-kind render batch.
     Concern("coin-sized spiders render as coins", lambda r, d, t: "coin" in t,
             widgets={"entity1_subkind": "swarm of spiders"}, pack=HORROR_PACK),
-    Concern("a hall clock in a supermarket", lambda r, d, t: r.get("subkind") in (
-        "grandfather clock", "haunted family picture"),
-        widgets={"environment": "looted supermarket aisle", "entity1_kind": "cursed object"}, pack=HORROR_PACK),
+    Concern("a doll lies on a cave floor or a lake bed", lambda r, d, t: d["environment"] in (
+        "murky lake bottom", "cave strewn with bones", "looted supermarket aisle"),
+        widgets={"entity1_kind": "cursed object"}, pack=HORROR_PACK),
     Concern("the dead claw with both hands and hold a sword", lambda r, d, t: bool(r.get("armament")) and said(
         r, "situation").startswith(("clawing", "scratching", "cracking open", "dragging a bloodied", "pushing aside")),
         widgets={"environment": "dusty manor ballroom", "entity1_subkind": "bone revenant"}, pack=HORROR_PACK),
@@ -1631,13 +1618,6 @@ CONCERNS = CONCERNS + (
             (SCIFI_PACK, "glacier plain of an ice world"), (FANTASY_PACK, "windswept moorland"),
             (HORROR_PACK, "rotting fishing pier"),
         )
-    ),
-    # A "large" puzzle box shaped like an "octagonal casket" was a coffin in a greenhouse.
-    *(
-        Concern(f"a {subkind} is drawn as a coffin",
-                lambda r, d, t: "casket" in t or "coffin" in (r.get("form") or "") or r.get("scale") == "large",
-                widgets={"entity1_subkind": subkind}, pack=HORROR_PACK)
-        for subkind in ("puzzle box", "music box")
     ),
     Concern("a reliquary is a casket", lambda r, d, t: "casket" in t,
             widgets={"entity1_subkind": "reliquary"}, pack=FANTASY_PACK),
