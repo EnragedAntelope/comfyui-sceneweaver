@@ -3785,3 +3785,27 @@ A saved workflow that locked one of these reports "value not in list".
 
 Horror's "cursed object" is drawn half as often as before, and only in rooms a doll belongs in; the
 spirit's weight came down a little so it does not take up that share alone.
+
+## The rule index and the placement caches
+
+Speed only: every scene is the one the same inputs drew before. Checked against the 0.14.0
+engine by hashing the text and the document of the same seeds on both, for all three packs:
+one to four subjects, every scene filter, random locks, a wired entity of the same and of
+another genre, guests, and the Scene Entity node.
+
+- **Rules are looked up, not scanned.** The fixed point walked every bound rule on each pass
+  to find the few that fired. `_RuleIndex` keeps them by trigger value, by target, and the
+  requirements on their own. It returns what fired in rule order: the fixed point re-draws
+  targets in that order, so the order is part of the output
+  (`tests/test_constraints.py::RuleIndexTests` compares it with a plain scan).
+- **It fills as values are met.** Built whole, it cost the first scene far more than it saved,
+  and a user runs a handful of scenes, not thousands.
+- **Placement is remembered.** `_home_met` (a guest's home against a host place) and
+  `_place_holds` (a subject against a place) were asked the same few questions for every
+  scene. `_home_met` reads only its arguments, so it is an `lru_cache`; `_place_holds` reads
+  the pack, so it is held by pack identity like the other tables.
+- **None of it lives in `data/genre.py`.** Those helpers also run while a pack is being built,
+  and a cache filled then would keep answers from half a pack.
+
+Scenes with a guest or a wired entity of another genre gain the most, then scenes of several
+subjects and scenes with locked details.

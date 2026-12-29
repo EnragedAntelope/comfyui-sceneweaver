@@ -56,6 +56,7 @@ import json
 import logging
 import random
 from functools import partial
+from operator import itemgetter
 from typing import Any, Callable, Iterable, Mapping
 
 try:
@@ -1058,7 +1059,26 @@ def _environments_ruled_out_by_state(
     )
 
 
+#: ``(id(pack), place, kind, type, form) -> (pack, answer)``, held as ``_BOUND_RULES`` is. A
+#: locked detail asks it of every subject in every place.
+_PLACE_HOLDS: "dict[tuple, tuple[GenrePack, bool]]" = {}
+_PLACE_HOLDS_LIMIT = 65536
+
+
 def _place_holds(pack: GenrePack, environment: str, kind: str, value: Any, form: Any) -> bool:
+    """``_place_can_hold``, asked once per pack and combination."""
+    key = (id(pack), environment, kind, value, form)
+    entry = _PLACE_HOLDS.get(key)
+    if entry is not None and entry[0] is pack:
+        return entry[1]
+    answer = _place_can_hold(pack, environment, kind, value, form)
+    if len(_PLACE_HOLDS) >= _PLACE_HOLDS_LIMIT:
+        _PLACE_HOLDS.clear()
+    _PLACE_HOLDS[key] = (pack, answer)
+    return answer
+
+
+def _place_can_hold(pack: GenrePack, environment: str, kind: str, value: Any, form: Any) -> bool:
     """Whether ``environment`` can hold this kind, type and form together.
 
     The form's own needs and the pack's trait conflicts count too: a locked
@@ -1401,6 +1421,77 @@ def _bound_rules(pack: GenrePack, slots: int) -> tuple:
     return bound
 
 
+class _RuleIndex:
+    """``_bound_rules`` arranged by what a scene asks of it.
+
+    A scene fires a small share of its pack's rules, and the fixed point asks which
+    dozens of times, so each question goes straight to the rules it concerns.
+    """
+
+    def __init__(self, bound: tuple) -> None:
+        #: ``target -> [(position, rule, trigger, triggers), ...]``.
+        self.by_target: "dict[str, list[tuple[int, Any, str, frozenset]]]" = {}
+        #: ``(trigger, target, triggers)`` of every requirement.
+        self.requirements: "list[tuple[str, str, frozenset]]" = []
+        self._by_trigger: "dict[str, list[tuple[int, Any, str, frozenset]]]" = {}
+        for position, (rule, trigger, target, triggers) in enumerate(bound):
+            self.by_target.setdefault(target, []).append((position, rule, trigger, triggers))
+            self._by_trigger.setdefault(trigger, []).append((position, rule, target, triggers))
+            if rule.type == RULE_REQUIRE:
+                self.requirements.append((trigger, target, triggers))
+        self._fired: "dict[str, dict[Any, tuple]]" = {trigger: {} for trigger in self._by_trigger}
+        #: Slots repeat each other's forbidden sets; one copy of each is kept.
+        self._shared: "dict[frozenset[str], frozenset[str]]" = {}
+
+    def fired(self, state: "Mapping[str, str | None]") -> "list[tuple]":
+        """``(position, target, forbidden, rule)`` for what ``state`` fires, in rule order.
+
+        A value's exclusions of one target are merged at the position of the first.
+        ``forbidden`` is None for a requirement, whose complement depends on the state.
+        """
+        entries: "list[tuple]" = []
+        for trigger, by_value in self._fired.items():
+            value = state.get(trigger)
+            found = by_value.get(value)
+            if found is None:
+                # Filled as values are met: a whole table up front would cost the first
+                # scene more than it saves.
+                found = by_value[value] = self._fired_by(trigger, value)
+            entries.extend(found)
+        entries.sort(key=itemgetter(0))
+        return entries
+
+    def _fired_by(self, trigger: str, value: "str | None") -> tuple:
+        excluded: "dict[str, tuple[int, set[str]]]" = {}
+        entries: "list[tuple]" = []
+        for position, rule, target, triggers in self._by_trigger[trigger]:
+            if value not in triggers:
+                continue
+            if rule.type == RULE_EXCLUDE:
+                excluded.setdefault(target, (position, set()))[1].update(rule.excludes_values)
+            else:
+                entries.append((position, target, None, rule))
+        for target, (position, values) in excluded.items():
+            forbidden = frozenset(values)
+            entries.append((position, target, self._shared.setdefault(forbidden, forbidden), None))
+        return tuple(entries)
+
+
+_RULE_INDEX: "dict[tuple[int, int], tuple[GenrePack, _RuleIndex]]" = {}
+
+
+def _rule_index(pack: GenrePack, slots: int) -> _RuleIndex:
+    """The index of ``_bound_rules(pack, slots)``, cached and held the same way."""
+    entry = _RULE_INDEX.get((id(pack), slots))
+    if entry is not None and entry[0] is pack:
+        return entry[1]
+    index = _RuleIndex(_bound_rules(pack, slots))
+    if len(_RULE_INDEX) >= _BOUND_RULES_LIMIT:
+        _RULE_INDEX.clear()
+    _RULE_INDEX[(id(pack), slots)] = (pack, index)
+    return index
+
+
 def _rescope_slot(
     rng: random.Random,
     pack: GenrePack,
@@ -1486,12 +1577,9 @@ def _banned_by_state(
     the guard re-draws cannot be re-drawn back into a state a rule forbids.
     """
     banned: dict[str, set[str]] = {}
-    for rule, trigger, target, triggers in _bound_rules(pack, slots):
-        if state.get(trigger) not in triggers:
-            continue
-        if rule.type == RULE_EXCLUDE:
-            forbidden = set(rule.excludes_values)
-        else:
+    # Rule order, so the targets come out in the order the fixed point re-draws them.
+    for _position, target, forbidden, rule in _rule_index(pack, slots).fired(state):
+        if forbidden is None:
             definition = address_of.get(target)
             if definition is None:
                 continue
@@ -1545,16 +1633,21 @@ def _warn_broken_locks(
     Asked once, at the end: mid-pass the state is still moving, and a scene with
     one conflict reported every rule that had fired on the way.
     """
-    for rule, trigger, target, triggers in _bound_rules(pack, slots):
+    by_target = _rule_index(pack, slots).by_target
+    broken = []
+    for target in locked_paths:
         current = state.get(target)
-        if (
-            target in locked_paths and current is not None and rule.reason
-            and state.get(trigger) in triggers and _rule_breaks(rule, current)
-        ):
-            message = f"{target}: kept the locked value {current!r} ({rule.reason})"
-            if message not in warnings:
-                warnings.append(message)
-                LOGGER.warning("sceneweaver: %s", message)
+        if current is None:
+            continue
+        for position, rule, trigger, triggers in by_target.get(target, ()):
+            if rule.reason and state.get(trigger) in triggers and _rule_breaks(rule, current):
+                broken.append(
+                    (position, f"{target}: kept the locked value {current!r} ({rule.reason})")
+                )
+    for _position, message in sorted(broken):
+        if message not in warnings:
+            warnings.append(message)
+            LOGGER.warning("sceneweaver: %s", message)
 
 
 def _required_targets(
@@ -1567,11 +1660,11 @@ def _required_targets(
     nothing about a field that holds none. This is the other half: the targets
     that must hold one of the required values, empty or not.
     """
-    required: set[str] = set()
-    for rule, trigger, target, triggers in _bound_rules(pack, slots):
-        if rule.type == RULE_REQUIRE and state.get(trigger) in triggers:
-            required.add(target)
-    return required
+    return {
+        target
+        for trigger, target, triggers in _rule_index(pack, slots).requirements
+        if state.get(trigger) in triggers
+    }
 
 
 def _redraw_triggers(
@@ -1604,8 +1697,8 @@ def _redraw_triggers(
     def firing() -> "list[tuple[str, Any]]":
         return [
             (trigger, triggers)
-            for rule, trigger, bound_target, triggers in _bound_rules(pack, slots)
-            if bound_target == target and trigger not in locked_paths
+            for _position, rule, trigger, triggers in _rule_index(pack, slots).by_target.get(target, ())
+            if trigger not in locked_paths
             and trigger not in guest_entity_paths
             and state.get(trigger) in triggers and _rule_breaks(rule, current)
             and trigger in address_of

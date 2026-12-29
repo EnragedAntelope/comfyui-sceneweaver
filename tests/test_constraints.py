@@ -884,5 +884,74 @@ class FinishedSceneTests(unittest.TestCase):
         self.assertEqual(broken, [])
 
 
+class RuleIndexTests(unittest.TestCase):
+    """The rule index answers as a plain scan of every rule does, in the same order.
+
+    The order is part of the answer: the fixed point re-draws targets in it, so a
+    different one draws a different scene from the same seed.
+    """
+
+    @staticmethod
+    def _scan(pack, state, address_of, scene_filter, slots) -> "list[tuple[str, set[str]]]":
+        banned: "dict[str, set[str]]" = {}
+        for rule, trigger, target, triggers in scene._bound_rules(pack, slots):
+            if state.get(trigger) not in triggers:
+                continue
+            if rule.type == RULE_EXCLUDE:
+                forbidden = set(rule.excludes_values)
+            elif target in address_of:
+                scope = scene._scope_for(pack, state, target)
+                pool = scene.filtered_pool(pack, address_of[target].base, scope, scene_filter)
+                forbidden = set(pool) - set(rule.requires_values or (rule.requires_value,))
+            else:
+                continue
+            if forbidden:
+                banned.setdefault(target, set()).update(forbidden)
+        return list(banned.items())
+
+    def test_the_index_agrees_with_a_scan_of_every_rule(self) -> None:
+        from data.fantasy import FANTASY_PACK
+        from data.horror import HORROR_PACK
+
+        indexed, asked, seen = scene._banned_by_state, 0, set()
+
+        def check(pack, state, address_of, scene_filter, slots):
+            nonlocal asked
+            answer = indexed(pack, state, address_of, scene_filter, slots)
+            self.assertEqual(
+                list(answer.items()), self._scan(pack, state, address_of, scene_filter, slots)
+            )
+            required = {
+                target for rule, trigger, target, triggers in scene._bound_rules(pack, slots)
+                if rule.type == RULE_REQUIRE and state.get(trigger) in triggers
+            }
+            self.assertEqual(scene._required_targets(pack, state, slots), required)
+            asked += 1
+            seen.update((pack.slug, bool(required)) for _ in answer)
+            return answer
+
+        with mock.patch.object(scene, "_banned_by_state", check):
+            for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
+                for seed in range(60):
+                    generate_scene(
+                        seed, pack, widgets={"relation_1_2": "Random"}, entity_count=1 + seed % 3
+                    )
+        self.assertGreater(asked, 180)
+        self.assertIn(("fantasy", True), seen, "no requirement ever fired")
+
+    def test_a_modified_pack_is_not_given_the_original_packs_rules(self) -> None:
+        import dataclasses
+
+        rule = ConstraintRule(
+            type=RULE_EXCLUDE, field="entity*.kind", value="starship",
+            excludes_field="entity*.scale", excludes_values=("planted",), reason="planted",
+        )
+        changed = dataclasses.replace(SCIFI_PACK, constraints=(*SCIFI_PACK.constraints, rule))
+        state = {"entity1.kind": "starship"}
+        for pack, planted in ((SCIFI_PACK, False), (changed, True), (SCIFI_PACK, False)):
+            banned = scene._banned_by_state(pack, state, {}, "Any", 1)
+            self.assertEqual("planted" in banned.get("entity1.scale", ()), planted)
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

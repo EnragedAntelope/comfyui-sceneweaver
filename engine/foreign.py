@@ -14,6 +14,7 @@ the host's own handling, which is what every foreign entity got before.
 from __future__ import annotations
 
 import random
+from functools import lru_cache
 from typing import Any, Iterable, Mapping
 
 try:
@@ -241,6 +242,7 @@ def _needs_met(
     return True
 
 
+@lru_cache(maxsize=65536)
 def _home_met(
     home: "frozenset[str]", vocabulary: "frozenset[str]", here: "frozenset[str]",
     guest_vocabulary: "frozenset[str]", *, lenient: bool = False,
@@ -252,6 +254,9 @@ def _home_met(
     place have a shape both genres can name that the home lacks: a sewer's
     water is no hover-car concourse's. A home in space read as a host's sky
     asks nothing of the ground under that sky.
+
+    Cached: it reads its arguments and this module's constants alone, and placing one
+    guest asks it of every home against every place.
     """
     checked = []
     said: set[str] = set()

@@ -74,7 +74,8 @@ _Last verified: 2026-12-26_
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
 - **In progress:** nothing on a branch. Every merge to
-  `main` beyond docs carries a version bump, which publishes. 0.8.0 went through three render batches
+  `main` that changes the pack's code or data carries a version bump, which publishes; tests, CI and
+  docs do not. 0.8.0 went through three render batches
   (Round XXX), two of them reviewed by the maintainer, who keeps
   render-testing;
   each reported image becomes a fix plus a regression row. Head cropping on tall
@@ -525,6 +526,10 @@ checkout is that **fresh clone**, so there is no need to make a second one by ha
   guest entity fields so shared value strings cannot corrupt a guest with host vocabulary.
 - **Key process-wide pack caches by pack identity, not slug.** Store `(pack, value)` keyed
   on `(id(pack), ...)` (matching `_POOL_OPTIONS` and `_BOUND_RULES`), and bound cache size;
-  `user_options` merges and tests construct modified packs sharing the same `slug`.
+  `user_options` merges and tests construct modified packs sharing the same `slug`. Never cache in
+  a `data/genre.py` helper that runs while a pack is being built.
+- **An engine speedup changes no scene.** Hash the text and document of the same seeds before and
+  after, on every path (locks, wired, foreign, guest, each filter), and time the first scene too: a
+  table built up front can cost a user more than it saves ("The rule index" in `docs/architecture.md`).
 - **The scene document records its genre under `_meta["genre"]`.** It is never a top-level
   key on `prompt_json`, so scripts inspecting a document must read `_meta`.
