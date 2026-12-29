@@ -34,6 +34,7 @@ Forge's mole drew ears from "no visible ears".
 """
 from __future__ import annotations
 
+import functools
 import re
 
 __all__ = [
@@ -185,9 +186,15 @@ TEXT_PROBES: tuple[str, ...] = (
 ARTICLE_RE = re.compile(r"^(a|an|the)\s", re.IGNORECASE)
 
 
+@functools.lru_cache(maxsize=None)
+def whole_word(word: str) -> "re.Pattern[str]":
+    """``word`` as a whole-word pattern, compiled once: the validator asks a million times."""
+    return re.compile(rf"\b{re.escape(word)}\b")
+
+
 def _word_hits(text: str, words: tuple[str, ...]) -> list[str]:
     low = text.lower()
-    return [w for w in words if re.search(rf"\b{re.escape(w)}\b", low)]
+    return [w for w in words if whole_word(w).search(low)]
 
 
 def rendering_findings(text: str) -> list[str]:

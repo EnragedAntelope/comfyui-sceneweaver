@@ -1,22 +1,36 @@
 name: CI
+
+# A change to nothing but docs runs docs.yml instead: the few tests that read a doc
+# are there. js/docs/ ships with the pack and is not in this list. If a status check
+# from this file is ever made REQUIRED on main, drop these filters first: a skipped
+# workflow never reports, so a docs-only pull request would wait for ever.
 on:
   push:
     branches:
       - main
+    paths-ignore: &docs
+      - "docs/**"
+      - "*.md"
   pull_request:
+    paths-ignore: *docs
   workflow_dispatch:
 
 # Least privilege: CI only needs to read the repo.
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run it makes out of date. A push to main is
+# its own group, so no commit on main goes untested.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Tests
     runs-on: ubuntu-latest
-    # Without this a hung step runs to the 6-hour default. The suite takes about
-    # 25 minutes on a runner, so this leaves room for the next content round.
-    timeout-minutes: 45
+    # Without this a hung step runs to the 6-hour default.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -39,48 +53,28 @@ jobs:
         # so nothing needs installing -- CI installing nothing is what keeps the
         # dependency-free property honest rather than merely claimed.
         #
-        # -t . is load-bearing: it makes `tests` a genuine subpackage of the repo
-        # root, which is what guarantees tests/__init__.py (the comfy_api stub
-        # registration) runs before any test_*.py imports a node module. Without
-        # it, `discover` imports test files as bare top-level modules and the
-        # package __init__ never runs first.
-        run: python -m unittest discover -s tests -t . -v
-      - name: Validate the pack data
-        # A data defect is invisible in a diff -- adding "no weapons" to a pool
-        # looks exactly like adding "spinal railgun" -- so the authoring rules
-        # are a gate rather than a convention. It also prints the live pool
-        # numbers, which is why no document in this repo states them.
-        run: python tests/validate_data.py
-      - name: Measure the distribution
-        # Bias is measured, not assumed: a distribution defect has no
-        # single-scene symptom. Fails if one kind or the scale extremes break
-        # their documented ceiling; the baseline is in docs/architecture.md.
-        run: python scripts/sample_distribution.py --seeds 1000
-      - name: Measure the fantasy distribution
-        run: python scripts/sample_distribution.py --pack fantasy --seeds 1000
-      - name: Measure the horror distribution
-        run: python scripts/sample_distribution.py --pack horror --seeds 1000
-      - name: Audit the reported concern classes
-        # The user's own graph: a Scene Entity wired into the Scene Weaver. Every class a
-        # reported image fell into must stay absent; the flags are frozen in scripts/concern_flags.py.
-        run: python scripts/concern_audit.py --seeds 600 --gate
-      - name: Sweep the fantasy pack for coherence
-        # The pack tests sweep 400-500 seeds; these sweep thousands, which is what
-        # finds a rare draw. Ceilings live in scripts/coherence_sweep.py.
-        run: |
-          python scripts/coherence_sweep.py --pack fantasy --gate
-          python scripts/coherence_sweep.py --pack fantasy --gate --path unwired
-      - name: Sweep the horror pack for coherence
-        run: |
-          python scripts/coherence_sweep.py --pack horror --gate
-          python scripts/coherence_sweep.py --pack horror --gate --path unwired
-      - name: Sweep scenes of two subjects
-        # The relation and twin-act classes only exist once a second subject does,
-        # and every sweep above draws one.
-        run: |
-          python scripts/coherence_sweep.py --pack scifi --entities 2 --seeds 1500 --gate --path unwired
-          python scripts/coherence_sweep.py --pack fantasy --entities 2 --seeds 1500 --gate --path unwired
-          python scripts/coherence_sweep.py --pack horror --entities 2 --seeds 1500 --gate --path unwired
+        # The same suite as `python -m unittest discover -s tests -t . -v`, shared
+        # out over the runner's cores. It fails if any discovered test did not run.
+        run: python scripts/run_checks.py tests
+
+  gates:
+    name: Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One Python version: a scene is a pure function of its seed, so a second version
+    # would draw the same scenes. The test suite above covers both. Installs nothing,
+    # for the same reason `test` does not. The commands are GATES in the script.
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.13"
+      - name: Validate the data, measure the distributions, sweep for coherence
+        run: python scripts/run_checks.py gates
 
   frontend:
     name: Frontend tests

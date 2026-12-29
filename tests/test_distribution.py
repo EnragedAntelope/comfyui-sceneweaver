@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import unittest
 
+from data.genre import SCENE_NODE_SLOTS
 from data.scifi import SCIFI_PACK
+from engine.scene import generate_scene
 from scripts.sample_distribution import (
     KIND_CEILING,
     MOTIF_CEILING,
@@ -63,12 +65,16 @@ class DistributionTests(unittest.TestCase):
         """Weighting an extreme down must not weight it out.
 
         ``planetary`` is drawn at about 0.1% of slots, so the 500-seed gate
-        sample can miss it by chance; reachability gets its own larger sweep.
+        sample can miss it by chance; reachability gets its own larger sweep,
+        which ends as soon as every extreme has been drawn.
         """
-        fields, _slots, _scenes, _motifs = sweep(3000, "Any")
-        for value in SCALE_EXTREMES:
-            with self.subTest(value=value):
-                self.assertGreater(fields["scale"][value], 0)
+        missing = set(SCALE_EXTREMES)
+        for seed in range(3000):
+            _text, document = generate_scene(seed, SCIFI_PACK, entity_count=SCENE_NODE_SLOTS)
+            missing -= {record.get("scale") for record in document["entities"]}
+            if not missing:
+                break
+        self.assertEqual(missing, set())
 
     def test_every_occupied_slot_is_described(self) -> None:
         """Measured rather than assumed: no slot is a bare name.

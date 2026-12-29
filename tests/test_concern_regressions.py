@@ -1624,13 +1624,52 @@ CONCERNS = CONCERNS + (
 )
 
 
+def _setup(concern: Concern) -> tuple:
+    """Everything ``scenes`` reads from a row: equal setups draw the same scenes."""
+    return (tuple(sorted(concern.widgets.items())), concern.wired_kind,
+            concern.pack.slug, concern.guest and concern.guest.slug)
+
+
+def _rows_by_setup() -> "list[list[Concern]]":
+    groups: "dict[tuple, list[Concern]]" = {}
+    for concern in CONCERNS:
+        groups.setdefault(_setup(concern), []).append(concern)
+    return list(groups.values())
+
+
+#: One test per shard, so ``scripts/run_checks.py`` can spread the rows over its workers.
+CONCERN_SHARDS = 24
+
+
 class ConcernRegressionTests(unittest.TestCase):
-    def test_no_reported_concern_comes_back(self) -> None:
-        for concern in CONCERNS:
-            hits = [seed for seed, record, document, text in scenes(concern)
-                    if concern.forbidden(record, document, text)]
-            with self.subTest(concern=concern.name):
-                self.assertEqual(hits, [], f"{concern.name}: seeds {hits[:5]}")
+    """Rows that share a setup share its scenes: drawing them once per row proved nothing more."""
+
+    def _check_shard(self, shard: int) -> None:
+        for rows in _rows_by_setup()[shard::CONCERN_SHARDS]:
+            hits: "dict[str, list[int]]" = {}
+            for seed, record, document, text in scenes(rows[0]):
+                for concern in rows:
+                    if concern.forbidden(record, document, text):
+                        hits.setdefault(concern.name, []).append(seed)
+            for concern in rows:
+                with self.subTest(concern=concern.name):
+                    seeds = hits.get(concern.name, [])
+                    self.assertEqual(seeds, [], f"{concern.name}: seeds {seeds[:5]}")
+
+    def test_every_row_is_in_one_shard(self) -> None:
+        groups = _rows_by_setup()
+        checked = [row for shard in range(CONCERN_SHARDS) for rows in groups[shard::CONCERN_SHARDS] for row in rows]
+        self.assertEqual(sorted(map(id, checked)), sorted(map(id, CONCERNS)))
+        for shard in range(CONCERN_SHARDS):
+            self.assertTrue(hasattr(self, f"test_no_reported_concern_comes_back_{shard:02d}"))
+
+
+def _shard_test(shard: int) -> "Callable[[ConcernRegressionTests], None]":
+    return lambda self: self._check_shard(shard)
+
+
+for _shard in range(CONCERN_SHARDS):
+    setattr(ConcernRegressionTests, f"test_no_reported_concern_comes_back_{_shard:02d}", _shard_test(_shard))
 
 
 #: What a drawn value asks of a person's two hands (round XXVIII). A sweep, not a pair
@@ -1677,17 +1716,24 @@ class PronounTests(unittest.TestCase):
 
 
 class HandBudgetTests(unittest.TestCase):
-    def test_a_person_never_holds_more_than_two_hands_can(self) -> None:
-        for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
-            over: dict[tuple, int] = {}
-            for seed in range(1500):
-                _text, document = generate_scene(seed, pack, widgets={}, wired_entities={}, entity_count=1)
-                for record in document["entities"]:
-                    if hands_used(pack, record) > 2:
-                        key = tuple((n, record.get(n)) for n in _HAND_FIELDS if record.get(n))
-                        over.setdefault(key, seed)
-            with self.subTest(pack=pack.slug):
-                self.assertEqual(over, {}, f"{pack.slug}: more than two hands of items {list(over)[:3]}")
+    def _check_two_hands(self, pack: GenrePack) -> None:
+        over: dict[tuple, int] = {}
+        for seed in range(1500):
+            _text, document = generate_scene(seed, pack, widgets={}, wired_entities={}, entity_count=1)
+            for record in document["entities"]:
+                if hands_used(pack, record) > 2:
+                    key = tuple((n, record.get(n)) for n in _HAND_FIELDS if record.get(n))
+                    over.setdefault(key, seed)
+        self.assertEqual(over, {}, f"{pack.slug}: more than two hands of items {list(over)[:3]}")
+
+    def test_a_scifi_person_never_holds_more_than_two_hands_can(self) -> None:
+        self._check_two_hands(SCIFI_PACK)
+
+    def test_a_fantasy_person_never_holds_more_than_two_hands_can(self) -> None:
+        self._check_two_hands(FANTASY_PACK)
+
+    def test_a_horror_person_never_holds_more_than_two_hands_can(self) -> None:
+        self._check_two_hands(HORROR_PACK)
 
 
 class PairTests(unittest.TestCase):

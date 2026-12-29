@@ -16,15 +16,39 @@ every other test in the process.
 from __future__ import annotations
 
 import dataclasses
+import functools
 import unittest
 
 from data import genre as G
 from data.genre import POOL_DEFAULT_KEY, ConstraintRule
 from data.scifi import SCIFI_PACK
 from tests.validate_data import (
+    CHECKS,
     MIN_SITUATIONS_PER_KIND,
     Report,
+    check_affordance_contradictions,
+    check_affordance_coverage,
+    check_band_floor,
+    check_banned_acts,
+    check_body_keywords,
+    check_constraints,
+    check_context_sentence_stance,
+    check_cross_field_duplicates,
+    check_empty_defaults,
+    check_foreign_nouns,
+    check_kind_feasibility,
+    check_part_keywords,
+    check_plurals,
+    check_pool_coverage,
     check_shadowed_values,
+    check_situations,
+    check_stance_coverage,
+    check_stance_keywords,
+    check_tags,
+    check_tier_coverage,
+    check_values,
+    check_variants,
+    check_variety_floors,
     validate,
 )
 
@@ -117,29 +141,38 @@ def _codes(report) -> set[str]:
     return {line.split(" ", 1)[0] for line in report.failures}
 
 
+@functools.lru_cache(maxsize=None)
+def _shipped_report() -> Report:
+    """The full report on the shipped pack. Read only."""
+    return validate()
+
+
 class TheShippedPackIsCleanTests(unittest.TestCase):
     def test_the_shipped_pack_validates(self) -> None:
-        report = validate()
+        report = _shipped_report()
         self.assertEqual(
             report.failures, [], "\n".join(report.failures)
         )
 
     def test_the_report_carries_the_live_numbers(self) -> None:
         """The numbers no doc states, so the doc cannot go stale."""
-        report = validate()
+        report = _shipped_report()
         for key in ("pool_values", "pool_fields", "constraint_rules", "count_compositions"):
             with self.subTest(key=key):
                 self.assertGreater(report.numbers.get(key, 0), 0)
 
     def test_a_clean_report_is_ok(self) -> None:
-        self.assertTrue(validate().ok)
+        self.assertTrue(_shipped_report().ok)
 
 
 class EveryCheckFiresTests(unittest.TestCase):
     """One planted defect per check, each caught by its own code."""
 
-    def assertCode(self, pack, code: str) -> None:
-        report = validate(pack)
+    def assertCode(self, pack, check, code: str) -> None:
+        # One check, not all of them: a full pass takes seconds and proves nothing more
+        # about this one. The check must still be one ``validate`` runs.
+        self.assertIn(check, CHECKS)
+        report = validate(pack, (check,))
         self.assertIn(
             code,
             _codes(report),
@@ -147,19 +180,19 @@ class EveryCheckFiresTests(unittest.TestCase):
         )
 
     def test_an_untagged_value_in_a_tagged_pool_is_caught(self) -> None:
-        self.assertCode(_plus("armament", "improvised spar", "starship"), "TAG")
+        self.assertCode(_plus("armament", "improvised spar", "starship"), check_tags, "TAG")
 
     def test_a_variant_that_owns_nothing_is_caught(self) -> None:
-        self.assertCode(_plus("variant", "rust-eaten", "small drone"), "VARIANT")
+        self.assertCode(_plus("variant", "rust-eaten", "small drone"), check_variants, "VARIANT")
 
     def test_a_variant_echoing_the_head_noun_is_caught(self) -> None:
         """A segmented alien's head noun is its form, "squat dome-backed frame"."""
-        self.assertCode(_plus("variant", "dome-backed", "segmented"), "ECHO")
+        self.assertCode(_plus("variant", "dome-backed", "segmented"), check_variants, "ECHO")
 
     def test_a_pool_with_no_neutral_look_is_caught(self) -> None:
         owned = tuple(SCIFI_PACK.value_variants["material"])
         drone = tuple(v for v in SCIFI_PACK.pools["material"]["small drone"] if v in owned)
-        self.assertCode(_with_pools(material=("small drone", drone)), "NEUTRAL")
+        self.assertCode(_with_pools(material=("small drone", drone)), check_variants, "NEUTRAL")
 
     def test_a_rule_naming_a_fifth_slot_is_caught(self) -> None:
         rule = ConstraintRule(
@@ -171,7 +204,7 @@ class EveryCheckFiresTests(unittest.TestCase):
             reason="planted",
         )
         pack = dataclasses.replace(SCIFI_PACK, constraints=(*SCIFI_PACK.constraints, rule))
-        self.assertCode(pack, "RULE")
+        self.assertCode(pack, check_constraints, "RULE")
 
     def test_a_rule_naming_a_value_that_is_not_an_option_is_caught(self) -> None:
         rule = ConstraintRule(
@@ -183,7 +216,7 @@ class EveryCheckFiresTests(unittest.TestCase):
             reason="planted",
         )
         pack = dataclasses.replace(SCIFI_PACK, constraints=(*SCIFI_PACK.constraints, rule))
-        self.assertCode(pack, "RULE")
+        self.assertCode(pack, check_constraints, "RULE")
 
     def test_a_reasonless_rule_is_caught(self) -> None:
         rule = ConstraintRule(
@@ -194,70 +227,70 @@ class EveryCheckFiresTests(unittest.TestCase):
             excludes_values=("tiny",),
         )
         pack = dataclasses.replace(SCIFI_PACK, constraints=(*SCIFI_PACK.constraints, rule))
-        self.assertCode(pack, "RULE")
+        self.assertCode(pack, check_constraints, "RULE")
 
     def test_an_undeclared_empty_pool_is_caught(self) -> None:
-        self.assertCode(_with_pools(form=("starship", ())), "COVERAGE")
+        self.assertCode(_with_pools(form=("starship", ())), check_pool_coverage, "COVERAGE")
 
     def test_a_stale_omission_declaration_is_caught(self) -> None:
         pack = dataclasses.replace(
             SCIFI_PACK,
             omitted_pools=frozenset({*SCIFI_PACK.omitted_pools, ("form", "starship")}),
         )
-        self.assertCode(pack, "COVERAGE")
+        self.assertCode(pack, check_pool_coverage, "COVERAGE")
 
     def test_a_leading_article_is_caught(self) -> None:
-        self.assertCode(_plus("primary_color", "a deep crimson"), "ARTICLE")
+        self.assertCode(_plus("primary_color", "a deep crimson"), check_values, "ARTICLE")
 
     def test_a_plural_count_noun_is_caught(self) -> None:
-        self.assertCode(_plus("emitters", "ion thrusters", "starship"), "PLURAL")
+        self.assertCode(_plus("emitters", "ion thrusters", "starship"), check_plurals, "PLURAL")
 
     def test_a_digit_in_the_count_vocabulary_is_caught(self) -> None:
-        self.assertCode(_plus("emitter_count", "4"), "DIGIT")
+        self.assertCode(_plus("emitter_count", "4"), check_values, "DIGIT")
 
     def test_readable_text_in_markings_is_caught(self) -> None:
-        self.assertCode(_plus("markings", "registry lettering", "starship"), "TEXT")
+        self.assertCode(_plus("markings", "registry lettering", "starship"), check_values, "TEXT")
 
     def test_a_kind_below_the_situation_floor_is_caught(self) -> None:
         short = SCIFI_PACK.pools["situation"]["starship"][: MIN_SITUATIONS_PER_KIND - 1]
-        self.assertCode(_with_pools(situation=("starship", short)), "SITUATION")
+        self.assertCode(_with_pools(situation=("starship", short)), check_situations, "SITUATION")
 
     def test_a_place_below_the_context_floor_is_caught(self) -> None:
         place = G.pool_options(SCIFI_PACK, G.ENVIRONMENT_FIELD)[0]
         spec = SCIFI_PACK.scene_fields[G.CONTEXT_FIELD]
         pools = SCIFI_PACK.pools[G.CONTEXT_FIELD]
         key = next(k for k in G.scope_keys(SCIFI_PACK, spec, {G.ENVIRONMENT_FIELD: place}) if k in pools)
-        self.assertCode(_with_pools(context=(key, pools[key][:1])), "CONTEXTFLOOR")
+        self.assertCode(_with_pools(context=(key, pools[key][:1])), check_variety_floors, "CONTEXTFLOOR")
 
     def test_an_unclassified_tiered_value_is_caught(self) -> None:
         """A value with no tier would silently draw at neutral weight."""
         self.assertCode(
-            _plus("situation", "drifting past a test buoy", "starship"), "TIER"
+            _plus("situation", "drifting past a test buoy", "starship"), check_tier_coverage, "TIER"
         )
 
     def test_a_rendering_term_is_caught(self) -> None:
-        self.assertCode(_plus("primary_color", "cinematic lighting"), "RENDERING")
+        self.assertCode(_plus("primary_color", "cinematic lighting"), check_values, "RENDERING")
 
     def test_a_negation_is_caught(self) -> None:
-        self.assertCode(_plus("condition", "missing every hull plate"), "NEGATION")
+        self.assertCode(_plus("condition", "missing every hull plate"), check_values, "NEGATION")
 
     def test_a_cross_field_duplicate_is_caught(self) -> None:
         existing = SCIFI_PACK.pools["surface_detail"]["starship"][0]
-        self.assertCode(_plus("markings", existing, "starship"), "DUPLICATE")
+        self.assertCode(_plus("markings", existing, "starship"), check_cross_field_duplicates, "DUPLICATE")
 
     def test_an_unclassified_lint_value_is_caught(self) -> None:
         """A value its pool key's default no longer covers has no place-need."""
         pack = _plus("situation", "drifting past a test buoy", "starship")
-        self.assertCode(pack, "UNCLASSIFIED")
+        self.assertCode(pack, check_affordance_coverage, "UNCLASSIFIED")
 
     def test_a_form_without_a_stance_is_caught(self) -> None:
         value = next(iter(SCIFI_PACK.value_stances["form"]))
-        self.assertCode(_without_stance(value), "STANCE")
+        self.assertCode(_without_stance(value), check_stance_coverage, "STANCE")
 
     def test_a_place_granting_contradictory_affordances_is_caught(self) -> None:
         place = next(iter(SCIFI_PACK.place_affordances))
         self.assertCode(
-            _with_added_affordances(place, "submerged", "sky"), "CONTRADICTION"
+            _with_added_affordances(place, "submerged", "sky"), check_affordance_contradictions, "CONTRADICTION"
         )
 
     def test_a_place_granting_compatible_affordances_is_not_flagged(self) -> None:
@@ -271,27 +304,24 @@ class EveryCheckFiresTests(unittest.TestCase):
             if "submerged" in granted and "sky" not in granted
         )
         pack = _with_added_affordances(place, "ground")
-        self.assertNotIn("CONTRADICTION", _codes(validate(pack)))
+        self.assertNotIn("CONTRADICTION", _codes(validate(pack, (check_affordance_contradictions,))))
 
     def test_a_place_offering_a_kind_that_cannot_exist_there_fails(self) -> None:
         pools = {name: dict(by_key) for name, by_key in SCIFI_PACK.pools.items()}
         pools["kind"]["crew commons"] = ("spacefarer", "celestial body")
         pack = dataclasses.replace(SCIFI_PACK, pools=pools)
-        codes = {line.split()[0] for line in validate(pack).failures}
-        self.assertIn("DEADKIND", codes)
+        self.assertCode(pack, check_kind_feasibility, "DEADKIND")
 
     def test_an_empty_need_default_fails(self) -> None:
         defaults = {name: dict(by_key) for name, by_key in SCIFI_PACK.default_needs.items()}
         defaults["situation"]["starship"] = frozenset()
         pack = dataclasses.replace(SCIFI_PACK, default_needs=defaults)
-        codes = {line.split()[0] for line in validate(pack).failures}
-        self.assertIn("EMPTYDEFAULT", codes)
+        self.assertCode(pack, check_empty_defaults, "EMPTYDEFAULT")
 
     def test_a_type_with_too_few_situations_where_it_can_exist_fails(self) -> None:
         short = SCIFI_PACK.pools["situation"]["small drone"][:3]
         pack = _with_pools(situation=("small drone", short))
-        codes = {line.split()[0] for line in validate(pack).failures}
-        self.assertIn("FLOOR", codes)
+        self.assertCode(pack, check_band_floor, "FLOOR")
 
     def _with_situation(self, key: str, value: str, stances=None) -> "G.GenrePack":
         pools = {name: dict(by_key) for name, by_key in SCIFI_PACK.pools.items()}
@@ -311,17 +341,17 @@ class EveryCheckFiresTests(unittest.TestCase):
 
     def test_a_body_part_reachable_by_a_body_without_it_fails(self) -> None:
         pack = self._with_situation("diffuse being", "snapping its jaws at a drone")
-        self.assertIn("BODY", {line.split()[0] for line in validate(pack).failures})
+        self.assertCode(pack, check_body_keywords, "BODY")
 
     def test_a_movement_word_without_its_stance_fails(self) -> None:
         pack = self._with_situation("surface vehicle", "losing a wheel on a hard landing")
-        self.assertIn("STANCEWORD", {line.split()[0] for line in validate(pack).failures})
+        self.assertCode(pack, check_stance_keywords, "STANCEWORD")
 
     def test_a_spoken_form_naming_an_earth_object_fails(self) -> None:
         spoken = {name: dict(values) for name, values in SCIFI_PACK.spoken.items()}
         spoken["subkind"]["hospital ship"] = "hospital ship"
         pack = dataclasses.replace(SCIFI_PACK, spoken=spoken)
-        self.assertIn("FOREIGN", {line.split()[0] for line in validate(pack).failures})
+        self.assertCode(pack, check_foreign_nouns, "FOREIGN")
 
     def test_a_value_no_subject_can_reach_is_caught(self) -> None:
         """A form authored only under a kind key is unreachable once every subkind
@@ -340,7 +370,7 @@ class EveryCheckFiresTests(unittest.TestCase):
         act = "ducking as plasma bolts smash the flasks behind it"
         traits = {name: dict(values) for name, values in SCIFI_PACK.value_traits.items()}
         traits["situation"][act] = frozenset({"hostile-act"})
-        self.assertIn("BANNEDACT", _codes(validate(dataclasses.replace(SCIFI_PACK, value_traits=traits))))
+        self.assertCode(dataclasses.replace(SCIFI_PACK, value_traits=traits), check_banned_acts, "BANNEDACT")
 
     def test_a_part_a_body_cannot_have_is_caught(self) -> None:
         """A part pool is keyed by kind, so a value can be bolted to a body with no
@@ -358,7 +388,7 @@ class EveryCheckFiresTests(unittest.TestCase):
             part_keywords={"tracks": ("track",)},
             part_lint_fields=("extras",),
         )
-        self.assertIn("PARTFIT", {line.split()[0] for line in validate(pack).failures})
+        self.assertCode(pack, check_part_keywords, "PARTFIT")
 
     def test_a_context_sentence_with_a_stance_verb_is_caught(self) -> None:
         """Round XIV: a framing verb is forced onto every context value."""
@@ -368,18 +398,17 @@ class EveryCheckFiresTests(unittest.TestCase):
             + (G.Sentence(text="{a_context} crowds in close behind {pronoun_object}."),),
         )
         pack = dataclasses.replace(SCIFI_PACK, prose=prose)
-        self.assertIn("CONTEXTSTANCE", {line.split()[0] for line in validate(pack).failures})
+        self.assertCode(pack, check_context_sentence_stance, "CONTEXTSTANCE")
 
     def test_the_shipped_context_sentences_carry_no_stance_verb(self) -> None:
-        self.assertNotIn(
-            "CONTEXTSTANCE", {line.split()[0] for line in validate(SCIFI_PACK).failures}
-        )
+        self.assertNotIn("CONTEXTSTANCE", _codes(_shipped_report()))
+
 
 class TheSplitRuleIsProvenBothWaysTests(unittest.TestCase):
     """The plan names both directions by name. Neither alone proves the rule."""
 
     def test_a_planted_cinematic_lighting_fails(self) -> None:
-        report = validate(_plus("primary_color", "cinematic lighting"))
+        report = validate(_plus("primary_color", "cinematic lighting"), (check_values,))
         self.assertFalse(report.ok)
         self.assertTrue(
             any("cinematic lighting" in line for line in report.failures),

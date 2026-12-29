@@ -16,16 +16,22 @@ is exempt when it is stranger vocabulary (authored under ``_default`` alone, the
 pool holds it lists the field in ``omits`` -- a station has no colour to draw, so its
 colours are not dead.
 
-An instrument, not a gate: ``tests/`` owns the gates. ``--gate`` is for CI. There is no
-allowlist: a never-drawn value is fixed by scoping, needs, or replacement.
+An instrument, not a gate: ``tests/`` owns the gates. There is no allowlist: a never-drawn
+value is fixed by scoping, needs, or replacement.
+
+The scenes are the same ones in the same order whatever ``--jobs`` is; the worker processes
+only share them out. ``--gate`` stops as soon as every value has been drawn, since no later
+scene can undo that, so a pass is quick and only a failure draws every seed.
 """
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 import random
 import sys
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -36,9 +42,11 @@ for _entry in (str(_ROOT), str(_ROOT / "scripts")):
 import data.genre as G  # noqa: E402
 from data.scifi import SCIFI_PACK as P  # noqa: E402
 from engine.scene import generate_entity, generate_scene  # noqa: E402
+from sample_distribution import PACK_SLUGS, load_pack  # noqa: E402
 
 _SEED = 4242
-_PROGRESS = 2000
+#: Scenes a worker draws at a time.
+_CHUNK = 1000
 #: Read from the document rather than the entity record.
 _SCENE_FIELDS = (G.CONTEXT_FIELD, G.ENVIRONMENT_FIELD)
 
@@ -73,14 +81,24 @@ def _exempt(field, value, reach):
     return True
 
 
-def _scenes(path, seeds):
-    """Yield ``(text, document)`` for ``seeds`` one-entity scenes on ``path``."""
+def _select_pack(slug):
+    """Point the module at one pack. Run in the parent and in every worker."""
+    global P, FIELDS
+    P = load_pack(slug)
+    FIELDS = _fields_for(P)
+    logging.getLogger("sceneweaver").setLevel(logging.ERROR)
+
+
+def _scenes(path, seeds, start=0):
+    """Yield ``(text, document)`` for the one-entity scenes ``start`` to ``seeds`` on ``path``."""
     rng = random.Random(_SEED)
+    for _ in range(start * (2 if path == "wired" else 1)):
+        rng.randrange(2**48)  # The draws of the scenes before ``start``.
     # 0.8.0: the locked path gives every subject the same share of scenes, so a
     # one-type value is not left to how often a random scene happens to pick its type.
     subjects = list(G.subjects(P))
     type_widget = f"entity1_{G.type_field(P)}"
-    for index in range(seeds):
+    for index in range(start, seeds):
         if path == "locked":
             kind, value = subjects[index % len(subjects)]
             widgets = {"entity1_kind": kind} | ({type_widget: value} if value else {})
@@ -92,21 +110,49 @@ def _scenes(path, seeds):
             )
         else:
             yield generate_scene(rng.randrange(2**48), P, entity_count=1)
-        done = index + 1
-        if done % _PROGRESS == 0:
-            print(f"  {path}: {done}/{seeds} scenes", flush=True)
 
 
-def _sweep(path, seeds):
-    """Count every non-None value of every field over ``seeds`` scenes on ``path``."""
+def _sweep(path, seeds, start=0):
+    """Count every non-None value of every field over scenes ``start`` to ``seeds`` on ``path``."""
     counts = {field: Counter() for field in FIELDS}
-    for _text, document in _scenes(path, seeds):
+    for _text, document in _scenes(path, seeds, start):
         record = document["entities"][0] if document["entities"] else {}
         for field in FIELDS:
             value = document.get(field) if field in _SCENE_FIELDS else record.get(field)
             if value is not None:
                 counts[field][value] += 1
     return counts
+
+
+def _sweep_all(paths, seeds, jobs, stop_when_drawn):
+    """``({path: counts}, scenes drawn)``, shared out over ``jobs`` processes.
+
+    With ``stop_when_drawn`` the sweep ends once every value that has to be drawn has been.
+    """
+    missing = {}
+    for field in FIELDS:
+        reach = G.value_reach(P, field)
+        missing[field] = {v for v in G.pool_options(P, field) if not _exempt(field, v, reach)}
+    by_path = {path: {field: Counter() for field in FIELDS} for path in paths}
+    drawn = 0
+    with ProcessPoolExecutor(jobs, initializer=_select_pack, initargs=(P.slug,)) as pool:
+        futures = {
+            pool.submit(_sweep, path, min(start + _CHUNK, seeds), start):
+                (path, min(start + _CHUNK, seeds) - start)
+            for start in range(0, seeds, _CHUNK) for path in paths
+        }
+        for future in as_completed(futures):
+            path, scenes = futures[future]
+            drawn += scenes
+            for field, counts in future.result().items():
+                by_path[path][field].update(counts)
+                missing[field].difference_update(counts)
+            left = sum(map(len, missing.values()))
+            print(f"  {drawn}/{seeds * len(paths)} scenes, {left} values not drawn yet", flush=True)
+            if stop_when_drawn and not left:
+                pool.shutdown(wait=True, cancel_futures=True)
+                break
+    return by_path, drawn
 
 
 #: The fields that put a face on the subject; their share is reported, not gated.
@@ -215,16 +261,10 @@ def main(argv: "list[str] | None" = None) -> int:
     parser.add_argument("--explain", default="", metavar="VALUE")
     parser.add_argument("--variety", action="store_true", help="report look and act variety")
     parser.add_argument("--seed", type=int, default=4242, help="sweep seed (--variety)")
-    parser.add_argument("--pack", choices=("scifi", "fantasy", "horror"), default="scifi")
+    parser.add_argument("--pack", choices=PACK_SLUGS, default="scifi")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     args = parser.parse_args(argv)
-    global P, FIELDS
-    if args.pack == "fantasy":
-        from data.fantasy import FANTASY_PACK as P  # noqa: PLW0603
-        FIELDS = _fields_for(P)
-    elif args.pack == "horror":
-        from data.horror import HORROR_PACK as P  # noqa: PLW0603
-        FIELDS = _fields_for(P)
-    logging.getLogger("sceneweaver").setLevel(logging.ERROR)
+    _select_pack(args.pack)
     if args.explain:
         return _explain(args.explain)
     paths = ("wired", "unwired", "locked") if args.path == "both" else (args.path,)
@@ -235,11 +275,14 @@ def main(argv: "list[str] | None" = None) -> int:
         return 1 if args.gate and any(thin) else 0
     merged = {field: Counter() for field in FIELDS}
     dead_by_field: dict[str, list[str]] = {}
+    by_path, drawn = _sweep_all(paths, args.seeds, args.jobs, args.gate)
+    if drawn < args.seeds * len(paths):
+        print(f"\nOK -- every non-exempt value is drawn, after {drawn} scenes.")
+        return 0
     for path in paths:
-        counts = _sweep(path, args.seeds)
-        dead_by_field = _report(f"{path} path, {args.seeds} scenes", counts)
+        dead_by_field = _report(f"{path} path, {args.seeds} scenes", by_path[path])
         for field in FIELDS:
-            merged[field].update(counts[field])
+            merged[field].update(by_path[path][field])
     if len(paths) > 1:
         dead_by_field = _report(f"union of {args.seeds} scenes on each path", merged)
     if args.gate:
