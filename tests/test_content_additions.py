@@ -56,6 +56,7 @@ class HorrorRelationTests(unittest.TestCase):
 
     def test_a_drawn_relation_respects_who_can_do_it_to_whom(self) -> None:
         caps = H.KIND_CAPABILITIES
+        wanted = {*self.NEW, "mimicking", "summoning", "warding off"}
         seen = set()
         for seed in range(3000):
             _text, doc = generate_scene(
@@ -63,14 +64,14 @@ class HorrorRelationTests(unittest.TestCase):
             )
             for relation in doc["relations"]:
                 value = relation["value"]
-                if value not in self.NEW:
+                if value not in wanted:
                     continue
                 seen.add(value)
                 first, second = (doc["entities"][i - 1]["kind"] for i in relation["endpoints"])
                 need_first, need_second = H.RELATION_ROLES[value]
                 self.assertLessEqual(need_first, caps[first], (value, first))
                 self.assertLessEqual(need_second, caps[second], (value, second))
-        self.assertEqual(seen, set(self.NEW), "a new relation that is never drawn is a dead option")
+        self.assertEqual(seen, wanted, "a new relation that is never drawn is a dead option")
 
 
 class HorrorPlaceTests(unittest.TestCase):
@@ -538,25 +539,27 @@ class RoundXXXIITests(unittest.TestCase):
                 foreign.homes(FANTASY_PACK, {**fields, "primary_color": colour})
             self.assertEqual(len(foreign._HOMES_CACHE), 1)
 
+    def _check_new_relations(self, names: set, kinds: dict) -> None:
+        seen = set()
+        for seed in range(1500):
+            _text, doc = generate_scene(
+                seed, SCIFI_PACK, widgets={"relation_1_2": "Random", **kinds}, entity_count=2)
+            for relation in doc["relations"]:
+                if relation["value"] not in names:
+                    continue
+                seen.add(relation["value"])
+                ends = (doc["entities"][i - 1]["kind"] for i in relation["endpoints"])
+                for role, kind in zip(S.RELATION_ROLES[relation["value"]], ends):
+                    self.assertLessEqual(role, S.KIND_CAPABILITIES[kind], (relation, kind))
+        self.assertEqual(seen, names)
+
+    # Horror's new relations are in ``HorrorRelationTests``, over the same scenes and more.
     def test_a_new_relation_is_drawn_between_the_right_kinds(self) -> None:
-        rider = {"entity1_kind": "spacefarer", "entity2_kind": "surface vehicle"}
-        for pack, module, names, kinds in (
-            (SCIFI_PACK, S, ("guarding", "repairing", "rescuing"), {}),
-            (SCIFI_PACK, S, ("riding",), rider),
-            (HORROR_PACK, H, ("mimicking", "summoning", "warding off"), {}),
-        ):
-            seen = set()
-            for seed in range(1500):
-                _text, doc = generate_scene(
-                    seed, pack, widgets={"relation_1_2": "Random", **kinds}, entity_count=2)
-                for relation in doc["relations"]:
-                    if relation["value"] not in names:
-                        continue
-                    seen.add(relation["value"])
-                    ends = (doc["entities"][i - 1]["kind"] for i in relation["endpoints"])
-                    for role, kind in zip(module.RELATION_ROLES[relation["value"]], ends):
-                        self.assertLessEqual(role, module.KIND_CAPABILITIES[kind], (relation, kind))
-            self.assertEqual(seen, set(names))
+        self._check_new_relations({"guarding", "repairing", "rescuing"}, {})
+
+    def test_a_vehicle_is_ridden_by_a_person(self) -> None:
+        self._check_new_relations(
+            {"riding"}, {"entity1_kind": "spacefarer", "entity2_kind": "surface vehicle"})
 
 
 class RoundXXXIIITests(unittest.TestCase):

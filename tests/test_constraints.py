@@ -819,31 +819,26 @@ class TraitConflictTests(unittest.TestCase):
         }
 
     def test_no_entity_carries_both_sides_of_a_trait_conflict(self) -> None:
-        for trigger_trait, target_trait in TRAIT_CONFLICTS:
-            for trigger_field in VALUE_TRAITS:
-                triggers = self._values_with(trigger_field, trigger_trait)
-                if not triggers:
-                    continue
-                for target_field in VALUE_TRAITS:
-                    if target_field == trigger_field:
-                        continue
-                    targets = self._values_with(target_field, target_trait)
-                    if not targets:
-                        continue
-                    for seed in range(50):
-                        _, document = generate_scene(seed, SCIFI_PACK, entity_count=1)
-                        for record in document["entities"]:
-                            with self.subTest(
-                                seed=seed,
-                                trigger=trigger_field,
-                                target=target_field,
-                            ):
-                                self.assertFalse(
-                                    record.get(trigger_field) in triggers
-                                    and record.get(target_field) in targets,
-                                    f"{record.get(trigger_field)!r} and "
-                                    f"{record.get(target_field)!r} cannot both hold",
-                                )
+        conflicts = [
+            (trigger_field, triggers, target_field, targets)
+            for trigger_trait, target_trait in TRAIT_CONFLICTS
+            for trigger_field in VALUE_TRAITS
+            if (triggers := self._values_with(trigger_field, trigger_trait))
+            for target_field in VALUE_TRAITS
+            if target_field != trigger_field
+            and (targets := self._values_with(target_field, target_trait))
+        ]
+        self.assertTrue(conflicts)
+        for seed in range(500):
+            _, document = generate_scene(seed, SCIFI_PACK, entity_count=1)
+            for record in document["entities"]:
+                both = [
+                    (record.get(trigger_field), record.get(target_field))
+                    for trigger_field, triggers, target_field, targets in conflicts
+                    if record.get(trigger_field) in triggers and record.get(target_field) in targets
+                ]
+                with self.subTest(seed=seed):
+                    self.assertEqual(both, [], "these cannot both hold")
 
     def test_a_small_entity_carries_no_collective_quantifier(self) -> None:
         arrays = {"a dozen", "rows of", "banks of", "a constellation of"}

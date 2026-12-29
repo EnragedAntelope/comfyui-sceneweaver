@@ -99,9 +99,8 @@ _Last verified: 2026-12-26_
   - `concern_audit.py` is sci-fi only, by design: it replays the frozen
     `concern_flags*` of reported sci-fi batches, and fantasy and horror have
     none. Every other audit and sweep takes `--pack`; `replay_batch.py`
-    reads the pack from each node's class. CI runs `coherence_sweep.py`
-    for fantasy and horror on both paths, and the sci-fi classes run as
-    unit tests; it does not run `reach_audit.py`.
+    reads the pack from each node's class. CI runs every command in `GATES`
+    (`scripts/run_checks.py`); it does not run `reach_audit.py`.
   - Renaming or removing a dropdown value makes a saved workflow that locked it
     report "value not in list" (0.7.0 renamed the sci-fi situation "writhing in a
     tight coil" to "thrashing violently in place"; 0.8.0 rewrote the acts aimed
@@ -143,7 +142,7 @@ _Last verified: 2026-12-26_
   - There are no section headings on the node face (both approaches were tried
     and removed; `js/sceneweaver.js` records why). `markings` ships no readable
     text on purpose. `pytest tests` needs the pack directory named
-    `comfyui-sceneweaver`; `unittest discover` is the CI entry point.
+    `comfyui-sceneweaver`; `scripts/run_checks.py` is the CI entry point.
 - **Deep docs:** `docs/architecture.md` - the genre seam, the generation
   pipeline, the scope chain, archetypes, trait conflicts, the sentence grammar,
   environment staging and bands, the part lint, the two denylists, the tag
@@ -176,52 +175,67 @@ Before publishing or investigating Manager visibility, read
 | `docs/` | `architecture.md` and the README's images. Excluded from the Registry zip, which is why the README references images by absolute raw URL. |
 | `example_workflows/` | Exported graphs. **This exact folder name** is what ComfyUI scans (`app/custom_node_manager.py`) to list them under Workflow > Browse Templates; `examples/` merely warns. |
 | `.comfyignore` | What the Registry zip leaves out. Filters **only** that archive - never GitHub, never a `git clone` install. |
+| `.github/workflows/ci.yml`, `docs.yml` | The checks: `ci.yml` for code, `docs.yml` for a change to docs alone. |
 | `.github/workflows/publish.yml` | Publishes to the Registry when `pyproject.toml` changes on `main`. Needs the `REGISTRY_ACCESS_TOKEN` repo secret. |
 
 ## Build and test
 
 ```
-python -m unittest discover -s tests -t . -v
-pytest tests
-python tests/validate_data.py
-python scripts/reach_audit.py --pack scifi --gate --seeds 90000
-python scripts/reach_audit.py --pack fantasy --gate --seeds 90000
-python scripts/reach_audit.py --pack horror --gate --seeds 90000
-python scripts/sample_distribution.py --seeds 1000
-python scripts/sample_distribution.py --pack fantasy --seeds 1000
-python scripts/sample_distribution.py --pack horror --seeds 1000
-python scripts/coherence_audit.py --seeds 2000
-python scripts/coherence_audit.py --pack fantasy --seeds 2000
-python scripts/coherence_audit.py --pack horror --seeds 2000
-python scripts/concern_audit.py --seeds 600 --gate
-python scripts/coherence_sweep.py --gate
-python scripts/coherence_sweep.py --gate --path unwired
-python scripts/coherence_sweep.py --pack fantasy --gate
-python scripts/coherence_sweep.py --pack fantasy --gate --path unwired
-python scripts/coherence_sweep.py --pack horror --gate
-python scripts/coherence_sweep.py --pack horror --gate --path unwired
-python scripts/coherence_sweep.py --pack scifi --entities 2 --seeds 1500 --gate --path unwired
-python scripts/coherence_sweep.py --pack fantasy --entities 2 --seeds 1500 --gate --path unwired
-python scripts/coherence_sweep.py --pack horror --entities 2 --seeds 1500 --gate --path unwired
+python scripts/run_checks.py
 npm ci && npm run test:frontend
 python -m ruff check .
 ```
 
-`-t .` is load-bearing: it makes `tests` a genuine subpackage of the repo root,
+`scripts/run_checks.py` is what CI runs: the test suite, then every gate in its `GATES`
+list, shared out over the CPU cores. `run_checks.py tests` and `run_checks.py gates` run one
+half. A new gate goes in `GATES`, nowhere else; a script that cannot exit 1 is a report,
+not a gate.
+
+**While working, run only what the change can break**, and the whole command once
+before pushing:
+
+- one test: `python -m unittest tests.test_prose` (add `.Class.test_name` to narrow it)
+- one pack's data: `python tests/validate_data.py`, then
+  `python scripts/coherence_sweep.py --pack horror --gate`
+- docs only: `python -m unittest tests.test_ascii_only tests.test_genre_contract`
+
+After a content round, before the release, also run the reach audit for each pack whose data
+changed (all three after an engine change). CI does not run it. A pass stops as soon as every
+value has been drawn; only a failure draws every seed:
+
+```
+python scripts/reach_audit.py --pack scifi --gate --seeds 90000
+python scripts/reach_audit.py --pack fantasy --gate --seeds 90000
+python scripts/reach_audit.py --pack horror --gate --seeds 90000
+```
+
+`scripts/coherence_audit.py` is a report, for reading after a content round.
+
+`python -m unittest discover -s tests -t . -v` runs the same tests in one process, and
+`run_checks.py` discovers them the same way: `-t .` (its `top_level_dir`) is load-bearing.
+It makes `tests` a genuine subpackage of the repo root,
 which is what guarantees `tests/__init__.py` registers the `comfy_api` stub
 before any test module imports a node module. `pytest` is made correct by the
-rootdir `conftest.py` plus a `ComfyExtension` export on the stub, but
-`unittest discover` stays *the* command - it is what proves the pack is
+rootdir `conftest.py` plus a `ComfyExtension` export on the stub, but the standard library
+runner stays *the* command - it is what proves the pack is
 dependency-free, because CI installs nothing for it. `pytest` additionally needs
 the pack directory to be named `comfyui-sceneweaver`; `docs/architecture.md`
 records why.
+
+**Keep the suite fast.** Draw each scene once: put every assertion about the same seeds and
+widgets in one sweep, never regenerate it inside a loop over a rule table. A test of one
+validator check passes that check to `validate`. One long sweep over three packs is three
+test methods, because a method is what a worker is given.
+
+A change to docs alone runs `docs.yml` in place of `ci.yml`; a new test that opens a doc is
+added there.
 
 `validate_data.py` is the gate on the authoring rules a diff cannot show - adding
 `no weapons` to a pool looks exactly like adding `spinal railgun`. It also prints
 the live pool numbers, which is why no document in this repo states them.
 
-Run the whole set against a **fresh clone**, not only the working tree: a check
-that reads a gitignored file passes locally and fails on a clean checkout.
+A check that reads a gitignored file passes locally and fails on a clean checkout. CI's
+checkout is that **fresh clone**, so there is no need to make a second one by hand.
 
 ## Conventions
 

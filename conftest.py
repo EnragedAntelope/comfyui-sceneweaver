@@ -12,8 +12,9 @@ guarantee by a different route.
 installed the real ``comfy_api`` wins and the stub is never touched. Both files
 are kept because they cover different runners, not because either is redundant.
 
-``python -m unittest discover -s tests -t . -v`` remains the documented command
-and the CI entry point -- it is what guarantees the pack stays dependency-free.
+``scripts/run_checks.py``, which runs the same ``unittest`` discovery over several
+processes, is the documented command and the CI entry point -- it installs nothing,
+which is what guarantees the pack stays dependency-free.
 This file makes ``pytest`` *correct*; it does not make it *the* command.
 
 **One known limitation, and it is structural.** pytest resolves this file's

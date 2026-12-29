@@ -306,9 +306,7 @@ weighed, and why each was built or not, are in
 ## Development
 
 ```
-python -m unittest discover -s tests -t . -v
-python tests/validate_data.py
-python scripts/sample_distribution.py --seeds 1000
+python scripts/run_checks.py
 npm ci && npm run test:frontend
 python -m ruff check .
 ```

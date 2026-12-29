@@ -71,6 +71,7 @@ from tests.boundary import (  # noqa: E402
     negation_findings,
     readable_text_findings,
     rendering_findings,
+    whole_word,
 )
 
 #: The plan's floor for the action layer. Below it a kind's situations start
@@ -565,10 +566,7 @@ def check_affordance_keywords(pack: G.GenrePack, report: Report) -> None:
                 for need, keywords in pack.affordance_keywords.items():
                     if need in declared:
                         continue
-                    if any(
-                        re.search(rf"\b{re.escape(keyword)}\b", low)
-                        for keyword in keywords
-                    ):
+                    if any(whole_word(keyword).search(low) for keyword in keywords):
                         report.fail(
                             "AFFORDANCE",
                             f"{field_name}[{key}]: {value!r} names {need!r} but does "
@@ -787,7 +785,7 @@ def _named(words_by_key, text: str) -> set[str]:
     low = text.lower()
     return {
         key for key, words in words_by_key.items()
-        if any(re.search(rf"\b{re.escape(word)}\b", low) for word in words)
+        if any(whole_word(word).search(low) for word in words)
     }
 
 
@@ -1317,15 +1315,15 @@ CHECKS = (
 )
 
 
-def validate(pack: G.GenrePack = SCIFI_PACK) -> Report:
-    """Run every check over ``pack`` and return the report.
+def validate(pack: G.GenrePack = SCIFI_PACK, checks=CHECKS) -> Report:
+    """Run ``checks`` (every one by default) over ``pack`` and return the report.
 
     Takes a pack so ``tests/test_validate_data.py`` can plant a defect in a copy
     and require this to catch it. A validator nobody has watched reject anything
     is a claim, not a check.
     """
     report = Report()
-    for check in CHECKS:
+    for check in checks:
         check(pack, report)
     return report
 
