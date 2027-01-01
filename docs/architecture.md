@@ -3832,7 +3832,7 @@ over sampled scenes. No value is renamed or removed.
   a tavern, a relic on a forgotten shelf out on a moor, a sultan or a cheering crowd in open
   sky, card players round a table on a dust plain. Each now declares its place.
 - **A relic turning on its pedestal** no longer rests on a silk-draped table as well (`placed-act`),
-  and a half-buried dragon egg is no longer held aloft, caged or set on a pedestal.
+  and a half-buried dragon egg is no longer held aloft, caged or set on anything.
 
 Each affected type was locked and its effective acts compared with 0.14.0: none fell by more than
 a couple of percent. Rows in `tests/test_concern_regressions.py`, `tests/test_coherence.py`.

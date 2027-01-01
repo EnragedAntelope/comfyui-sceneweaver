@@ -1091,7 +1091,8 @@ CONCERNS: tuple[Concern, ...] = (
     ),
     Concern(
         "a half-buried egg is held up or set on something",
-        lambda r, d, t: bool(re.search(r"aloft|lifts it|pedestal|shelf|levitat|cage|cloth|altar", said(r, "situation"))),
+        lambda r, d, t: r.get("extras") is not None
+        or bool(re.search(r"aloft|lifts it|pedestal|shelf|levitat|cage|cloth|altar", said(r, "situation"))),
         widgets={"entity1_subkind": "dragon egg", "entity1_form": "half-buried scaled ovoid"},
         pack=FANTASY_PACK,
     ),

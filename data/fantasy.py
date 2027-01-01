@@ -8211,7 +8211,7 @@ _add_traits(SITUATION_FIELD, {v: ("placed-act",) for v in (
     "locked inside a rune-etched iron cage", "resisting a young squire straining to pull it free",
 )})
 _add_traits("extras", {v: ("resting-surface",) for v in EXTRAS_POOLS["relic"]})
-# A "half-buried" dragon egg turned on its pedestal.
+# A "half-buried" dragon egg turned on its pedestal, or rested on a carved stone one.
 _add_traits("form", {"half-buried scaled ovoid": ("buried-form",)})
 _add_traits(SITUATION_FIELD, {v: ("off-the-ground-act",) for v in (
     "turning slowly on its pedestal toward the sound of footsteps",
@@ -8256,6 +8256,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("placed-act", "resting-surface"),
     ("unbuilt-ground", "furnished-act"),
     ("buried-form", "off-the-ground-act"),
+    ("buried-form", "resting-surface"),
     ("long-form", "tiny-scale"),
 )
 TRAIT_REASONS.update({
@@ -8266,6 +8267,7 @@ TRAIT_REASONS.update({
     "non-caster|spell-act": "only a spellcaster casts",
     "unbuilt-ground|furnished-act": "open country has no shelf to gather dust on",
     "buried-form|off-the-ground-act": "a half-buried object is in the ground, not held or set on something",
+    "buried-form|resting-surface": "a half-buried object rests in the ground",
     "placed-act|resting-surface": "an object held or moved does not also rest on its plinth",
     "long-form|tiny-scale": "a long staff is never tiny",
 })
