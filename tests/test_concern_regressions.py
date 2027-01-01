@@ -1090,6 +1090,12 @@ CONCERNS: tuple[Concern, ...] = (
         pack=FANTASY_PACK,
     ),
     Concern(
+        "a relic gathers dust on a shelf in open country",
+        lambda r, d, t: bool(re.search(r"moor|hills|coast|beach|desert|forest|meadow|glacier|marsh", d["environment"])),
+        widgets={"entity1_situation": "gathering dust on a forgotten shelf"},
+        pack=FANTASY_PACK,
+    ),
+    Concern(
         "a wreck is field-repaired",
         lambda r, d, t: said(r, "condition") == "field-repaired",
         widgets={"entity1_kind": "wreck"},
@@ -2012,7 +2018,6 @@ class ActPlaceTests(unittest.TestCase):
         (FANTASY_PACK, "situation", "leading a horse by the reins", {"sky", "floor"}),
         (FANTASY_PACK, "situation", "tying knots in a horse's mane", {"sky", "floor"}),
         (FANTASY_PACK, "situation", "breaking up a cart for firewood", {"sky", "floor"}),
-        (FANTASY_PACK, "situation", "gathering dust on a forgotten shelf", {"room"}),
         (FANTASY_PACK, "situation", "whispering into a sultan's ear", {"dry", "footing"}),
         (FANTASY_PACK, "condition", "slumbering", {"footing"}),
         (FANTASY_PACK, "extras", "circle of trampled earth", {"air"}),

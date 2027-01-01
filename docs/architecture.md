@@ -3828,7 +3828,7 @@ over sampled scenes. No value is renamed or removed.
   six-wheeled rover threw a track. The acts carry `wheel-act` and `track-act`, and a tracked
   silhouette counts as tracked. Following a set of wheel ruts suits either.
 - **Acts that name a thing, missed before.** A horse led through a treasure vault, a cart burnt in
-  a tavern, a relic on a forgotten shelf in the open country, a sultan or a cheering crowd in open
+  a tavern, a relic on a forgotten shelf out on a moor, a sultan or a cheering crowd in open
   sky, card players round a table on a dust plain. Each now declares its place.
 - **A relic turning on its pedestal** no longer rests on a silk-draped table as well (`placed-act`).
 

@@ -8211,6 +8211,14 @@ _add_traits(SITUATION_FIELD, {v: ("placed-act",) for v in (
     "locked inside a rune-etched iron cage", "resisting a young squire straining to pull it free",
 )})
 _add_traits("extras", {v: ("resting-surface",) for v in EXTRAS_POOLS["relic"]})
+# A harp on a forgotten shelf, out on a rocky coast.
+_add_traits(SITUATION_FIELD, {"gathering dust on a forgotten shelf": ("furnished-act",)})
+_add_traits(ENVIRONMENT_FIELD, {
+    place: ("unbuilt-ground",)
+    for band, places in ENVIRONMENT_BANDS.items() for place in places
+    if "ground" in PLACE_AFFORDANCES.get(place, PLACE_AFFORDANCES[band])
+    and "structure" not in PLACE_AFFORDANCES.get(place, PLACE_AFFORDANCES[band])
+})
 # #1275 a lighthouse on a flooded street; the shared word keeps a guest one off it.
 _add_traits("subkind", {"lighthouse": ("coastal-landmark",)})
 # #1202 a "dust-covered" reliquary at a deep-sea vent: dust settles only in air.
@@ -8236,6 +8244,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("caster-role", "bard-kit"),
     ("non-caster", "spell-act"),
     ("placed-act", "resting-surface"),
+    ("unbuilt-ground", "furnished-act"),
     ("long-form", "tiny-scale"),
 )
 TRAIT_REASONS.update({
@@ -8244,6 +8253,7 @@ TRAIT_REASONS.update({
     "caster-role|acrobatic-act": "a spellcaster does not fight like a rogue or an archer",
     "caster-role|bard-kit": "a lute is a bard's",
     "non-caster|spell-act": "only a spellcaster casts",
+    "unbuilt-ground|furnished-act": "open country has no shelf to gather dust on",
     "placed-act|resting-surface": "an object held or moved does not also rest on its plinth",
     "long-form|tiny-scale": "a long staff is never tiny",
 })
@@ -8945,13 +8955,13 @@ for _needs, _acts in (
         "grazing quietly", "awakening a ring of mushrooms", "leading a stag through the undergrowth",
         "thrashing through tangled undergrowth", "half-swallowed by the forest",
     )),
-    ({"room"}, ("patrolling a long corridor", "gathering dust on a forgotten shelf")),
+    ({"room"}, ("patrolling a long corridor",)),
     ({"structure"}, ("sweeping every dish off a banquet table",)),
     # People on foot, met in the open sky.
     ({"dry", "footing"}, (
         "tugging playfully at a traveller's cloak", "whispering into a sultan's ear",
         "lifting a screaming merchant into the air on a column of smoke",
-        "pointing the way for a lost traveller", "descending toward a crowd of upturned faces",
+        "pointing the way for a lost traveller",
         "straining at its ropes above a cheering crowd",
     )),
     ({"floor"}, (
