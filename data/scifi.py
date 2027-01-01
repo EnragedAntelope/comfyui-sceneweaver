@@ -11489,6 +11489,17 @@ _add_needs("subkind", {v: frozenset({"open-space"}) for v in ("drydock cradle", 
 # #876 a tracked hauler on a six-wheeled chassis.
 _add_traits("subkind", {v: ("tracked-drive",) for v in SUBKIND_POOLS["surface vehicle"] if "tracked" in v})
 _add_traits("form", {v: ("wheeled-drive",) for pool in FORM_POOLS.values() for v in pool if "wheel" in v})
+# The act says what it runs on as well: a tracked hauler churned "its wheels" in mud, and a
+# six-wheeled rover threw a track.
+_add_traits("form", {v: ("tracked-drive",) for pool in FORM_POOLS.values() for v in pool if "tracked" in v})
+_add_traits("situation", {v: ("wheel-act",) for v in (
+    "losing a wheel at full throttle", "bursting a hub against an obstacle",
+    "churning its wheels deep in mud", "cresting a dune with its wheels spinning",
+)})
+_add_traits("situation", {v: ("track-act",) for v in (
+    "throwing a track at speed", "shearing a tread on a jagged edge",
+    "spinning a track in loose scree", "spraying mud from its tracks",
+)})
 # #1015 a "small" planet was drawn as a boulder sitting on the ground.
 _add_traits("kind", {"celestial body": ("world-scale-subject",)})
 # #886 "cryogenic" drew a snowstorm inside a stasis bay.
@@ -11529,10 +11540,14 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("beams-at-a-vessel", "background-vessel"),
     ("open-landscape", "spherical-hull"),
     ("tracked-drive", "wheeled-drive"),
+    ("tracked-drive", "wheel-act"),
+    ("wheeled-drive", "track-act"),
     ("world-scale-subject", "small-body"),
 )
 _TRAIT_REASONS.update({
     "tracked-drive|wheeled-drive": "a tracked hauler runs on tracks, not wheels",
+    "tracked-drive|wheel-act": "a vehicle on tracks has no wheel to spin or lose",
+    "wheeled-drive|track-act": "a vehicle on wheels has no track to throw",
     "open-landscape|spherical-hull": "a sphere hull over open ground is drawn as a ball on it",
     "background-vessel|beams-at-a-vessel": "a beam aimed at a ship is drawn reaching the ship behind",
     "world-scale-subject|small-body": "a small world is drawn as a boulder on the ground",
@@ -13409,8 +13424,10 @@ for _band, _places in ENVIRONMENT_BANDS.items():
 _add_needs(SITUATION_FIELD, {v: frozenset({"dry"}) for v in (
     "brushing dust from a carved alien glyph", "shedding an old crust of dust in a sudden shiver",
     "warping the dust around it into spirals", "snapping at a passing spark",
-    "patching a sparking power coupling",
+    "patching a sparking power coupling", "pushing a cart of supplies",
 )})
+# Card players at a table on an open dust plain, and at the bottom of a trench.
+_add_needs(SITUATION_FIELD, {"trading carved tokens across a low table": frozenset({"structure", "dry"})})
 for _field, _need, _values in (
     ("armament", "dry", ("flame projector",)),
     ("material", "dry", ("dust-dulled chitin",)),

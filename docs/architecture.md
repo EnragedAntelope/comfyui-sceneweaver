@@ -3813,3 +3813,24 @@ the Scene Entity node.
   and a cache filled then would keep answers from half a pack.
 
 Scenes with a guest or a wired entity of another genre gain the most; every path gains.
+
+## After 0.14.0: fixes from reading random scenes
+
+Unreleased. Found by reading scenes of one and two subjects with every gate green, then counted
+over sampled scenes. No value is renamed or removed.
+
+- **The backdrop is behind every subject** (`engine/prose.py::_context_sentence`). It is spoken
+  after the last subject but was voiced for the first, so "Behind it is a stream of traffic"
+  followed a person described as "they". Scenes of two or more subjects say "them"; a lone
+  subject keeps its own pronoun.
+- **Tracks or wheels, in the act too.** The `tracked-drive` / `wheeled-drive` conflict read the
+  silhouette alone: about one tracked hauler in seven churned its wheels or lost one, and a
+  six-wheeled rover threw a track. The acts carry `wheel-act` and `track-act`, and a tracked
+  silhouette counts as tracked. Following a set of wheel ruts suits either.
+- **Acts that name a thing, missed before.** A horse led through a treasure vault, a cart burnt in
+  a tavern, a relic on a forgotten shelf in the open country, a sultan or a cheering crowd in open
+  sky, card players round a table on a dust plain. Each now declares its place.
+- **A relic turning on its pedestal** no longer rests on a silk-draped table as well (`placed-act`).
+
+Each affected type was locked and its effective acts compared with 0.14.0: none fell by more than
+a couple of percent. Rows in `tests/test_concern_regressions.py`, `tests/test_coherence.py`.

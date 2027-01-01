@@ -714,7 +714,8 @@ def _context_sentence(scene: ResolvedScene, pack: GenrePack) -> str:
     shot, never a second described subject. The patterns are pack data and one
     is chosen at random per scene -- the index was drawn where the RNG lives
     (``engine.scene``), because this module is pure. The subject's object
-    pronoun lets a person be "them" and a ship "it".
+    pronoun lets a person be "them" and a ship "it"; several subjects are "them"
+    whatever they are, because the sentence follows the last of them.
     """
     patterns = pack.prose.context_sentences
     if not scene.entities or not scene.context or not patterns:
@@ -724,6 +725,8 @@ def _context_sentence(scene: ResolvedScene, pack: GenrePack) -> str:
     voice = voice_of(scene.entities[0].genre, pack)
     subject, _clauses, _situation = _entity_parts(scene.entities[0], voice)
     grammar = _grammar(voice, archetype_for(voice, scene.entities[0].fields), subject)
+    if len(scene.entities) > 1:
+        grammar["pronoun_object"] = pack.prose.pronoun_object_plural
     spoken = spoken_value(pack, CONTEXT_FIELD, scene.context)
     available = {
         CONTEXT_FIELD: spoken,

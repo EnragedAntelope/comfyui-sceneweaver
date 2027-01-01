@@ -5852,6 +5852,7 @@ CONSTRAINTS = CONSTRAINTS + (
 # dry land: a priest cowered and a survivor sobbed at the bottom of a lake.
 for _needs, _acts in (
     ({"sky"}, ("watching a lone hiker from far off",)),
+    ({"room"}, ("sitting across a table from a man with the same face",)),
     ({"air"}, (
         "leaving a trail of wet footprints", "moaning softly as flies swarm around it",
         "cracking straight down the middle as a terrified woman screams at it",

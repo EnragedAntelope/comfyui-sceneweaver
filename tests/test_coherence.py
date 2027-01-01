@@ -1157,6 +1157,27 @@ class ContextSentenceTests(unittest.TestCase):
         "In the distance,", "Further back,", "Far behind",
     )
 
+    def test_the_backdrop_is_behind_every_subject(self) -> None:
+        # Spoken after the last subject but voiced for the first, "Behind it is a stream of
+        # traffic" followed a person described as "they".
+        from data.fantasy import FANTASY_PACK
+        from data.horror import HORROR_PACK
+
+        spoken: Counter = Counter()
+        for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
+            for seed in range(80):
+                text, document = generate_scene(seed, pack, entity_count=1 + seed % 2)
+                found = re.search(
+                    r"\. (?:Far behind|Behind|Beyond|Past) (\w+)|(?:is|are) visible behind (\w+)\.", text)
+                if not found:
+                    continue
+                pronoun = found[1] or found[2]
+                if len(document["entities"]) > 1:
+                    self.assertEqual(pronoun, "them", text)
+                spoken[len(document["entities"]), pronoun] += 1
+        self.assertGreater(spoken[2, "them"], 20)
+        self.assertGreater(spoken[1, "it"], 20, "a lone subject keeps its own pronoun")
+
     def test_the_context_sentence_varies_across_openers(self) -> None:
         openers: Counter = Counter()
         spoken = 0

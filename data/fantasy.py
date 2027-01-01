@@ -8198,8 +8198,10 @@ _add_traits(SITUATION_FIELD, {v: ("spell-act",) for v in (
     "murmuring an incantation with eyes closed",
 )})
 # #1239 a reliquary resting on a plinth and sinking into the ground; #1251 a chalice
-# resting on a standing stone while a knight lifts it.
+# resting on a standing stone while a knight lifts it. A crown turned "on its pedestal"
+# while it rested on a silk-draped table.
 _add_traits(SITUATION_FIELD, {v: ("placed-act",) for v in (
+    "turning slowly on its pedestal toward the sound of footsteps",
     "held aloft by a young mage as its power erupts",
     "shining white as a kneeling knight lifts it high above his head",
     "being lifted from its resting place by a wide-eyed squire",
@@ -8922,6 +8924,10 @@ for _needs, _acts in (
     ({"sky", "floor"}, (
         "throwing a wide rope net over a charging boar", "keeping pace beside a mounted knight",
         "roasting a whole fish over a campfire",
+        # A horse led through a treasure vault, a cart burnt in a tavern.
+        "leading a horse by the reins", "tying knots in a horse's mane",
+        "smashing a wooden cart to splinters", "breaking up a cart for firewood",
+        "scorching a wooden cart until it blackens",
     )),
     ({"sky", "ground"}, ("hurling a bolt of lightning at a tower",)),
     # A cottage stands in the country too; asking for a town (``structure``) all but
@@ -8939,12 +8945,19 @@ for _needs, _acts in (
         "grazing quietly", "awakening a ring of mushrooms", "leading a stag through the undergrowth",
         "thrashing through tangled undergrowth", "half-swallowed by the forest",
     )),
-    ({"room"}, ("patrolling a long corridor",)),
+    ({"room"}, ("patrolling a long corridor", "gathering dust on a forgotten shelf")),
+    ({"structure"}, ("sweeping every dish off a banquet table",)),
+    # People on foot, met in the open sky.
+    ({"dry", "footing"}, (
+        "tugging playfully at a traveller's cloak", "whispering into a sultan's ear",
+        "lifting a screaming merchant into the air on a column of smoke",
+        "pointing the way for a lost traveller", "descending toward a crowd of upturned faces",
+        "straining at its ropes above a cheering crowd",
+    )),
     ({"floor"}, (
         "rising from a fountain basin", "washing over a flight of steps", "dancing over a bed of coals",
         "rising out of a puddle in a towering column", "drawing a puddle up into its body",
         "carving a small wooden totem", "weaving a garland", "lashing a nearby banner to shreds",
-        "scorching a wooden cart until it blackens",
     )),
     ({"dry"}, (
         "pulling a thread of lightning down from above",

@@ -1069,6 +1069,27 @@ CONCERNS: tuple[Concern, ...] = (
         widgets={"entity1_kind": "surface vehicle", "entity1_subkind": "tracked hauler"},
     ),
     Concern(
+        "a tracked hauler spins or loses a wheel",
+        lambda r, d, t: bool(re.search(r"\b(wheels?(?! ruts)|hub)\b", said(r, "situation"))),
+        widgets={"entity1_kind": "surface vehicle", "entity1_subkind": "tracked hauler"},
+    ),
+    Concern(
+        "a tracked hull spins or loses a wheel",
+        lambda r, d, t: bool(re.search(r"\b(wheels?(?! ruts)|hub)\b", said(r, "situation"))),
+        widgets={"entity1_kind": "surface vehicle", "entity1_form": "boxy tracked hull"},
+    ),
+    Concern(
+        "a six-wheeled rover throws a track",
+        lambda r, d, t: bool(re.search(r"\b(a track|a tread|its tracks)\b", said(r, "situation"))),
+        widgets={"entity1_kind": "surface vehicle", "entity1_form": "six-wheeled rover chassis"},
+    ),
+    Concern(
+        "a relic turns on its pedestal and rests on something else",
+        lambda r, d, t: r.get("extras") is not None,
+        widgets={"entity1_situation": "turning slowly on its pedestal toward the sound of footsteps"},
+        pack=FANTASY_PACK,
+    ),
+    Concern(
         "a wreck is field-repaired",
         lambda r, d, t: said(r, "condition") == "field-repaired",
         widgets={"entity1_kind": "wreck"},
@@ -1988,6 +2009,11 @@ class ActPlaceTests(unittest.TestCase):
         (FANTASY_PACK, "situation", "splitting with a crack of white light as a robed priest recoils", {"dry"}),
         (FANTASY_PACK, "situation", "sleeping on a mound of spilled coins", {"footing"}),
         (FANTASY_PACK, "situation", "limping from an old wound", {"footing"}),
+        (FANTASY_PACK, "situation", "leading a horse by the reins", {"sky", "floor"}),
+        (FANTASY_PACK, "situation", "tying knots in a horse's mane", {"sky", "floor"}),
+        (FANTASY_PACK, "situation", "breaking up a cart for firewood", {"sky", "floor"}),
+        (FANTASY_PACK, "situation", "gathering dust on a forgotten shelf", {"room"}),
+        (FANTASY_PACK, "situation", "whispering into a sultan's ear", {"dry", "footing"}),
         (FANTASY_PACK, "condition", "slumbering", {"footing"}),
         (FANTASY_PACK, "extras", "circle of trampled earth", {"air"}),
         (FANTASY_PACK, "subkind", "will-o'-wisp", {"dry"}),
@@ -1997,6 +2023,8 @@ class ActPlaceTests(unittest.TestCase):
         (HORROR_PACK, "situation", "rushing at a cowering priest", {"air"}),
         (SCIFI_PACK, "situation", "cowering in the beam of a searchlight tower", {"sky"}),
         (SCIFI_PACK, "situation", "shattering under a stray meteoroid strike", {"vast"}),
+        (SCIFI_PACK, "situation", "trading carved tokens across a low table", {"structure", "dry"}),
+        (HORROR_PACK, "situation", "sitting across a table from a man with the same face", {"room"}),
     )
 
     def test_an_act_is_drawn_only_where_its_thing_is(self) -> None:
