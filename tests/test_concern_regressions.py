@@ -1070,12 +1070,12 @@ CONCERNS: tuple[Concern, ...] = (
     ),
     Concern(
         "a tracked hauler spins or loses a wheel",
-        lambda r, d, t: bool(re.search(r"\b(wheels?(?! ruts)|hub)\b", said(r, "situation"))),
+        lambda r, d, t: bool(re.search(r"\b(wheels?(?! ruts)|hub|axle)\b", said(r, "situation"))),
         widgets={"entity1_kind": "surface vehicle", "entity1_subkind": "tracked hauler"},
     ),
     Concern(
         "a tracked hull spins or loses a wheel",
-        lambda r, d, t: bool(re.search(r"\b(wheels?(?! ruts)|hub)\b", said(r, "situation"))),
+        lambda r, d, t: bool(re.search(r"\b(wheels?(?! ruts)|hub|axle)\b", said(r, "situation"))),
         widgets={"entity1_kind": "surface vehicle", "entity1_form": "boxy tracked hull"},
     ),
     Concern(
@@ -2049,6 +2049,17 @@ class ActPlaceTests(unittest.TestCase):
                     drawn += 1
                     self.assertLessEqual(needs, affordances_of(pack, document["environment"]), document["environment"])
                 self.assertGreater(drawn, 30)
+
+    def test_a_cutting_wheel_is_a_tool_and_not_a_drive(self) -> None:
+        # Reading "wheel" in the form as a wheeled drive took an ice-boring rig's track acts away.
+        acts = set()
+        for seed in range(300):
+            _text, document = generate_scene(
+                seed, SCIFI_PACK, wired_entities={}, entity_count=1,
+                widgets={"entity1_form": "low crawler carrying a huge toothed cutting wheel"},
+            )
+            acts.add(document["entities"][0]["situation"])
+        self.assertIn("shearing a tread on a jagged edge", acts)
 
     def test_open_sky_offers_no_footing_and_the_deep_no_dry_witness(self) -> None:
         sky = affordances_of(FANTASY_PACK, "sea of clouds")

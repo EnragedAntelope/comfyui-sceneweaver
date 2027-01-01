@@ -11488,13 +11488,15 @@ _add_needs("material", {"frost-shattered hull plate": frozenset({"cold"})})
 _add_needs("subkind", {v: frozenset({"open-space"}) for v in ("drydock cradle", "ring station", "torus habitat")})
 # #876 a tracked hauler on a six-wheeled chassis.
 _add_traits("subkind", {v: ("tracked-drive",) for v in SUBKIND_POOLS["surface vehicle"] if "tracked" in v})
-_add_traits("form", {v: ("wheeled-drive",) for pool in FORM_POOLS.values() for v in pool if "wheel" in v})
+# "wheeled", not "wheel": an ice-boring rig carries a cutting wheel and runs on tracks.
+_add_traits("form", {v: ("wheeled-drive",) for pool in FORM_POOLS.values() for v in pool if "wheeled" in v})
 # The act says what it runs on as well: a tracked hauler churned "its wheels" in mud, and a
 # six-wheeled rover threw a track.
 _add_traits("form", {v: ("tracked-drive",) for pool in FORM_POOLS.values() for v in pool if "tracked" in v})
 _add_traits("situation", {v: ("wheel-act",) for v in (
     "losing a wheel at full throttle", "bursting a hub against an obstacle",
     "churning its wheels deep in mud", "cresting a dune with its wheels spinning",
+    "snapping an axle on a hard landing",
 )})
 _add_traits("situation", {v: ("track-act",) for v in (
     "throwing a track at speed", "shearing a tread on a jagged edge",

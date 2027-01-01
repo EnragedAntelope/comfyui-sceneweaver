@@ -3825,8 +3825,9 @@ over sampled scenes. No value is renamed or removed.
   subject keeps its own pronoun.
 - **Tracks or wheels, in the act too.** The `tracked-drive` / `wheeled-drive` conflict read the
   silhouette alone: about one tracked hauler in seven churned its wheels or lost one, and a
-  six-wheeled rover threw a track. The acts carry `wheel-act` and `track-act`, and a tracked
-  silhouette counts as tracked. Following a set of wheel ruts suits either.
+  six-wheeled rover threw a track. The acts carry `wheel-act` (a snapped axle too) and
+  `track-act`, and a tracked silhouette counts as tracked. Following a set of wheel ruts suits
+  either. `wheeled-drive` reads "wheeled", because an ice-boring rig's cutting wheel is a tool.
 - **Acts that name a thing, missed before.** A horse led through a treasure vault, a cart burnt in
   a tavern, a relic on a forgotten shelf out on a moor, a sultan or a cheering crowd in open
   sky, card players round a table on a dust plain. Each now declares its place.
