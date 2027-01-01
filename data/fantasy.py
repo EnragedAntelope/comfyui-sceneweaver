@@ -8211,6 +8211,16 @@ _add_traits(SITUATION_FIELD, {v: ("placed-act",) for v in (
     "locked inside a rune-etched iron cage", "resisting a young squire straining to pull it free",
 )})
 _add_traits("extras", {v: ("resting-surface",) for v in EXTRAS_POOLS["relic"]})
+# A "half-buried" dragon egg turned on its pedestal.
+_add_traits("form", {"half-buried scaled ovoid": ("buried-form",)})
+_add_traits(SITUATION_FIELD, {v: ("off-the-ground-act",) for v in (
+    "turning slowly on its pedestal toward the sound of footsteps",
+    "held aloft by a young mage as its power erupts",
+    "shining white as a kneeling knight lifts it high above his head",
+    "levitating in a storm of whirling sparks", "embedded in a stone altar",
+    "lying wrapped in a moth-eaten cloth", "gathering dust on a forgotten shelf",
+    "locked inside a rune-etched iron cage",
+)})
 # A harp on a forgotten shelf, out on a rocky coast.
 _add_traits(SITUATION_FIELD, {"gathering dust on a forgotten shelf": ("furnished-act",)})
 _add_traits(ENVIRONMENT_FIELD, {
@@ -8245,6 +8255,7 @@ TRAIT_CONFLICTS = TRAIT_CONFLICTS + (
     ("non-caster", "spell-act"),
     ("placed-act", "resting-surface"),
     ("unbuilt-ground", "furnished-act"),
+    ("buried-form", "off-the-ground-act"),
     ("long-form", "tiny-scale"),
 )
 TRAIT_REASONS.update({
@@ -8254,6 +8265,7 @@ TRAIT_REASONS.update({
     "caster-role|bard-kit": "a lute is a bard's",
     "non-caster|spell-act": "only a spellcaster casts",
     "unbuilt-ground|furnished-act": "open country has no shelf to gather dust on",
+    "buried-form|off-the-ground-act": "a half-buried object is in the ground, not held or set on something",
     "placed-act|resting-surface": "an object held or moved does not also rest on its plinth",
     "long-form|tiny-scale": "a long staff is never tiny",
 })

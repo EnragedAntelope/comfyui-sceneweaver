@@ -1090,6 +1090,12 @@ CONCERNS: tuple[Concern, ...] = (
         pack=FANTASY_PACK,
     ),
     Concern(
+        "a half-buried egg is held up or set on something",
+        lambda r, d, t: bool(re.search(r"aloft|lifts it|pedestal|shelf|levitat|cage|cloth|altar", said(r, "situation"))),
+        widgets={"entity1_subkind": "dragon egg", "entity1_form": "half-buried scaled ovoid"},
+        pack=FANTASY_PACK,
+    ),
+    Concern(
         "a relic gathers dust on a shelf in open country",
         lambda r, d, t: bool(re.search(r"moor|hills|coast|beach|desert|forest|meadow|glacier|marsh", d["environment"])),
         widgets={"entity1_situation": "gathering dust on a forgotten shelf"},
