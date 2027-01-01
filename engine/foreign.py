@@ -60,6 +60,7 @@ except ImportError:  # pragma: no cover -- standalone/test context
         type_field,
     )
 
+from .pack_cache import per_pack
 from .registry import registered_pack
 
 #: A stance one genre has and another does not, said in the nearest shared word.
@@ -427,10 +428,16 @@ def _place_refuses_body(
         body |= _traits_of(guest, name, fields.get(name))
     # Either genre's rule counts: the host may never pair the two words itself
     # (a drowned church is ``aqueous`` in a genre with no fire creature).
-    conflicts = set(host.trait_conflicts) | set(guest.trait_conflicts)
+    conflicts = (*host.trait_conflicts, *guest.trait_conflicts)
     # Either way round: a pair's order is the rule's direction inside one genre,
     # not a statement about which side is the place (#1275).
     return _conflicting(place, body, conflicts)
+
+
+@per_pack(4096)
+def _stances_of_place(host: GenrePack, environment: str) -> "tuple[frozenset[str], frozenset[str]]":
+    """The stances a place supports and the ones it blocks."""
+    return supported_stances(host, environment), blocked_stances(host, environment)
 
 
 def guest_fits_place(
@@ -462,7 +469,7 @@ def guest_fits_place(
         if first is not None:
             stances = frozenset({first})
     if stances and not any_stance and not stances_fit(
-        stances, supported_stances(host, environment), blocked_stances(host, environment)
+        stances, *_stances_of_place(host, environment)
     ):
         return False
     if host is not guest and not by_type_only and habitat_score(

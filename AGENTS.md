@@ -73,7 +73,9 @@ _Last verified: 2026-12-26_
   `docs/round-xxxiii-render-status.md`). Scene
   output is a pure function of the inputs, so ComfyUI's input cache is correct
   for both nodes; no `fingerprint_inputs` override.
-- **In progress:** nothing on a branch. Every merge to
+- **In progress:** `claude/engine-speedup` waits for the next content release: a faster engine that
+  changes no scene, then a few scene fixes ("The rule index" and "After 0.14.0" in
+  `docs/architecture.md`). Start the next content round from it. Every merge to
   `main` that changes the pack's code or data carries a version bump, which publishes; tests, CI and
   docs do not. 0.8.0 went through three render batches
   (Round XXX), two of them reviewed by the maintainer, who keeps
@@ -524,10 +526,10 @@ checkout is that **fresh clone**, so there is no need to make a second one by ha
   handle filtering and place compatibility for foreign guests; host filter masking, host
   constraint re-draws, host count re-draws, and host repeat/echo guards must skip foreign
   guest entity fields so shared value strings cannot corrupt a guest with host vocabulary.
-- **Key process-wide pack caches by pack identity, not slug.** Store `(pack, value)` keyed
-  on `(id(pack), ...)` (matching `_POOL_OPTIONS` and `_BOUND_RULES`), and bound cache size;
-  `user_options` merges and tests construct modified packs sharing the same `slug`. Never cache in
-  a `data/genre.py` helper that runs while a pack is being built.
+- **Key process-wide pack caches by pack identity, not slug.** In `engine/`, decorate the function
+  with `per_pack(limit)` (`engine/pack_cache.py`): it holds the pack beside its answer and bounds the
+  table. `user_options` merges and tests construct modified packs sharing the same `slug`. Never cache
+  in a `data/genre.py` helper that runs while a pack is being built.
 - **An engine speedup changes no scene.** Hash the text and document of the same seeds before and
   after, on every path (locks, wired, foreign, guest, each filter), and time the first scene too: a
   table built up front can cost a user more than it saves ("The rule index" in `docs/architecture.md`).

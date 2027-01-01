@@ -57,6 +57,7 @@ import logging
 import random
 from functools import partial
 from operator import itemgetter
+from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping
 
 try:
@@ -186,6 +187,7 @@ from .foreign import (
     mask_for_place,
     voice_of,
 )
+from .pack_cache import per_pack
 from .prose import head_phrase_spec, render_prose
 from .registry import register_pack
 from .grammar import head_noun
@@ -703,7 +705,7 @@ def _state_locks(
 
 
 #: ``(id(pack), field, value, locked noun) -> (pack, subjects)``. Holds the pack so
-#: its id cannot be reused, as ``_BOUND_RULES`` does.
+#: its id cannot be reused, as ``per_pack`` does.
 _HOLDERS: "dict[tuple, tuple[GenrePack, frozenset[tuple[str, str | None]]]]" = {}
 _HOLDERS_LIMIT = 4096
 
@@ -745,6 +747,11 @@ def _subjects_that_draw(
     return _HOLDERS[key][1]
 
 
+@per_pack(64)
+def _all_subjects(pack: GenrePack) -> "frozenset[tuple[str, str | None]]":
+    return frozenset(subjects(pack))
+
+
 def _subjects_holding(
     pack: GenrePack, locks: Mapping[str, str]
 ) -> "set[tuple[str, str | None]]":
@@ -758,7 +765,7 @@ def _subjects_holding(
     explicit choices that disagree.
     """
     name = type_field(pack)
-    allowed = set(subjects(pack))
+    allowed: "set[tuple[str, str | None]]" = set(_all_subjects(pack))
     for index, control in enumerate((KIND_FIELD, name)):
         if control in locks:
             allowed = {pair for pair in allowed if pair[index] == locks[control]} or allowed
@@ -1059,27 +1066,11 @@ def _environments_ruled_out_by_state(
     )
 
 
-#: ``(id(pack), place, kind, type, form) -> (pack, answer)``, held as ``_BOUND_RULES`` is. A
-#: locked detail asks it of every subject in every place.
-_PLACE_HOLDS: "dict[tuple, tuple[GenrePack, bool]]" = {}
-_PLACE_HOLDS_LIMIT = 65536
-
-
+@per_pack(65536)
 def _place_holds(pack: GenrePack, environment: str, kind: str, value: Any, form: Any) -> bool:
-    """``_place_can_hold``, asked once per pack and combination."""
-    key = (id(pack), environment, kind, value, form)
-    entry = _PLACE_HOLDS.get(key)
-    if entry is not None and entry[0] is pack:
-        return entry[1]
-    answer = _place_can_hold(pack, environment, kind, value, form)
-    if len(_PLACE_HOLDS) >= _PLACE_HOLDS_LIMIT:
-        _PLACE_HOLDS.clear()
-    _PLACE_HOLDS[key] = (pack, answer)
-    return answer
-
-
-def _place_can_hold(pack: GenrePack, environment: str, kind: str, value: Any, form: Any) -> bool:
     """Whether ``environment`` can hold this kind, type and form together.
+
+    Cached because a locked detail asks it of every subject in every place.
 
     The form's own needs and the pack's trait conflicts count too: a locked
     "half-buried" hull was placed at a deep-sea vent, and a lighthouse on a
@@ -1384,15 +1375,12 @@ def _rule_bindings(pack: GenrePack, slots: int):
             yield rule, None, None
 
 
-#: ``(id(pack), slots) -> (pack, bound)``. A pack is frozen and shared, so what its
-#: rules bind to cannot change under a render; the fixed point asks for it dozens
-#: of times a scene and re-binding every rule each time was most of a scene's cost.
-#: The pack is held beside its entry so an ``id`` can never be mistaken for a
-#: different pack, and the table is emptied rather than grown without limit.
-_BOUND_RULES: "dict[tuple[int, int], tuple[GenrePack, tuple]]" = {}
-_BOUND_RULES_LIMIT = 32
+#: How many ``(pack, slots)`` pairs the per-pack tables below hold: two per genre in use, and
+#: room for the modified packs a test run builds.
+_PACK_TABLES = 32
 
 
+@per_pack(_PACK_TABLES)
 def _bound_rules(pack: GenrePack, slots: int) -> tuple:
     """``(rule, trigger, target, triggers)`` for every binding, in rule order.
 
@@ -1400,9 +1388,6 @@ def _bound_rules(pack: GenrePack, slots: int) -> tuple:
     requirement names), already bound to the slot or pair. Order is the order of
     ``_rule_bindings``, because the reasons a rule reports are listed in it.
     """
-    entry = _BOUND_RULES.get((id(pack), slots))
-    if entry is not None and entry[0] is pack:
-        return entry[1]
     bound = []
     for rule, slot, pair in _rule_bindings(pack, slots):
         acted_on = rule.excludes_field if rule.type == RULE_EXCLUDE else rule.requires_field
@@ -1414,11 +1399,7 @@ def _bound_rules(pack: GenrePack, slots: int) -> tuple:
             bind_address(acted_on, slot, pair),
             frozenset(rule.triggers),
         ))
-    bound = tuple(bound)
-    if len(_BOUND_RULES) >= _BOUND_RULES_LIMIT:
-        _BOUND_RULES.clear()
-    _BOUND_RULES[(id(pack), slots)] = (pack, bound)
-    return bound
+    return tuple(bound)
 
 
 class _RuleIndex:
@@ -1431,15 +1412,21 @@ class _RuleIndex:
     def __init__(self, bound: tuple) -> None:
         #: ``target -> [(position, rule, trigger, triggers), ...]``.
         self.by_target: "dict[str, list[tuple[int, Any, str, frozenset]]]" = {}
+        #: ``trigger -> [(position, rule, target, triggers), ...]``.
+        self.by_trigger: "dict[str, list[tuple[int, Any, str, frozenset]]]" = {}
         #: ``(trigger, target, triggers)`` of every requirement.
         self.requirements: "list[tuple[str, str, frozenset]]" = []
-        self._by_trigger: "dict[str, list[tuple[int, Any, str, frozenset]]]" = {}
         for position, (rule, trigger, target, triggers) in enumerate(bound):
             self.by_target.setdefault(target, []).append((position, rule, trigger, triggers))
-            self._by_trigger.setdefault(trigger, []).append((position, rule, target, triggers))
+            self.by_trigger.setdefault(trigger, []).append((position, rule, target, triggers))
             if rule.type == RULE_REQUIRE:
                 self.requirements.append((trigger, target, triggers))
-        self._fired: "dict[str, dict[Any, tuple]]" = {trigger: {} for trigger in self._by_trigger}
+        #: ``trigger -> value -> what it fires``, None until a scene first holds the value.
+        #: Only values some rule names have a key, so a wired payload cannot grow it.
+        self._fired: "dict[str, dict[Any, tuple | None]]" = {
+            trigger: dict.fromkeys(value for *_, triggers in rules for value in triggers)
+            for trigger, rules in self.by_trigger.items()
+        }
         #: Slots repeat each other's forbidden sets; one copy of each is kept.
         self._shared: "dict[frozenset[str], frozenset[str]]" = {}
 
@@ -1452,10 +1439,12 @@ class _RuleIndex:
         entries: "list[tuple]" = []
         for trigger, by_value in self._fired.items():
             value = state.get(trigger)
-            found = by_value.get(value)
+            if value not in by_value:
+                continue
+            found = by_value[value]
             if found is None:
-                # Filled as values are met: a whole table up front would cost the first
-                # scene more than it saves.
+                # Worked out as values are met: the whole table up front would cost the
+                # first scene more than it saves.
                 found = by_value[value] = self._fired_by(trigger, value)
             entries.extend(found)
         entries.sort(key=itemgetter(0))
@@ -1464,7 +1453,7 @@ class _RuleIndex:
     def _fired_by(self, trigger: str, value: "str | None") -> tuple:
         excluded: "dict[str, tuple[int, set[str]]]" = {}
         entries: "list[tuple]" = []
-        for position, rule, target, triggers in self._by_trigger[trigger]:
+        for position, rule, target, triggers in self.by_trigger[trigger]:
             if value not in triggers:
                 continue
             if rule.type == RULE_EXCLUDE:
@@ -1477,19 +1466,9 @@ class _RuleIndex:
         return tuple(entries)
 
 
-_RULE_INDEX: "dict[tuple[int, int], tuple[GenrePack, _RuleIndex]]" = {}
-
-
+@per_pack(_PACK_TABLES)
 def _rule_index(pack: GenrePack, slots: int) -> _RuleIndex:
-    """The index of ``_bound_rules(pack, slots)``, cached and held the same way."""
-    entry = _RULE_INDEX.get((id(pack), slots))
-    if entry is not None and entry[0] is pack:
-        return entry[1]
-    index = _RuleIndex(_bound_rules(pack, slots))
-    if len(_RULE_INDEX) >= _BOUND_RULES_LIMIT:
-        _RULE_INDEX.clear()
-    _RULE_INDEX[(id(pack), slots)] = (pack, index)
-    return index
+    return _RuleIndex(_bound_rules(pack, slots))
 
 
 def _rescope_slot(
@@ -1618,8 +1597,8 @@ def _values_that_would_break(
     """
     return {
         value
-        for rule, trigger, target, triggers in _bound_rules(pack, slots)
-        if trigger == path and state.get(target) is not None and _rule_breaks(rule, state[target])
+        for _position, rule, target, triggers in _rule_index(pack, slots).by_trigger.get(path, ())
+        if state.get(target) is not None and _rule_breaks(rule, state[target])
         for value in triggers
     }
 
@@ -2223,6 +2202,25 @@ def _scope_for(
 # ---------------------------------------------------------------------------
 
 
+@per_pack(_PACK_TABLES)
+def _definitions(
+    pack: GenrePack, slots: int
+) -> "tuple[Mapping[str, FieldDef], Mapping[str, FieldDef], Mapping[str, FieldDef]]":
+    """What a scene resolves, what the node shows, and the first of those by address.
+
+    Read-only views: every scene shares them.
+    """
+    # The *resolution* set, not the widget list: a supporting slot has fewer
+    # widgets but the same fields, and a constraint rule must reach a field no
+    # widget backs. See ``build_resolution_definitions``.
+    definitions = build_resolution_definitions(pack, slots)
+    return (
+        MappingProxyType(definitions),
+        MappingProxyType(build_field_definitions(pack, slots)),
+        MappingProxyType({d.path: d for d in definitions.values() if not d.control}),
+    )
+
+
 def generate_scene(
     seed: int,
     pack: GenrePack,
@@ -2274,12 +2272,7 @@ def generate_scene(
     filter_label = scene_filter
     scene_filter = canonical_scene_filter(pack, scene_filter)
 
-    # The *resolution* set, not the widget list: a supporting slot has fewer
-    # widgets but the same fields, and a constraint rule must reach a field no
-    # widget backs. See ``build_resolution_definitions``.
-    definitions = build_resolution_definitions(pack, slots)
-    widget_defs = build_field_definitions(pack, slots)
-    address_of = {d.path: d for d in definitions.values() if not d.control}
+    definitions, widget_defs, address_of = _definitions(pack, slots)
 
     # 2. The bulk edit.
     widgets = _apply_set_all(definitions, widgets, set_all_fields)
@@ -2720,8 +2713,7 @@ def generate_entity(
     widgets = dict(widgets or {})
     warnings: list[str] = []
 
-    definitions = build_resolution_definitions(pack, ENTITY_NODE_SLOTS)
-    address_of = {d.path: d for d in definitions.values() if not d.control}
+    definitions, _widget_defs, address_of = _definitions(pack, ENTITY_NODE_SLOTS)
     locked_paths: set[str] = set()
 
     values, locked = _resolve_entity_fields(

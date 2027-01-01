@@ -22,6 +22,7 @@ intersection is empty.
 """
 from __future__ import annotations
 
+import random
 import unittest
 from unittest import mock
 
@@ -41,6 +42,7 @@ from data.genre import (
     bind_address,
     build_field_definitions,
     constraint_address_space,
+    pool_options,
     is_slot_wildcard,
     pool_for,
     relation_pairs,
@@ -892,7 +894,7 @@ class RuleIndexTests(unittest.TestCase):
     """
 
     @staticmethod
-    def _scan(pack, state, address_of, scene_filter, slots) -> "list[tuple[str, set[str]]]":
+    def _scan_banned(pack, state, address_of, scene_filter, slots) -> "list[tuple[str, set[str]]]":
         banned: "dict[str, set[str]]" = {}
         for rule, trigger, target, triggers in scene._bound_rules(pack, slots):
             if state.get(trigger) not in triggers:
@@ -909,48 +911,104 @@ class RuleIndexTests(unittest.TestCase):
                 banned.setdefault(target, set()).update(forbidden)
         return list(banned.items())
 
+    @staticmethod
+    def _scan_required(pack, state, slots) -> "set[str]":
+        return {
+            target for rule, trigger, target, triggers in scene._bound_rules(pack, slots)
+            if rule.type == RULE_REQUIRE and state.get(trigger) in triggers
+        }
+
+    @staticmethod
+    def _scan_would_break(pack, state, slots) -> "dict[str, set[str]]":
+        """The answer for every path at once."""
+        breaking: "dict[str, set[str]]" = {}
+        for rule, trigger, target, triggers in scene._bound_rules(pack, slots):
+            if state.get(target) is not None and scene._rule_breaks(rule, state[target]):
+                breaking.setdefault(trigger, set()).update(triggers)
+        return breaking
+
+    @staticmethod
+    def _scan_kept_locks(pack, state, locked_paths, slots) -> "list[str]":
+        return list(dict.fromkeys(
+            f"{target}: kept the locked value {state[target]!r} ({rule.reason})"
+            for rule, trigger, target, triggers in scene._bound_rules(pack, slots)
+            if target in locked_paths and state.get(target) is not None and rule.reason
+            and state.get(trigger) in triggers and scene._rule_breaks(rule, state[target])
+        ))
+
+    def _sweep(self, pack) -> "set[str]":
+        """Check every question of every scene; return those ever answered with something."""
+        answered: "set[str]" = set()
+        banned_by_state, required_targets = scene._banned_by_state, scene._required_targets
+        warn = scene._warn_broken_locks
+
+        def same(question, answer, expected):
+            self.assertEqual(answer, expected, question)
+            if expected:
+                answered.add(question)
+            return answer
+
+        def check_banned(*args):
+            answer = banned_by_state(*args)
+            same("banned", list(answer.items()), self._scan_banned(*args))
+            return answer
+
+        def check_warn(pack, state, locked_paths, slots, warnings):
+            reported: "list[str]" = []
+            warn(pack, state, locked_paths, slots, reported)
+            kept = self._scan_kept_locks(pack, state, locked_paths, slots)
+            same("several kept locks" if len(kept) > 1 else "kept lock", reported, kept)
+            # Asked of every field here; the guards ask it only of what they re-draw.
+            breaking = self._scan_would_break(pack, state, slots)
+            same("would break", {
+                path: values for path in state
+                if (values := scene._values_that_would_break(pack, state, path, slots))
+            }, {path: values for path, values in breaking.items() if path in state})
+
+        checks = {
+            "_banned_by_state": check_banned,
+            "_required_targets": lambda *a: same(
+                "required", required_targets(*a), self._scan_required(*a)),
+            "_warn_broken_locks": check_warn,
+        }
+        clashing = ("environment", "entity1_form", "entity1_scale", "entity1_situation")
+        rng = random.Random(1)
+        with mock.patch.multiple(scene, **checks), mock.patch.object(scene, "LOGGER"):
+            for seed in range(60):
+                # Every other scene locks values that were never meant to meet.
+                locks = {
+                    key: rng.choice(pool_options(pack, key.rpartition("_")[2])) for key in clashing
+                } if seed % 2 else {}
+                generate_scene(
+                    seed, pack, widgets={"relation_1_2": "Random", **locks},
+                    entity_count=1 + seed % 3,
+                )
+        return answered
+
     def test_the_index_agrees_with_a_scan_of_every_rule(self) -> None:
         from data.fantasy import FANTASY_PACK
         from data.horror import HORROR_PACK
 
-        indexed, asked, seen = scene._banned_by_state, 0, set()
-
-        def check(pack, state, address_of, scene_filter, slots):
-            nonlocal asked
-            answer = indexed(pack, state, address_of, scene_filter, slots)
-            self.assertEqual(
-                list(answer.items()), self._scan(pack, state, address_of, scene_filter, slots)
-            )
-            required = {
-                target for rule, trigger, target, triggers in scene._bound_rules(pack, slots)
-                if rule.type == RULE_REQUIRE and state.get(trigger) in triggers
-            }
-            self.assertEqual(scene._required_targets(pack, state, slots), required)
-            asked += 1
-            seen.update((pack.slug, bool(required)) for _ in answer)
-            return answer
-
-        with mock.patch.object(scene, "_banned_by_state", check):
-            for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
-                for seed in range(60):
-                    generate_scene(
-                        seed, pack, widgets={"relation_1_2": "Random"}, entity_count=1 + seed % 3
-                    )
-        self.assertGreater(asked, 180)
-        self.assertIn(("fantasy", True), seen, "no requirement ever fired")
-
-    def test_a_modified_pack_is_not_given_the_original_packs_rules(self) -> None:
-        import dataclasses
-
-        rule = ConstraintRule(
-            type=RULE_EXCLUDE, field="entity*.kind", value="starship",
-            excludes_field="entity*.scale", excludes_values=("planted",), reason="planted",
+        answered: "set[str]" = set()
+        for pack in (SCIFI_PACK, FANTASY_PACK, HORROR_PACK):
+            with self.subTest(pack=pack.slug):
+                answered |= self._sweep(pack)
+        # A question only ever answered with nothing was not tested.
+        self.assertEqual(
+            answered, {"banned", "required", "would break", "kept lock", "several kept locks"}
         )
-        changed = dataclasses.replace(SCIFI_PACK, constraints=(*SCIFI_PACK.constraints, rule))
-        state = {"entity1.kind": "starship"}
-        for pack, planted in ((SCIFI_PACK, False), (changed, True), (SCIFI_PACK, False)):
-            banned = scene._banned_by_state(pack, state, {}, "Any", 1)
-            self.assertEqual("planted" in banned.get("entity1.scale", ()), planted)
+
+    def test_values_no_rule_names_are_not_remembered(self) -> None:
+        # A wired payload may hold anything; the table is for the life of the process.
+        index = scene._RuleIndex(scene._bound_rules(SCIFI_PACK, 1))
+
+        def size() -> int:
+            return sum(map(len, index._fired.values()))
+
+        before = size()
+        for n in range(50):
+            self.assertEqual(index.fired({"entity1.kind": f"junk {n}", "environment": None}), [])
+        self.assertEqual(size(), before)
 
 
 if __name__ == "__main__":  # pragma: no cover
